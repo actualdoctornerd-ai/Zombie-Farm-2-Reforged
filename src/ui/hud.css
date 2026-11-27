@@ -1624,6 +1624,13 @@
 #hud .mkt-body > .mkt-portrait { grid-area: portrait; justify-self: center;
   max-height: 50px; max-width: 100%; object-fit: contain;
   image-rendering: auto; }
+/* Zombie portraits are composited on a roomy canvas (the inspect card's framing), so
+   at the 50px cap the zombie itself came out a fraction of a crop's size. Zoom the
+   art about the body, as the plot picker does (.pm-card.zombie); the card's
+   overflow:hidden trims the padding, never the cost/time readouts beside it. */
+#hud .mkt-card.zombie .mkt-body > .mkt-portrait { max-height: 64px;
+  transform: scale(1.65); transform-origin: 50% 72%; } /* origin near the feet: the
+   tallest (Garden's hat) still clears the header and no one sinks behind the price */
 /* Seasonal badge: this decor is on the shelf only while its theme is running.
    Absolutely placed so it never disturbs the card's portrait/sell/time/cost grid. */
 #hud .mkt-theme { position: absolute; top: 24px; left: 0; z-index: 2;

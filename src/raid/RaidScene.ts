@@ -1381,6 +1381,17 @@ export class RaidScene {
       ]);
     }
 
+    // Effects never take a tap. The game's root stage is `static` and Pixi hands that
+    // mode down, so any plain sprite, Text or Graphics counts as a hit and SWALLOWS
+    // the tap meant for what is under it (see the scenery note in the stage loader).
+    // Players reported zombie lasers and damage numbers blocking the pixel zombie,
+    // and the top robot's thrown junk blocking the Mega-Robot's eyes. `none` prunes
+    // each of these layers from hit-testing entirely.
+    for (const visualOnly of [
+      this.beamLayer, this.projLayer, this.fxLayer, this.particles.container,
+      this.stunParticles.container, this.brainLayer, this.megaFxLayer, this.stageMatte,
+    ]) visualOnly.eventMode = "none";
+
     // The Circus trapeze swings behind the zombies it targets. Add its layer first
     // so every zombie, including the carried one, remains readable in front of it.
     if (this.grabberSprite) this.container.addChild(this.grabLayer);
@@ -1895,7 +1906,11 @@ export class RaidScene {
     // Player tokens are visual only: focus/ability input lives in the separate
     // bubble and HUD controls. Keeping zombies out of pointer hit-testing lets the
     // visually lower Circus trapeze remain tappable even behind a Large zombie.
-    if (u.team === "player") root.eventMode = "none";
+    // An enemy with no tap of its own (below: walls, tap-to-weaken chargers, turned
+    // pixel zombies) is visual only too — a passive token under the static stage
+    // would otherwise swallow taps aimed at a hazard drawn behind it (the Mega-Robot's
+    // eyes sit behind the whole field).
+    root.eventMode = "none";
     // A summoned wall (carrotWall / junkWall) is tappable to chip it (ZFFightWall touch),
     // in addition to the zombies attacking it. The wall is a fully simulated enemy, so —
     // unlike the client-only trapeze and crab — every tap MUST be transcribed or the

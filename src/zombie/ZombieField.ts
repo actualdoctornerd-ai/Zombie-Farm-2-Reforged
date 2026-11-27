@@ -154,6 +154,15 @@ export class ZombieField {
   get storedCount(): number {
     return this.stored.length;
   }
+  /** The placed Mausoleum building's OWN tier slots, without perk bonuses. The
+   *  upgrade ladder steps from this (the Worker's object.upgrade does), never from
+   *  mausoleumCap: XII (70) + 8 Endless crypt slots is 78, and "the tier above 78"
+   *  skips XIII for XIV, which the server rejects as bad_tier. Zero with none placed. */
+  get mausoleumTierSlots(): number {
+    const id = this.field.mausoleumId();
+    if (!id) return 0;
+    return this.field.objectDefOf(id)?.zombieSlots ?? MAUSOLEUM_CAP;
+  }
   /** Mausoleum storage-slot capacity: the placed building's tier decides it, so
    *  upgrading the Mausoleum raises this immediately. Zero with none placed. */
   get mausoleumCap(): number {

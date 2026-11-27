@@ -30,6 +30,22 @@ describe("sortLayer ordering", () => {
     sortLayer(layer);
     expect(a.zIndex).toBeGreaterThan(b.zIndex);
   });
+
+  it("puts a tree west-and-south of a Mausoleum behind it when its centre is further back", () => {
+    // Player report: pines on the tiles LEFT of a Mausoleum (lower col, higher row)
+    // painted over its roof. Each footprint is "behind" the other along one axis, so
+    // the edge used to fall out of child order; the Mausoleum placed first lost.
+    for (const mausoleumFirst of [true, false]) {
+      const layer = new Container();
+      const place = () => make(layer, 10, 10, 15, 15); // centre depth 50
+      const tree = () => make(layer, 4, 16, 7, 19);    // centre depth 46: further back
+      const m = mausoleumFirst ? place() : undefined;
+      const t = tree();
+      const mausoleum = m ?? place();
+      sortLayer(layer);
+      expect(t.zIndex, `mausoleumFirst=${mausoleumFirst}`).toBeLessThan(mausoleum.zIndex);
+    }
+  });
 });
 
 describe("sortLayer no-op frames", () => {
@@ -94,13 +110,14 @@ describe("sortLayer no-op frames", () => {
 
 // The live sort is a bitset/typed-array rewrite of a plain adjacency-list topo-sort
 // (it stopped rebuilding an O(n²) edge list every frame). It is a pure optimisation:
-// the paint order it produces must stay bit-identical, including the arbitrary-looking
-// cases — perpendicular pairs, whose edge direction falls out of CHILD ORDER, and
-// cycle leftovers. This reference is the original implementation, kept as the oracle.
+// the paint order it produces must stay bit-identical, including perpendicular pairs
+// (directed by footprint centre depth, child order on a tie) and cycle leftovers.
+// This reference is the plain implementation, kept as the oracle.
 type Ref = { c0: number; r0: number; c1: number; r1: number; bias: number };
 
 function referenceOrder(fps: Ref[]): number[] {
-  const behind = (a: Ref, b: Ref) => a.c1 < b.c0 || a.r1 < b.r0;
+  const separated = (a: Ref, b: Ref) => a.c1 < b.c0 || a.r1 < b.r0;
+  const mid = (f: Ref) => f.c0 + f.c1 + f.r0 + f.r1;
   const key = (f: Ref) => f.c0 + f.r0 + f.bias;
   const before = (a: Ref, b: Ref) => {
     const ka = key(a), kb = key(b);
@@ -113,8 +130,13 @@ function referenceOrder(fps: Ref[]): number[] {
   const indeg = new Array<number>(n).fill(0);
   for (let a = 0; a < n; a++) {
     for (let b = a + 1; b < n; b++) {
-      if (behind(fps[a], fps[b])) { after[a].push(b); indeg[b]++; }
-      else if (behind(fps[b], fps[a])) { after[b].push(a); indeg[a]++; }
+      const ab = separated(fps[a], fps[b]);
+      const ba = separated(fps[b], fps[a]);
+      const aFirst = ab && ba ? mid(fps[a]) <= mid(fps[b]) : ab;
+      if (ab || ba) {
+        if (aFirst) { after[a].push(b); indeg[b]++; }
+        else { after[b].push(a); indeg[a]++; }
+      }
     }
   }
   const done = new Array<boolean>(n).fill(false);

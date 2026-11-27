@@ -11,6 +11,7 @@
 import { BUILD_ID } from "./version";
 import { storagePersistenceLine } from "./storagePersistence";
 import { assetFailureLine } from "./assetFailures";
+import { rendererLine } from "./rendererDiagnostics";
 import { clearCrumbs, crumbTimeline, flushCrumbs, readCrumbs } from "./breadcrumbs";
 
 const KEY = "zf2r.diagnostics.v1";
@@ -127,6 +128,9 @@ export function diagnosticsReport(extra?: Record<string, string | number | boole
     // Textures that would not load. Counted rather than crumbed one by one — see
     // assetFailures.ts. "none" here rules out a whole class of report in one glance.
     `assets:   ${assetFailureLine()}`,
+    // GPU + context losses: a raid that is "all green" with `battle:ready` in the trail
+    // below drew nothing on a live scene. See rendererDiagnostics.ts.
+    `renderer: ${rendererLine()}`,
     ...Object.entries(extra ?? {}).map(([k, v]) => `${(k + ":").padEnd(9)} ${String(v)}`),
     ``,
   ];

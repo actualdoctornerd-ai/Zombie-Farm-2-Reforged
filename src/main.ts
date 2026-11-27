@@ -112,6 +112,7 @@ import { initPlatform, isMobile, isTouch } from "./platform";
 import { initPwa, promptReload, checkForUpdate } from "./pwa";
 import { initDiagnostics, recordDiagnostic } from "./diagnostics";
 import { crumb } from "./breadcrumbs";
+import { watchRenderer } from "./rendererDiagnostics";
 import { BUILD_ID } from "./version";
 import {
   captureTouchPointer, gestureMoved, isDeferredTouchMode, isOutsideFarmPanGesture, isTouchPointer,
@@ -263,6 +264,8 @@ async function main() {
   // saturates the GPU and starves other applications even while the farm idles.
   app.ticker.maxFPS = 60;
   document.getElementById("app")!.appendChild(app.canvas);
+  watchRenderer(app.canvas, app.renderer.name,
+    (app.renderer as { gl?: WebGLRenderingContext | WebGL2RenderingContext }).gl);
 
   const assets = await loadAssets();
   boot?.progress(0.8); // heaviest step done — art is in
@@ -3897,7 +3900,7 @@ async function main() {
     if (def.storageSlots && field.shedId()) upgradeBuilding(def, field.shedId()); // upgrade, don't place
     // A placed Mausoleum upgrades in place too; a lower/equal tier is a no-op.
     else if (def.zombieStorage && field.mausoleumId()) {
-      if ((def.zombieSlots ?? 0) > zombies.mausoleumCap) upgradeBuilding(def, field.mausoleumId());
+      if ((def.zombieSlots ?? 0) > zombies.mausoleumTierSlots) upgradeBuilding(def, field.mausoleumId());
     }
     else if (def.zombiePatch && field.patchId()) return; // only one Zombie Patch
     else if (def.graveColor && field.hasGrave(def.graveColor)) return; // already own this grave
@@ -4005,12 +4008,13 @@ async function main() {
   hud.zombiePortraitOf = (key) => zombiePortrait(key);
   hud.hasMutantMonolith = () => zombies.hasMutantMonolith();
   hud.getMausoleumCap = () => zombies.mausoleumCap;
+  hud.getMausoleumTierSlots = () => zombies.mausoleumTierSlots;
   // The Mausoleum upgrade ladder: each tier is an ordinary catalog placeable that
   // replaces the placed one (see upgradeBuilding), so the next tier is simply the
   // cheapest authored Mausoleum with more slots than the one standing on the farm.
   const nextMausoleumTier = (): PlaceableDef | null => {
     if (!field.mausoleumId()) return null;
-    const cap = zombies.mausoleumCap;
+    const cap = zombies.mausoleumTierSlots; // the building's tier, not the perk-boosted cap
     return [...placeCatalog.values()]
       .filter((def) => def.zombieStorage && (def.zombieSlots ?? 0) > cap)
       .sort((a, b) => (a.zombieSlots ?? 0) - (b.zombieSlots ?? 0))[0] ?? null;

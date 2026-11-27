@@ -180,6 +180,9 @@ interface MktEntry {
    *  description parchment — stats and abilities are the thing worth reading before
    *  buying, and the blurb rides along under the card. */
   inspect?: () => void;
+  /** A zombie portrait: its art is padded for the inspect card, so the Market card
+   *  zooms it (the `.zombie` card class) to read at the size of its neighbours. */
+  zombie?: boolean;
   tint?: [number, number, number]; // multiplicative object tint from Market data
   theme?: string; // seasonal badge ("Christmas"); "" or absent for evergreen
   onPick: () => void;
@@ -2068,6 +2071,8 @@ export class Hud {
   /** Mausoleum storage-slot capacity (shown as fixed slots). The placed building's
    *  tier decides it, so it is read on every render, not cached. 0 = none placed. */
   getMausoleumCap: (() => number) | null = null;
+  /** The placed Mausoleum's own tier slots (no perk bonus): the upgrade ladder's rung. */
+  getMausoleumTierSlots: (() => number) | null = null;
   /** The next Mausoleum tier the placed building can be upgraded to, or null when
    *  none is placed / it is already the top tier. */
   getMausoleumUpgrade: (() => { name: string; cost: number; brains: boolean; slots: number } | null) | null = null;
@@ -2638,6 +2643,7 @@ export class Hud {
           graveNeeded: c.cfg.unlockGrave,
           description: c.description,
           inspect: () => openCatalogZombieCard(this, c),
+          zombie: true,
           onPick: () => { this.setPlanting(c.cfg); bg.remove(); },
         }));
       if (tab === "Items") {
@@ -2666,7 +2672,7 @@ export class Hud {
           // The Mausoleum upgrades the same way: with one placed, offer only the next
           // tier above its capacity; with none placed, only the base building (never
           // an upgrade tier, which has nothing to upgrade).
-          const capacity = this.getMausoleumCap ? this.getMausoleumCap() : 0;
+          const capacity = this.getMausoleumTierSlots ? this.getMausoleumTierSlots() : 0;
           const base = Math.min(...this.objectCards
             .filter((c) => c.def.zombieStorage)
             .map((c) => c.def.zombieSlots ?? 0));
@@ -2712,7 +2718,7 @@ export class Hud {
               // The Mausoleum branch mirrors main.ts's own condition: a tier at or
               // below the placed one is a deliberate no-op there, and a confirm the
               // purchase never honours is worse than the silent nothing it replaced.
-              const mausoleumCap = this.getMausoleumCap?.() ?? 0;
+              const mausoleumCap = this.getMausoleumTierSlots?.() ?? 0;
               const upgradesInPlace =
                 (!!c.def.storageSlots && (this.getShedSlots?.() ?? 0) > 0) ||
                 (!!c.def.zombieStorage && mausoleumCap > 0 &&
@@ -3254,7 +3260,8 @@ export class Hud {
     const curAmt = en.brains ? this.state.brains : this.state.gold;
     const poor = !en.owned && !locked && !graveLock && !limitLock && curAmt < en.cost;
     const card = document.createElement("div");
-    card.className = "mkt-card" + (en.owned ? " owned" : "") + (en.equipped ? " equipped" : "") +
+    card.className = "mkt-card" + (en.zombie ? " zombie" : "") +
+      (en.owned ? " owned" : "") + (en.equipped ? " equipped" : "") +
       (locked || poor || graveLock || limitLock ? " locked" : "");
 
     const hd = document.createElement("div");

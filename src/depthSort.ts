@@ -61,6 +61,14 @@ function getFootprint(node: Container): Footprint | undefined {
 // (shared edge) count as overlapping and fall to the depth-key tie-break rather
 // than being forced apart.
 //
+// PERPENDICULAR — a pair where each is "behind" the other (A west of B AND B north
+// of A, or vice versa). Their ground footprints never overlap on screen; only art
+// wider than its footprint (a pine canopy, a Mausoleum roof) can, and then the one
+// whose footprint CENTRE is further back must be painted first. The centre depth is
+// c0 + c1 + r0 + r1 (twice the centre's anti-diagonal); a tie falls to child order.
+// This used to be child order alone, so a tree planted west-and-south of an earlier
+// Mausoleum painted over it even though its trunk stood well behind.
+//
 // BEFORE — deterministic paint order among entities the topo-sort leaves ambiguous
 // (overlapping or perpendicular footprints, and any cycle leftovers). Back-to-front
 // by depth key (`c0 + r0 + bias`, the isometric anti-diagonal), then TOP-TO-BOTTOM
@@ -93,22 +101,26 @@ export function sortLayer(layer: Container) {
     NODES[n] = k;
     C0[n] = fp.c0; R0[n] = fp.r0; C1[n] = fp.c1; R1[n] = fp.r1;
     KEY[n] = fp.c0 + fp.r0 + fp.bias;
+    MID[n] = fp.c0 + fp.c1 + fp.r0 + fp.r1;
     n++;
   }
   stamps[SORTED_EPOCH] = footprintEpoch;
   stamps[SORTED_COUNT] = layer.children.length;
   if (n === 0) return;
 
-  // How many entities must still be drawn before each one. Exactly the graph the
-  // old adjacency-list build produced: for a pair (a<b) the a->b edge wins, so a
-  // perpendicular pair (a west of b AND b north of a — both `behind` tests true)
-  // contributes a single edge in child order, never a two-cycle.
+  // How many entities must still be drawn before each one. A perpendicular pair (a
+  // west of b AND b north of a — both `behind` tests true) contributes a single edge,
+  // directed by footprint centre depth (see PERPENDICULAR above), never a two-cycle.
   for (let i = 0; i < n; i++) INDEG[i] = 0;
   for (let a = 0; a < n; a++) {
     const ac0 = C0[a], ar0 = R0[a], ac1 = C1[a], ar1 = R1[a];
     for (let b = a + 1; b < n; b++) {
-      if (ac1 < C0[b] || ar1 < R0[b]) INDEG[b]++;
-      else if (C1[b] < ac0 || R1[b] < ar0) INDEG[a]++;
+      const ab = ac1 < C0[b] || ar1 < R0[b];
+      const ba = C1[b] < ac0 || R1[b] < ar0;
+      if (ab && ba) {
+        if (MID[a] <= MID[b]) INDEG[b]++; else INDEG[a]++;
+      } else if (ab) INDEG[b]++;
+      else if (ba) INDEG[a]++;
     }
   }
 
@@ -160,7 +172,8 @@ export function sortLayer(layer: Container) {
       const j = ALIVE_LIST[q];
       if (!(pc1 < C0[j] || pr1 < R0[j])) continue;
       // A perpendicular pair only carries the edge the build above gave it.
-      if (pick > j && (C1[j] < pc0 || R1[j] < pr0)) continue;
+      if ((C1[j] < pc0 || R1[j] < pr0) &&
+          !(MID[pick] < MID[j] || (MID[pick] === MID[j] && pick < j))) continue;
       if (--INDEG[j] === 0) setBit(READY, READY_SUM, POS[j]);
     }
   }
@@ -189,6 +202,7 @@ let NODES: Container[] = [];
 let C0 = new Int32Array(0), R0 = new Int32Array(0);
 let C1 = new Int32Array(0), R1 = new Int32Array(0);
 let KEY = new Float64Array(0);           // depth key carries the fractional bias
+let MID = new Int32Array(0);             // footprint centre depth (c0+c1+r0+r1)
 let INDEG = new Int32Array(0);
 let ORDER = new Int32Array(0);
 let RANK = new Int32Array(0);            // rank -> node index, sorted by `before`
@@ -208,6 +222,7 @@ function grow(n: number) {
   C0 = new Int32Array(n); R0 = new Int32Array(n);
   C1 = new Int32Array(n); R1 = new Int32Array(n);
   KEY = new Float64Array(n);
+  MID = new Int32Array(n);
   INDEG = new Int32Array(n);
   ORDER = new Int32Array(n);
   RANK = new Int32Array(n);
