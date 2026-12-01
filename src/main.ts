@@ -7838,7 +7838,11 @@ async function main() {
       dragging = false;
       return;
     }
-    if (hud.isTemporaryPanning) {
+    // Middle mouse pans the camera whatever tool is equipped — build, plow, move,
+    // place — so a long placement session never has to drop its tool just to look
+    // around. It rides the same temporary-pan gesture as the hand tool: no tool
+    // stroke starts, and the release ends it without acting (see onPointerUp).
+    if (e.button === 1 || hud.isTemporaryPanning) {
       temporaryPanGesture = true;
       dragging = true;
       moved = false;
@@ -7988,6 +7992,20 @@ async function main() {
       }
       return;
     }
+    // A temporary pan (middle mouse, the hand tool, a tutorial-frozen press) moves the
+    // camera before any tool branch below can claim the drag — place/move/remove
+    // would otherwise return early and the press would do nothing at all.
+    if (temporaryPanGesture && dragging) {
+      hoveredCrop = null;
+      hud.showCropHover(null);
+      if (moved) {
+        world.position.x += e.global.x - last.x;
+        world.position.y += e.global.y - last.y;
+        clampCamera();
+      }
+      last.copyFrom(e.global);
+      return;
+    }
     const { col, row, wx, wy } = tileAt(e);
     if (!dragging && hud.mode === "walk" && !isTouchPointer(e.pointerType)) {
       hoveredCrop = { col, row, wx, wy, x: e.global.x, y: e.global.y };
@@ -8101,6 +8119,9 @@ async function main() {
     const tool = hud.mode === "till" || hud.mode === "plant" ? hud.mode : null;
     field.setCursor(col, row, tool);
   });
+  // Middle mouse is a camera pan (see pointerdown); without this the browser starts
+  // its own autoscroll on the same press.
+  app.canvas.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
   app.canvas.addEventListener("pointerleave", () => {
     hoveredCrop = null;
     hud.showCropHover(null);
