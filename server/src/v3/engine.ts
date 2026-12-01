@@ -62,7 +62,7 @@ import {
 import { encodeReceivedZombie, parseReceivedZombie } from "../../../src/zombie/receivedReward";
 
 /** How many objects one farm may own — placed AND stored, decor included (the name
- *  predates decor going through the same document). Raised 512 -> 1024 on 2026-09-22.
+ *  predates decor going through the same document). Raised 512 -> 1024 on 2026-09-22, 1024 -> 1224 on 2026-11-30.
  *
  *  Everything that has to move with this number reads it rather than repeating it:
  *  the presentation blob's object-layout bound and its byte ceiling (see
@@ -70,7 +70,7 @@ import { encodeReceivedZombie, parseReceivedZombie } from "../../../src/zombie/r
  *  What does NOT scale automatically is client paint order — src/depthSort.ts runs an
  *  O(n^2) toposort over the whole entity layer on any frame a footprint moves — so a
  *  further raise wants a frame-time measurement on a fully decorated farm first. */
-export const MAX_FUNCTIONAL_OBJECTS = 1024;
+export const MAX_FUNCTIONAL_OBJECTS = 1224;
 
 /** The only shape a CLIENT-proposed object instance id may take. Every path that lets
  *  the client name an object it is creating runs its id through this; anything else is
