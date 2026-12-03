@@ -7685,6 +7685,20 @@ export class Hud {
     list.className = "revive-list";
     const buttons = new Map<string, HTMLButtonElement>();
     const rows = new Map<string, HTMLElement>();
+    // Player report (Wainy, 2026-11-30): with nothing ticked, the only big button read
+    // "Leave All 5 Behind" and was pressed as if it were "revive all" — five veterans
+    // buried for good. So there is a real Revive All, and any confirm that leaves a
+    // zombie behind needs a second, explicit tap.
+    const affordable = Math.min(brains, zombies.length);
+    const reviveAll = document.createElement("button");
+    reviveAll.className = "revive-all";
+    let armed = false;
+    let armTimer: ReturnType<typeof setTimeout> | undefined;
+    const disarm = () => {
+      armed = false;
+      if (armTimer) clearTimeout(armTimer);
+      armTimer = undefined;
+    };
     const refresh = () => {
       for (const zombie of zombies) {
         const chosen = selected.has(zombie.id);
@@ -7694,9 +7708,32 @@ export class Hud {
         button.textContent = chosen ? "Undo" : "Revive · 1";
         button.disabled = !chosen && selected.size >= brains;
       }
-      confirm.textContent = selected.size
-        ? `Revive ${selected.size} · Spend ${selected.size} Brain${selected.size === 1 ? "" : "s"}`
-        : `Leave All ${zombies.length} Behind`;
+      const allPicked = affordable > 0 && selected.size >= affordable;
+      reviveAll.disabled = affordable === 0;
+      reviveAll.textContent = affordable === 0
+        ? "No brains to revive with"
+        : allPicked
+          ? "Clear Selection"
+          : affordable === zombies.length
+            ? `Revive All · ${affordable} Brain${affordable === 1 ? "" : "s"}`
+            : `Revive ${affordable} (all your brains allow)`;
+      const lost = zombies.length - selected.size;
+      confirm.classList.toggle("danger", armed);
+      confirm.textContent = armed
+        ? `Tap again: ${lost} zombie${lost === 1 ? "" : "s"} will be lost forever`
+        : selected.size
+          ? `Revive ${selected.size} · Spend ${selected.size} Brain${selected.size === 1 ? "" : "s"}` +
+            (lost ? ` · Leave ${lost} Behind` : "")
+          : `Leave All ${zombies.length} Behind`;
+    };
+    reviveAll.onclick = () => {
+      disarm();
+      if (selected.size >= affordable) selected.clear();
+      else for (const zombie of zombies) {
+        if (selected.size >= affordable) break;
+        selected.add(zombie.id);
+      }
+      refresh();
     };
     for (const zombie of zombies) {
       const row = document.createElement("div");
@@ -7724,6 +7761,7 @@ export class Hud {
       const pick = document.createElement("button");
       pick.className = "revive-pick";
       pick.onclick = () => {
+        disarm();
         if (selected.has(zombie.id)) selected.delete(zombie.id);
         else if (selected.size < brains) selected.add(zombie.id);
         refresh();
@@ -7740,6 +7778,14 @@ export class Hud {
     const confirm = document.createElement("button");
     confirm.className = "revive-confirm";
     confirm.onclick = async () => {
+      if (selected.size < zombies.length && !armed) {
+        armed = true;
+        armTimer = setTimeout(() => { disarm(); refresh(); }, 5000);
+        refresh();
+        return;
+      }
+      disarm();
+      refresh();
       confirm.disabled = true;
       error.textContent = "";
       try {
@@ -7752,7 +7798,7 @@ export class Hud {
       }
     };
     foot.append(error, confirm);
-    panel.append(list, foot);
+    panel.append(reviveAll, list, foot);
     bg.appendChild(panel);
     this.el.appendChild(bg);
     refresh();

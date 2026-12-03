@@ -1420,6 +1420,11 @@
 #hud .revive-foot { padding: 8px 16px 15px; }
 #hud .revive-confirm { width: 100%; padding: 12px; border: 2px solid #241307; border-radius: 10px;
   background: linear-gradient(#f2b341,#c87a18); color: #301b08; font-size: 16px; font-weight: 900; }
+#hud .revive-confirm.danger { background: linear-gradient(#d0503f,#962a1f); color: #fff; }
+#hud .revive-all { display: block; margin: 9px auto 0; min-width: 220px; padding: 10px 16px;
+  border: 2px solid #2b170b; border-radius: 10px; background: linear-gradient(#79b44a,#4d852d);
+  color: #fff; font-size: 15px; font-weight: 900; }
+#hud .revive-all:disabled { filter: grayscale(1); opacity: .48; }
 #hud .revive-error { min-height: 18px; color: #8b211b; text-align: center; font-size: 12px; font-weight: 800; }
 
 /* ---- Memorial Statue ---- */
