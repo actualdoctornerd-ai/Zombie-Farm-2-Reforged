@@ -50,8 +50,9 @@ describe("the pixel zombie turnZombie stands up", () => {
     // call that forgets to pass it type-check, run, and simply never convert anybody.
     // Caught exactly that way during development. Every per-fight config the launch
     // resolves has the same shape, so guard them together.
-    const main = readFileSync(new URL("../main.ts", import.meta.url), "utf8");
-    const call = main.slice(main.lastIndexOf("RaidScene.create(app, {"));
+    // The story-invasion launch (launchRaid, the last RaidScene.create in the file).
+    const launch = readFileSync(new URL("../game/battleLaunch.ts", import.meta.url), "utf8");
+    const call = launch.slice(launch.lastIndexOf("RaidScene.create(deps.app, {"));
     const body = call.slice(0, call.indexOf("onFinish:"));
     for (const field of [
       "bossThrow", "bossSpecials", "grabber", "crab", "summon",
