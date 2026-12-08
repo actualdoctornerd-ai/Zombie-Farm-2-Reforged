@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // The SLOW half of the difficulty harness (src/raid/harness/report.ts): thousands of
@@ -7,6 +8,7 @@ import { defineConfig } from "vitest/config";
 // Six shards, not twelve. Measured on a 6C/12T laptop: six shards run ~48 fights/s wall
 // clock, twelve run ~30, because the hyperthread pairs contend for the same core.
 export default defineConfig({
+  root: fileURLToPath(new URL("../..", import.meta.url)),
   test: {
     include: ["src/raid/harness/report/shard*.report.ts"],
     maxWorkers: 6,

@@ -15,5 +15,5 @@ const run = (cmd, args) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
-run("npx", ["vitest", "run", "--config", "vitest.search.config.ts"]);
+run("npx", ["vitest", "run", "--config", "tools/harness/vitest.search.config.ts"]);
 run("node", ["tools/army_structure.mjs", "fast"]);

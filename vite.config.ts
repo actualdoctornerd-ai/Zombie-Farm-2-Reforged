@@ -49,7 +49,7 @@ function cspPlugin(apiUrl: string): Plugin {
   };
 }
 
-/** DEV ONLY (`apply: "serve"`): let /zombie-review.html write a rig capture straight to
+/** DEV ONLY (`apply: "serve"`): let /tools/zombie-review.html write a rig capture straight to
  *  disk, so an art pass can diff "before" and "after" without a browser download dialog
  *  per shot. Accepts a PNG data URL and writes it under tmp/review-shots/ — the name is
  *  reduced to [A-Za-z0-9._-] and the write is pinned to that one directory, so nothing

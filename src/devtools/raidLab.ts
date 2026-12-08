@@ -1,6 +1,6 @@
 // Raid Lab — a dev-only stage for every raid animation.
 // =====================================================
-// Served at /raid-lab.html by the dev server; not part of the production build.
+// Served at /tools/raid-lab.html by the dev server; not part of the production build.
 //
 // The problem this solves: an invasion animation is easy to author and hard to WATCH.
 // A boss special fires on a weighted roll behind a cast timer, a Garden heal needs

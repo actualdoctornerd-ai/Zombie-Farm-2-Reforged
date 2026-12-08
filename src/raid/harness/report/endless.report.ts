@@ -1,7 +1,7 @@
 // Endless runs flown by real prod armies, floor by floor, until each run dies. Prints how deep
 // each level band gets and how long its fights take; the clocks are tuned against this.
 //
-//   ENDLESS_ARMIES=<file> npx vitest run --config vitest.endless.config.ts
+//   ENDLESS_ARMIES=<file> npx vitest run --config tools/harness/vitest.endless.config.ts
 //
 // ENDLESS_ARMIES: { "<level column>": [{ id, acct, level, units: [[key, mutation, invasions]] }] }.
 // Optional overrides for comparing clocks: ENDLESS_REG_S, ENDLESS_ALIEN_S, ENDLESS_BOSS_S, ENDLESS_OT_S.

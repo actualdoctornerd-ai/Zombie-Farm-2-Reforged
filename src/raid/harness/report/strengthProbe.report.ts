@@ -1,5 +1,5 @@
 // A single-fight probe, for checking one change without re-flying the whole sweep.
-// Edit FIGHTS, run `npx vitest run --config vitest.strength.config.ts
+// Edit FIGHTS, run `npx vitest run --config tools/harness/vitest.strength.config.ts
 // src/raid/harness/report/strengthProbe.report.ts`, read tmp/strength/probe.txt.
 import { writeFileSync } from "node:fs";
 import { describe, it } from "vitest";

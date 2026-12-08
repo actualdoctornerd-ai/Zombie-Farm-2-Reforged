@@ -1137,7 +1137,7 @@ were its way back (`alienStage.test.ts` catches exactly that). The answer is mor
 how `wallInWay` treats a stationed healer than in the formation. It wants a measurement
 behind it, so it belongs to the balance pass rather than to the end of a build.
 
-**Build and PLAY them in the Raid Lab.** `/raid-lab.html` (`src/devtools/raidLab.ts`) drives
+**Build and PLAY them in the Raid Lab.** `/tools/raid-lab.html` (`src/devtools/raidLab.ts`) drives
 the real `RaidScene` with a hand-made fight config, which is the only sane way to watch one
 boss action fire over and over. Every mechanic here is a boss action or an enemy state, so all
 of them are lab-shaped. Mind its single-copy rule for `fightConfig`.

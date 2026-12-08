@@ -25,8 +25,9 @@ const readme = readFileSync(readmeUrl, "utf8");
 
 /** Files under docs/ that the split deliberately does not name one by one. `mechanics/` is
  *  covered as a directory (and indexed by its own README), so listing seven more filenames
- *  in the top-level README would be noise that goes stale on its own. */
-const COVERED_AS_A_GROUP = ["mechanics"];
+ *  in the top-level README would be noise that goes stale on its own. `assets/` holds the
+ *  PDFs and images the docs point to, which are not docs to classify. */
+const COVERED_AS_A_GROUP = ["assets", "mechanics"];
 
 function topLevelDocs(): string[] {
   return readdirSync(docsUrl, { withFileTypes: true })

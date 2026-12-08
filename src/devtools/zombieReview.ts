@@ -1,6 +1,6 @@
 // Zombie Review — a dev-only review harness for every assembled zombie rig.
 // =========================================================================
-// Served at /zombie-review.html by the dev server; not part of the production build.
+// Served at /tools/zombie-review.html by the dev server; not part of the production build.
 //
 // The point of this tool is FIDELITY, so it deliberately reuses the game's own code
 // rather than reimplementing it (which is what tools/rig_studio.html has to do

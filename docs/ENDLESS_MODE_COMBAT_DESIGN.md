@@ -158,7 +158,7 @@ killing it in that window stops the bomb. A ninja that kills a Garden bombs stra
 place at the front, so one bomb costs at most one healer and a revive can undo it. In the
 backline it hits at a fifth of its damage at first, ramping to full over 10 seconds
 (`endlessFlankDamageScale`), so the army has time to turn on it. Measured with
-`vitest.smokeprobe.config.ts` (prod armies with Gardens, Ninja floors 1-2, tiers 2-8, expert
+`tools/harness/vitest.smokeprobe.config.ts` (prod armies with Gardens, Ninja floors 1-2, tiers 2-8, expert
 pilot): extra Garden deaths fell by about two thirds at L30, L40 and L45. At T8 floor 1 an L30
 army lost 3.3 Gardens a fight to the bomb before, 0.8 after.
 
@@ -253,7 +253,7 @@ depth even with his health cut. Dual-invasion mechanics are still only an idea.
 
 To measure with real armies (`src/raid/harness/report/endless.report.ts`):
 
-`ENDLESS_ARMIES=<file> ENDLESS_WEEK=<n> ENDLESS_ROUTE=<0 or 1> npx vitest run --config vitest.endless.config.ts`
+`ENDLESS_ARMIES=<file> ENDLESS_WEEK=<n> ENDLESS_ROUTE=<0 or 1> npx vitest run --config tools/harness/vitest.endless.config.ts`
 
 ## Run design decisions (owner, 2026-11-05)
 

@@ -3,7 +3,7 @@
 // bomb removed (same seed). The difference in Garden deaths is what the bomb costs; the
 // per-bomb rows say how often the Garden it lands on dies before the ninja does.
 //
-//   SMOKE_ARMIES=tmp/prod_armies.json SMOKE_OUT=tmp/smoke_probe.txt npx vitest run --config vitest.smokeprobe.config.ts
+//   SMOKE_ARMIES=tmp/prod_armies.json SMOKE_OUT=tmp/smoke_probe.txt npx vitest run --config tools/harness/vitest.smokeprobe.config.ts
 //
 // Armies start each fight at full strength, carrying the boons and curses an expert would
 // have drafted by that tier (no casualties from earlier floors), with the expert pilot.

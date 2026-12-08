@@ -2,6 +2,11 @@
 
 ## Unreleased (working tree)
 
+### Repository root tidied (no gameplay change)
+- **The 15 research-harness Vitest configs moved to `tools/harness/`**, so `vitest.config.ts` is the only one left at the root. The `npm run test:*` scripts work as before.
+- **The Raid Lab and Zombie Review pages moved to `tools/`**, next to the tile lab and Rig Studio. They are now at `/tools/raid-lab.html` and `/tools/zombie-review.html` on the dev server.
+- **Loose files in `docs/` moved to `docs/assets/`**, along with the crop-rebalancing PDF from `output/`. `output/` is gone, and the old PDF preview images under `tmp/` are no longer tracked (`tmp/` is ignored scratch space).
+
 ### Code layout: BattleSim.ts and RaidScene.ts split (no gameplay change)
 - **`src/raid/BattleSim.ts` went from 6,984 to about 1,480 lines.** It keeps the fight state and `step()`. The mechanics are functions in 13 modules under `src/raid/sim/`: constants, unit shapes, snapshot, abilities, targeting, combat, deploy, formation, boss, hazards, dual-invasion mechanics, the Big Top and Endless.
 - **`src/raid/RaidScene.ts` went from 4,992 to about 800 lines.** Building, the per-frame layout, tokens, HUD controls, hazard views and effects are modules under `src/raid/scene/`.

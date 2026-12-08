@@ -22,7 +22,7 @@ const raids = raidsJson as RaidDef[];
 
 /** How the report is split across processes. Six, not twelve: measured on a 6C/12T
  *  laptop, six shards run ~48 fights/s wall clock and twelve run ~30, because the
- *  hyperthread pairs contend. Keep it in step with `vitest.difficulty.config.ts`. */
+ *  hyperthread pairs contend. Keep it in step with `tools/harness/vitest.difficulty.config.ts`. */
 export const SHARDS = 6;
 
 /** Wave seeds per cell. The Robots draw a random boss and the dual invasions draw their

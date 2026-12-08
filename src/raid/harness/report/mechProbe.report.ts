@@ -1,7 +1,7 @@
 // SCRATCH — which dual-invasion mechanics actually fire, and how much, against real prod
 // armies. Samples the sim every tick through a wrapping pilot and writes per-flight
 // counters to tmp/mechprobe/<raid>.json. Run one raid per worker:
-//   npx vitest run --config vitest.mechprobe.config.ts
+//   npx vitest run --config tools/harness/vitest.mechprobe.config.ts
 import { mkdirSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import zombiesJson from "../../../../public/assets/zombies.json";

@@ -24,7 +24,7 @@ CROP ECONOMY — the unlock/profit/XP rebalance
 ZF2 unlocks all 25 regular crops by level 25 and pays 1 XP for nearly every harvest,
 so the back half of the level curve has nothing left to give and crops barely feed
 progression. Reforged respreads them over levels 1-45 (the real level cap) on an
-explicit profit and XP curve. See zombie-farm-crop-rebalancing-model.pdf for the
+explicit profit and XP curve. See docs/assets/zombie-farm-crop-rebalancing-model.pdf for the
 derivation; CROP_REBALANCE below is that model's output, and it is authoritative
 over Market.json.
 

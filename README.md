@@ -116,6 +116,8 @@ trust one:
   `BLACK_MARKET_IMPLEMENTATION_PLAN.md`, `DECOR_RESTORATION_PLAN.md`. Kept for the *why*, not
   as a description of how the code works now. Each opens with a status banner saying so; where
   the shipped form diverged from the plan, the banner is the correction.
+- **`docs/assets/`** holds the non-Markdown files the docs point to: the Prestige player guide
+  and crop-rebalancing model PDFs, the Obsidian zombie grid and the holiday zombie sheet.
 - **Specs for work not yet built**, which describe an intention rather than the code:
   `ENDLESS_MODE_COMBAT_DESIGN.md` (design record for the server-side Endless combat
   profiles and mechanics; the playable run flow and leaderboard are implemented in the client),
@@ -375,7 +377,7 @@ CI runs all of these on every pull request (`.github/workflows/ci.yml`). Run the
 locally before opening one — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The other `test:*` scripts in `package.json` (`test:difficulty`, `test:strength`, `test:cohorts`
-and the rest), each with its own `vitest.*.config.ts` at the root, are balance research
+and the rest), each with its own config in `tools/harness/`, are balance research
 harnesses: they simulate thousands of fights and write tables for tuning. They are not
 correctness tests and CI does not run them.
 
@@ -614,7 +616,7 @@ whether two overlap, butt, or leave a gap. `--all` also bundles the standing obj
 own — a tool that draws a piece 3px from where the game draws it teaches you a 3px-wrong
 anchor, so the two are pinned together rather than kept in step by hand.
 
-**Zombie Review** (`npm run dev`, then <http://localhost:5173/zombie-review.html>) is the
+**Zombie Review** (`npm run dev`, then <http://localhost:5173/tools/zombie-review.html>) is the
 companion viewer: every assembled zombie in one place, with mutations to add and remove and
 the basic animations to play. Where the assembler reimplements the rig so it can be
 double-clicked offline, this page imports the game's own `loadAssets()`, `RaidActor`,
@@ -629,7 +631,7 @@ shot of the current rig to `tmp/review-shots/` through a dev-server-only `/__cap
 (see `captureEndpointPlugin` in `vite.config.ts`), which is how an art pass diffs before and
 after without a download dialog per shot; the Export PNG button downloads normally.
 
-**Raid Lab** (`npm run dev`, then <http://localhost:5173/raid-lab.html>) does the same job for
+**Raid Lab** (`npm run dev`, then <http://localhost:5173/tools/raid-lab.html>) does the same job for
 the fight. An invasion animation is easy to author and hard to WATCH: a boss special fires on
 a weighted roll behind a cast timer, a Garden heal needs somebody hurt, a revive needs somebody
 dead, and the Circus trapeze sweeps into a fight you have to survive first. The lab runs a real
@@ -680,7 +682,7 @@ anything the buttons do not cover. Dev page only — `vite build` ships `index.h
 | `src/quest/` | Quest bus and data-driven quest engine; `periodic/` holds the generated daily/weekly objective board |
 | `src/tutorial/` | First-run tutorial controller, beats, and DOM overlay |
 | `src/social/` | Local friend-list fallback + gifting helpers |
-| `src/devtools/` | Dev-only pages served by `vite dev` and excluded from the build (`zombieReview.ts` ↔ `zombie-review.html`, `raidLab.ts` ↔ `raid-lab.html`) |
+| `src/devtools/` | Dev-only pages served by `vite dev` and excluded from the build (`zombieReview.ts` ↔ `tools/zombie-review.html`, `raidLab.ts` ↔ `tools/raid-lab.html`) |
 | `src/audio.ts` | Opt-in BGM/SFX |
 | `src/platform.ts`, `src/touchInput.ts` | Phone/desktop capability detection, pinch-zoom and pan, tap/hold gesture rules |
 | `src/plowSelection.ts` | Drag-select plow rectangle geometry |
@@ -692,5 +694,7 @@ anything the buttons do not cover. Dev page only — `vite build` ships `index.h
 | `src/surroundings.ts` | Per-ground-skin scenery ring, horizon backdrop, and viewport filler |
 | `src/economy.ts`, `src/farmRewards.ts` | Prices, payouts, and reward math |
 | `server/` | Cloudflare Worker + D1 backend: saves, friends, gifting, visits, raid verification |
-| `tools/` | Source extraction and public asset/data generation |
+| `tools/` | Source extraction and public asset/data generation; the dev pages (`raid-lab.html`, `zombie-review.html`, the tile lab and Rig Studio) |
+| `tools/harness/` | Vitest configs for the balance research harnesses and the replay CPU benchmark (not run by CI) |
+| `docs/assets/` | PDFs, images and sheets that the docs refer to |
 | `public/assets/` | Runtime-ready generated assets |

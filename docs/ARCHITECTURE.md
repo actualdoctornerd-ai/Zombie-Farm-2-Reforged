@@ -148,7 +148,7 @@ and a reviewer will check.
 
 - `npm test`: the client suite (pure logic, Node environment, no DOM). This is what CI runs.
 - `server/`: `npm test` (unit) and `npm run test:integration` (boots a real local Worker). Both run in CI.
-- The other `test:*` scripts in `package.json` and the `vitest.*.config.ts` files at the root
+- The other `test:*` scripts in `package.json` and their configs in `tools/harness/`
   are **balance research harnesses** (difficulty, strength, cohorts and so on). They simulate
   thousands of fights and write tables. They are not correctness tests, CI does not run them,
   and you don't need them unless you are tuning combat numbers.
