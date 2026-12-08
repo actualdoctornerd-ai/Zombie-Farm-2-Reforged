@@ -63,12 +63,6 @@ export function raidEcon(id: number): RaidEcon | undefined {
   return Object.prototype.hasOwnProperty.call(RAIDS, id) ? RAIDS[id] : undefined;
 }
 
-/** Plausibility ceiling on an imported lifetime win count. Only bounds the migration
- *  seed — real wins accrue one at a time through settleRaid. Generous vs. legit play
- *  (a 2h cooldown caps organic wins far below this); it exists so a save can't declare
- *  an absurd count, not to model anything. Ability unlocks cap out in single digits. */
-export const MAX_RAID_WINS = 100_000;
-
 /** Is this raid invadable at `level`? Mirrors RaidCatalog.isUnlocked exactly. `level` is
  *  derived from server-owned xp, never client-sent — without this a level-1 account could
  *  invade raid 9 (5000 gold + 1200 bonus + 5500 first-clear XP, unlock level 43) and,

@@ -88,10 +88,12 @@ export function tapCrab(sim: BattleSim, id: string): boolean { … }
 | Folder | What is in it |
 |---|---|
 | `src/raid/sim/` | `constants` (field geometry, cadences, tuning numbers), `units` (SimUnit and the other data shapes, `toSim`), `snapshot`, `abilities`, `targeting`, `combat`, `deploy` (focus bar and promotion), `formation`, `boss`, `hazards`, `dualMechanics`, `bigTop`, `endless` |
-| `src/raid/scene/` | `constants` (scene params, token record, art tables), `build`, `controls` (bubble, ability strip, sign panels, retreat), `tokens`, `layout` (the per-frame pass), `hazardViews`, `effects` |
+| `src/raid/scene/` | `constants` (scene params, token record, art tables), `build`, `controls` (bubble, ability strip, sign panels, retreat), `tokens`, `layout` (the per-frame pass: stage, then each unit's placement, life and effects), `unitRigs` (how each kind of unit animates, and its bars), `hudOverlay` (team bars, fight clock, bubbles, rulings, ability column), `hazardViews`, `effects` |
 
 `BattleSim.ts` still owns `step()`, the per-tick order everything runs in, so it is the place
-to start reading. Inside the sim, code calls the functions directly (`dealDamage(sim, …)`).
+to start reading. On the drawing side, `scene/layout.ts`'s `layout()` is the per-frame order:
+it builds one `LayoutFrame` (the stage rectangle, the frame's clock and the interpolation
+helpers) and hands it to a short pass per unit and per overlay. Inside the sim, code calls the functions directly (`dealDamage(sim, …)`).
 The class keeps a block of one-line forwarders at its end
 (`tapCrab(id) { return tapCrab(this, id); }`) only for what is called from outside the
 folder: RaidScene, replay, the server verifier and tests. Four of those forwarders are
@@ -119,9 +121,51 @@ and no ruleset bump is needed when it doesn't.
   rather than writing it inline.
 - **A new battle mechanic** → a function in the matching `src/raid/sim/` module, or a new
   module there, called from `BattleSim.step()` (and drawn from a `src/raid/scene/` module).
-- **Do not grow `main.ts`, `hud.ts`, `BattleSim.ts` or `RaidScene.ts`.**
-  `src/fileSizeBudget.test.ts` holds each of the largest files to a line ceiling and fails when
-  one grows past it. If you hit the ceiling, move code out. Don't raise the number.
+- **A new Worker route** → the matching `server/src/routes/` module, inside its
+  `registerX(app)`, or a new module registered from `server/src/index.ts`. Its rate limit
+  and auth gate go in `index.ts`'s pipeline with the others (see "The Worker" below).
+- **Before writing a small helper**, look for the shared one: `src/formatTime.ts` (every
+  countdown and wait the HUD prints), `src/zombie/walkCycle.ts` (head rock and foot steps for
+  every paper-doll rig), `src/ui/hudHelpers.ts` (`armyLayout`, `markArmyCards` and `dropRowsIn`
+  for the army screens), `src/ui/Modal.ts` (`openModal` for any dialog), `clamp` in
+  `src/raid/sim/constants.ts`, `DAY_MS` in `src/quest/periodic/periods.ts` (`server/src/logic.ts`
+  on the Worker).
+- **Do not grow `main.ts`, `hud.ts`, `BattleSim.ts`, `RaidScene.ts` or the Worker's `index.ts`.**
+  `src/fileSizeBudget.test.ts` holds each of the largest files, in `src/` and `server/src/`
+  alike, to a line ceiling, and every other source file to 1,500 lines, and fails when one
+  grows past it. If you hit the ceiling, move code out. Don't raise the number.
+
+## The Worker: `server/src/index.ts` + `http/` + `routes/`
+
+`index.ts` is the request pipeline and nothing else, in the order Hono runs it: CORS, the
+public probes (`/`, `/announcements`), the body ceiling, sign-in, the per-prefix auth gates,
+the `/dev/*` gate, the whole rate-limit table, the writer fence and the social-write halt.
+Then each route module registers its routes at the point they must sit in that order:
+
+```ts
+// server/src/routes/blackMarket.ts
+export function registerBlackMarketRoutes(app: App): void {
+  app.get("/black-market/orders", async (c) => { … });
+}
+```
+
+| Folder | What is in it |
+|---|---|
+| `server/src/http/` | `context` (the `App` type, `slog`, `metric`, `rateLimit`, `mutationsHalted`, feature switches), `middleware` (`requireAuth`, the writer fence's credential and scope, the social-write halt), `requestValidation` (every gameplay command and the legacy presentation blob) |
+| `server/src/routes/` | `auth`, `devFixtures`, `writer`, `gameplay` (bootstrap, commands, presentation, farm layouts), `blackMarket`, `invasions` (raids, Endless, Epic Boss), `pvp`, `account`, `social` (friends, leaderboards, gifts) |
+
+Order matters in Hono: a middleware only runs for a route registered after it. That is why
+the gates and limits stay in `index.ts`, above every `registerX(app)` call, rather than
+inside the route modules. The handlers themselves stay thin; the rules live in `v3/`.
+
+Two traps. `index.ts` is the Worker ENTRY, and workerd refuses to boot if it has a named export
+that is not a function (`workerEntryExports.test.ts`), so put constants and helpers in a module
+it imports. And a few tests pin rules about the route code's text (`devRoutes.test.ts`,
+`presentationBounds.test.ts`); they read the whole HTTP layer through
+`server/test/workerSource.ts`, so moving a route between modules does not blind them.
+
+The split moved code without changing it: the old and new app were checked to register the
+same 210 middleware and route handlers, in the same order, with the same handler bodies.
 
 ## Code the server shares
 
@@ -151,7 +195,9 @@ and a reviewer will check.
 - The other `test:*` scripts in `package.json` and their configs in `tools/harness/`
   are **balance research harnesses** (difficulty, strength, cohorts and so on). They simulate
   thousands of fights and write tables. They are not correctness tests, CI does not run them,
-  and you don't need them unless you are tuning combat numbers.
+  and you don't need them unless you are tuning combat numbers. A sharded report is ONE file
+  (`src/raid/harness/report/<name>.report.ts`) that `tools/harness/sharded.ts` runs as six
+  parallel vitest projects, one per core, each reading its slice from `HARNESS_SHARD`.
 
 The HUD panels, the `src/game/` modules and `src/raid/scene/` have no unit tests: they are DOM
 and Pixi code. When

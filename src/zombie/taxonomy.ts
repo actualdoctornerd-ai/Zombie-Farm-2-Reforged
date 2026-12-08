@@ -35,9 +35,7 @@ export const CLASS_COLOR: Record<ZClass, string> = {
   Obsidian: "#9480c8",
 };
 
-export function classColorHex(cls: ZClass): number {
-  return parseInt(CLASS_COLOR[cls].slice(1), 16);
-}
+
 
 // Numeric rank of a colour class, used to gate which ability tiers a zombie
 // shows: it sees ability tiers 1..rank. Green=1 (t1 only), Blue=2, Red=3,

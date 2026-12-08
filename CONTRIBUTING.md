@@ -59,7 +59,10 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a feature. The s
   DOM where possible.
 - `src/main.ts` gets only the few lines that wire it in. If the wiring is big, it becomes a
   `src/game/` module with a `Deps` interface.
-- `main.ts`, `hud.ts` and the other largest files have line ceilings
+- A new Worker route goes in its `server/src/routes/` module; `server/src/index.ts` only
+  wires the middleware and calls each module's `registerX(app)`.
+- `main.ts`, `hud.ts`, the Worker's `index.ts` and the other largest files have line ceilings,
+  and every other source file in `src/` and `server/src/` has a 1,500-line limit
   (`src/fileSizeBudget.test.ts`). If your change hits one, move code out. Don't raise it.
 
 ## What makes a change easy to merge

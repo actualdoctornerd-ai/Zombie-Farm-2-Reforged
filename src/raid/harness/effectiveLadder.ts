@@ -153,11 +153,7 @@ export const EFFECTIVE_EDGES: readonly number[] = [
   0, 120, 220, 310, 390, 460, 520, 580, Infinity,
 ];
 
-export const effectiveBinLabels = (): string[] =>
-  EFFECTIVE_EDGES.slice(0, -1).map((lo, i) => {
-    const hi = EFFECTIVE_EDGES[i + 1];
-    return hi === Infinity ? `${lo}+` : `${lo}-${hi}`;
-  });
+
 
 export function effectiveBin(score: number): number {
   const bin = EFFECTIVE_EDGES.findIndex(

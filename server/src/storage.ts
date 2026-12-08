@@ -13,13 +13,7 @@
 import { boostKeyForName } from "./boostCatalog";
 import { dropEcon } from "./raidLootCatalog";
 
-export type StorageAction =
-  // Received -> the thing it represents. A boost stacks into the boost inventory; a
-  // placeable becomes an owned object (ready to place). Consumes the Received entry.
-  | { id: string; type: "claim"; name: string }
-  // Shed <-> owned objects: pack a placed object away, or take one back out.
-  | { id: string; type: "store"; name: string }
-  | { id: string; type: "retrieve"; name: string };
+
 
 export type StoragePlan =
   | { ok: true; kind: "boost"; boostKey: string }

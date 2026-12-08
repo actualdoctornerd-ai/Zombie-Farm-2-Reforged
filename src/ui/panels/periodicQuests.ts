@@ -11,6 +11,7 @@
 import { markPrimary, openModal, type ModalHandle } from "../Modal";
 import { UI } from "../uiAsset";
 import type { PeriodicScope, PeriodicScopeView } from "../../quest/periodic/types";
+import { fmtWait } from "../../formatTime";
 
 export interface PeriodicQuestPanelView {
   scopes: PeriodicScopeView[];
@@ -22,18 +23,6 @@ const SCOPE_TITLE: Record<PeriodicScope, string> = {
   daily: "Daily",
   weekly: "Weekly",
 };
-
-/** "2d 4h" / "4h 12m" / "12m" — coarse on purpose. A second-by-second countdown on a
- *  board that only matters at midnight is noise, and it would force a 1Hz redraw. */
-export function formatPeriodRemaining(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 60_000));
-  const days = Math.floor(total / 1440);
-  const hours = Math.floor((total % 1440) / 60);
-  const minutes = total % 60;
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes.toString().padStart(2, "0")}m`;
-  return `${minutes}m`;
-}
 
 function questRow(
   quest: PeriodicScopeView["quests"][number],
@@ -110,7 +99,7 @@ function scopeSection(scope: PeriodicScopeView, view: PeriodicQuestPanelView, no
   title.textContent = SCOPE_TITLE[scope.scope];
   const timer = document.createElement("span");
   timer.className = "pq-timer";
-  timer.textContent = `Resets in ${formatPeriodRemaining(scope.endsAt - now)}`;
+  timer.textContent = `Resets in ${fmtWait(scope.endsAt - now, true)}`;
   heading.append(title, timer);
   section.appendChild(heading);
   for (const quest of scope.quests) section.appendChild(questRow(quest, view));

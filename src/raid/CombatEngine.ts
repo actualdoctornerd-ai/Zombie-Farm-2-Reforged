@@ -39,11 +39,11 @@ import type {
   RaidOutcome,
   RaidStage,
 } from "./types";
+import { clamp } from "./sim/constants";
 
 const STEP_MS = 100; // simulation tick
 const MAX_SIM_MS = 20 * 60 * 1000; // safety cap (min-damage 1 prevents true stalls)
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Frequency-weighted mean of one Attacks.json field over a unit's attack list.
  *

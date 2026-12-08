@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { workerHttpSource } from "./workerSource";
 import { describe, expect, it } from "vitest";
 import { MAX_FUNCTIONAL_OBJECTS } from "../src/v3/engine";
 import {
@@ -23,7 +22,7 @@ import placeables from "../../public/assets/placeables.json";
 // A bound written as a literal is a second copy of a number someone else owns. These
 // pin the copies together.
 
-const source = readFileSync(fileURLToPath(new URL("../src/index.ts", import.meta.url)), "utf8");
+const source = workerHttpSource();
 
 describe("presentation bounds track the limits they are derived from", () => {
   it("admits a layout from a farm filled to the object cap, plus the starter shed", () => {

@@ -235,17 +235,6 @@ export function marketPrice(amount: number, currency: BlackMarketCurrency): stri
   return `${amount.toLocaleString()} brain${amount === 1 ? "" : "s"}`;
 }
 
-/** "2d 4h" / "5h 12m" / "18m" — how long until a Black Market post expires, or until
- *  its owner may bump it again. Deliberately coarser than fmtCooldown, which is built
- *  to tick down a two-hour raid timer and would render three days as "71h 59m". */
-export function fmtMarketWait(ms: number): string {
-  const minutes = Math.max(0, Math.ceil(ms / 60_000));
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
-  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
-}
-
 /** A 0..1 chance as a short percentage. Drop rates run from 0.8% to ~15%, so keep enough
  *  precision at the low end to tell 0.8% from 1% without printing "6.30%" at the high end. */
 export function pctOdds(chance: number): string {
@@ -319,4 +308,48 @@ export function resultLootHtml(loot: readonly LootDrop[], label: string): string
           })
           .join("")}</div>`
       : `<div class="rr-loot-none">—</div>`);
+}
+
+/** The army screens' body: a header, the card grid and a footer, appended to `panel`. */
+export function armyLayout(panel: HTMLElement): {
+  wrap: HTMLElement; head: HTMLElement; grid: HTMLElement; foot: HTMLElement;
+} {
+  const wrap = document.createElement("div");
+  wrap.className = "army-wrap";
+  const head = document.createElement("div");
+  head.className = "army-head";
+  const grid = document.createElement("div");
+  grid.className = "army-grid";
+  const foot = document.createElement("div");
+  foot.className = "army-foot";
+  wrap.append(head, grid, foot);
+  panel.appendChild(wrap);
+  return { wrap, head, grid, foot };
+}
+
+/** Mark each `.army-card` in `grid` as picked or not, numbering picks by attack order. */
+export function markArmyCards(grid: HTMLElement, order: readonly (string | null)[]): void {
+  for (const el of grid.querySelectorAll<HTMLElement>(".army-card")) {
+    const pos = order.indexOf(el.dataset.id!);
+    el.classList.toggle("sel", pos >= 0);
+    const tick = el.querySelector<HTMLElement>(".tick");
+    if (tick) tick.textContent = pos >= 0 ? String(pos + 1) : "";
+  }
+}
+
+/** A row-adder for an invasion's "what a win pays" list: each call appends a labelled row
+ *  to `rewards` and returns the value cell to fill. */
+export function dropRowsIn(rewards: HTMLElement): (label: string) => HTMLElement {
+  return (label) => {
+    const row = document.createElement("div");
+    row.className = "rd-drop";
+    const k = document.createElement("span");
+    k.className = "rd-drop-k";
+    k.textContent = label;
+    const v = document.createElement("span");
+    v.className = "rd-drop-v";
+    row.append(k, v);
+    rewards.appendChild(row);
+    return v;
+  };
 }

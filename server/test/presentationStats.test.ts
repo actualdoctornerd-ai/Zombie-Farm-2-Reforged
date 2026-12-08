@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { statsToCarryForward, validStatsBlob } from "../src/index";
+import { statsToCarryForward, validStatsBlob } from "../src/http/requestValidation";
 
 /** The client's lifetime tally as it actually rides the presentation blob
  *  (client src/stats.ts → SaveManager.presentation → PUT /presentation `ui.stats`). */

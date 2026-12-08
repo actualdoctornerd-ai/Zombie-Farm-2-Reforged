@@ -17,8 +17,6 @@ export const ENDLESS_CRYPT_SLOTS = 8;
 export const ENDLESS_SHED_SLOTS = 16;
 /** The farm size only Endless unlocks (it still has to be bought, like every other size). */
 export const ENDLESS_EXPANSION_SIZE = 80;
-/** The tier from which every boss win pays brains. */
-export const ENDLESS_VICTORY_BRAINS_FROM = 9;
 
 export interface EndlessPerks {
   cryptSlots: number;

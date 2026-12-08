@@ -2,7 +2,7 @@
 // used to fulfil an order. Takes the Hud instance as its first argument.
 
 import type { Hud } from "../../hud";
-import { MARKET_COIN, MARKET_MAX_PRICE, UI, fmtMarketWait, marketPrice } from "../hudHelpers";
+import { MARKET_COIN, MARKET_MAX_PRICE, UI, marketPrice } from "../hudHelpers";
 import { RosterEntry } from "../../zombie/types";
 import { bitAllowed, MUTATION_LIST, mutationBonus } from "../../zombie/mutations";
 // Species-aware: an Eyebiscus wears Carrot's bit but is never called a Carrot.
@@ -16,6 +16,7 @@ import { openModal } from "../Modal";
 import { onFirstVisible } from "../onFirstVisible";
 import { buildZombieCard, rosterInfo } from "./zombies";
 import type { MenuCard, ZombieInfo } from "../hudTypes";
+import { fmtWait } from "../../formatTime";
 
 export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "BUY_ZOMBIE", selectedUnitId?: string) {
   hud.closeMarket();
@@ -575,7 +576,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
           ? ""
           : order.expiresAt <= serverNow
             ? " · EXPIRED — free a farm or Mausoleum slot to take this zombie back"
-            : ` · expires in ${fmtMarketWait(order.expiresAt - serverNow)}`;
+            : ` · expires in ${fmtWait(order.expiresAt - serverNow)}`;
         marketCard.classList.toggle(
           "bm-expired", order.expiresAt !== undefined && order.expiresAt <= serverNow
         );
@@ -600,7 +601,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
             const wait = order.repostableAt - serverNow;
             const bump = document.createElement("button");
             bump.className = "bm-repost";
-            bump.textContent = wait > 0 ? `Bump in ${fmtMarketWait(wait)}` : "Bump to Top";
+            bump.textContent = wait > 0 ? `Bump in ${fmtWait(wait)}` : "Bump to Top";
             bump.disabled = wait > 0;
             bump.title = "Move this post back to the top of Newest and restart its three days.";
             bump.onclick = async (event) => {

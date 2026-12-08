@@ -112,8 +112,8 @@ export function isFavoriteCrop(
  *  here, which does not survive its own arithmetic. That argument was that a running
  *  event is a ten-rung grind gated by token supply, so a farm big enough to keep one
  *  permanently live spends most of it unable to afford attempts. A ladder costs an
- *  ordinary army ~45 attempts (CHANGELOG, the 60-second window), and a favourite crop
- *  pays 0.11-0.33 tokens per plot-day (tokens.ts), so 45 attempts' worth arrives inside
+ *  ordinary army ~45 attempts (measured when the attempt window went to 60 seconds),
+ *  and a favourite crop pays 0.11-0.33 tokens per plot-day (tokens.ts), so 45 attempts' worth arrives inside
  *  one 14-day event at ~10 plots of Pumpking, ~12 of Garlic, ~29 of Potato. That is the
  *  SAME band the lure turns on in. Token supply therefore stops binding at roughly the
  *  farm size where events start overlapping, and cannot be what makes the overlap

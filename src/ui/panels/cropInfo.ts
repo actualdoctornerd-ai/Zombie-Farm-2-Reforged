@@ -3,6 +3,7 @@
 
 import type { Hud } from "../../hud";
 import { openModal } from "../Modal";
+import { fmtTimer } from "../../formatTime";
 
 // Info popup for the crop/zombie still growing in the plot at (col,row): its
 // type, the time left until harvest, and an Insta-Grow button that ripens it on
@@ -77,12 +78,6 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
     grow.append(icon, label, growBtn);
   }
 
-  const fmt = (ms: number) => {
-    const s = Math.ceil(ms / 1000);
-    if (s < 60) return `${s}s`;
-    if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
-    return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-  };
   const tick = () => {
     const cur = getInfo();
     if (!cur) { close(); return; } // crop harvested/removed elsewhere
@@ -93,7 +88,7 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
       time.textContent = "Ready to harvest!";
       time.classList.add("ripe");
     } else {
-      time.textContent = `Ready in ${fmt(cur.remainingMs)}`;
+      time.textContent = `Ready in ${fmtTimer(cur.remainingMs)}`;
       time.classList.remove("ripe");
     }
     if (boost && growCount && growBtn) {

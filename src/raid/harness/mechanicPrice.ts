@@ -71,15 +71,6 @@ export const CHANNELS: readonly Channel[] = [
   "objection", "cancels", "interrupt", "hazards", "rescues", "bubbles",
 ];
 
-export const CHANNEL_LABEL: Readonly<Record<Channel, string>> = {
-  objection: "answer the placard",
-  cancels: "spend the cancel budget",
-  interrupt: "break the captain's charge",
-  hazards: "tap fire / turned / wall",
-  rescues: "tap the trapeze and the crab",
-  bubbles: "pop the focus bubbles",
-};
-
 const CHANNEL_OFF: Readonly<Record<Channel, Partial<PilotProfile>>> = {
   objection: { pickSigns: false },
   cancels: { cancels: "never" },

@@ -26,7 +26,7 @@ import { setBadge } from "./ui/badge";
 import { isMobile, isTouchOnly } from "./platform";
 import type { FarmerStatMults } from "./zombie/statDisplay";
 import { invadedSeenAt, markInvadedSeen, type DayNightMode, type FarmBackground, type ZombieAppearancePrefs } from "./prefs";
-import { fmtCooldown } from "./raid/RaidCatalog";
+import { fmtCooldown } from "./formatTime";
 import type { AlmanacGuideTopic } from "./zombie/almanacGuide";
 import type { MutationAlmanacEntry } from "./zombie/mutationAlmanac";
 import { BASE } from "./base";

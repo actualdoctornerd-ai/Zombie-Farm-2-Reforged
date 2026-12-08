@@ -24,7 +24,7 @@ export const ABILITY_FRAME = `${ZD}ability_frame.png`; // brown ability tile fra
 // The Mausoleum's mutation board framed each mutation icon in this; the card's
 // Mutations row reuses it (tools/prep_mutation_icons.py).
 export const MUTATION_FRAME = `${ZD}mutation_frame.png`;
-export const ABILITY_UNKNOWN = `${ZD}ability_unknown.png`; // the "?" placeholder glyph
+ // the "?" placeholder glyph
 
 export interface StatMeta {
   key: "str" | "dex" | "con" | "focus";

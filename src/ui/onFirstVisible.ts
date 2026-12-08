@@ -54,9 +54,3 @@ export function onFirstVisible(element: Element, task: () => void): void {
   active.observe(element);
 }
 
-/** Drop a pending task for an element that is being discarded. Tests use this;
- *  production relies on the observer holding only a weak reference. */
-export function cancelFirstVisible(element: Element): void {
-  waiting.delete(element);
-  observer?.unobserve(element);
-}

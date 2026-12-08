@@ -232,7 +232,4 @@ export function dropEcon(name: string): DropEcon | undefined {
   return Object.prototype.hasOwnProperty.call(DROPS, name) ? DROPS[name] : undefined;
 }
 
-/** Ceiling on items imported from one save's storage — a DoS bound on the batch, not a
- *  game rule (the shed caps at 64 and Received is unlimited but small in practice).
- *  Entries that aren't real drops.json names are dropped regardless. */
-export const MAX_SEED_ITEMS = 4096;
+

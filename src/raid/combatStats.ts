@@ -11,7 +11,7 @@
 // exact caps the binary applies — the caps matter for balance, so keep them.
 // ---------------------------------------------------------------------------
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+import { clamp } from "./sim/constants";
 
 /** Effective attack power. Binary: `power × max(0, 1 + passive + temporary)` — the
  *  multiplier floors at 0, so a combined −1.0 or worse zeroes damage output. */

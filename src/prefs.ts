@@ -211,10 +211,6 @@ export function getSpriteSet(): SpriteSet {
   return readPref(SPRITE_KEY) === "zf1" ? "zf1" : "zf2";
 }
 
-export function setSpriteSet(set: SpriteSet): void {
-  writePref(SPRITE_KEY, set);
-}
-
 // Foliage density per background, as a fraction of the base (Deep Forest) tree
 // count. Light Meadow is ~1/10 as dense. Because the three share the same seeded
 // layout, the sets nest (meadow ⊂ woodland ⊂ deep forest) — switching thins or

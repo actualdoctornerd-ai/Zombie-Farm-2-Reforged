@@ -45,7 +45,7 @@ import { PILOT_LADDER, type PilotProfile } from "./pilots";
 import { seededRandom } from "../RaidCatalog";
 import { buildRoster, eliteReachableAt, type RosterSpec } from "./roster";
 import {
-  EFFECTIVE_EDGES, effectiveBin, effectiveBinLabels, effectiveStrength,
+  EFFECTIVE_EDGES, effectiveBin, effectiveStrength,
 } from "./effectiveLadder";
 import type { RaidDef } from "../types";
 
@@ -72,9 +72,7 @@ const CANDIDATES_PER_POOL = 250;
  *  but top specials — and splitting it further would leave columns of three or four. */
 export const STRENGTH_EDGES: readonly number[] = [0, 60, 110, 170, 240, 320, 410, 520, Infinity];
 
-/** The grid's columns. Effective strength since 2026-09-23 — see effectiveLadder.ts. The
- *  Strength Ladder is still computed and still reported per cell, as the comparison. */
-export const binLabels = (): string[] => effectiveBinLabels();
+
 
 export interface SweepRoster {
   spec: RosterSpec;

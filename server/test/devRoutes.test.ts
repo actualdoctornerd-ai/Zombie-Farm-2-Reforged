@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { workerHttpSource } from "./workerSource";
 import worker from "../src/index";
 
 // The /dev/* fixtures set balances to 100 million gold and mint arbitrary rosters.
@@ -9,7 +8,7 @@ import worker from "../src/index";
 // handler — eight correct copies, and nothing to stop a ninth route shipping without
 // one. It is now a single prefix middleware, and these tests are what keep it that way.
 
-const SOURCE = readFileSync(fileURLToPath(new URL("../src/index.ts", import.meta.url)), "utf8");
+const SOURCE = workerHttpSource();
 
 /** Every `/dev/` path the Worker actually registers, read from the source rather than
  *  from a hand-kept list — a new fixture route is then covered the day it is added

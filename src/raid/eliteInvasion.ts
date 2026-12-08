@@ -164,10 +164,6 @@ export interface EliteProfile {
   specialDamage: number;
 }
 
-const PLAIN: EliteProfile = {
-  str: 1, con: 1, dex: 1, throwDamage: 1, throwRate: 1, wallHp: 1, specialDamage: 1,
-};
-
 /** Fallback for a raid with no authored profile (a new invasion, before it is tuned).
  *  A flat, unremarkable step up — never nothing, so a Brain Ticket is never a pure
  *  refund of 10,000 gold. */
@@ -590,8 +586,3 @@ export function eliteWallHp(hp: number, profile: EliteProfile | null): number {
   return profile ? hp * profile.wallHp : hp;
 }
 
-/** Everything an elite fight multiplies, as plain numbers, for the profile table's own
- *  regression test and for tooling. */
-export function eliteMultipliers(raidId: number): EliteProfile {
-  return eliteProfile(raidId, true) ?? PLAIN;
-}

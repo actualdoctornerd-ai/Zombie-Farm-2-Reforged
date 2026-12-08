@@ -3,11 +3,14 @@
 
 import { armyCard, renderEndlessDetail } from "./endless";
 import type { Hud } from "../../hud";
-import { LAST_RAID_KEY, UI, concentrateButton, pctOdds, tierLadderList } from "../hudHelpers";
+import {
+  LAST_RAID_KEY, UI, armyLayout, concentrateButton, dropRowsIn, markArmyCards, pctOdds, tierLadderList,
+} from "../hudHelpers";
 import { BoostDef } from "../../assets";
 import type { RaidCardView, RaidLaunchOpts } from "../../raid/RaidManager";
 import { ENDLESS_UNLOCK_LEVEL } from "../../raid/endless";
-import { fmtCooldown, MCDONNELL_ID, VOUCHER_KEY } from "../../raid/RaidCatalog";
+import { MCDONNELL_ID, VOUCHER_KEY } from "../../raid/RaidCatalog";
+import { fmtCooldown } from "../../formatTime";
 import { BRAIN_TICKET_KEY } from "../../raid/eliteInvasion";
 import { acceptsBrainTicket, tierNote } from "../../raid/dualInvasion";
 import { compactOrder, fillSlots, selectedCount, toggleSlot, type OrderSlots } from "../../raid/attackOrderSlots";
@@ -255,18 +258,7 @@ export function openRaids(hud: Hud) {
     // invasion to pick. NOTE: the brain/zombie pity floors stay unmentioned by design.
     const rewards = document.createElement("div");
     rewards.className = "rd-drops";
-    const dropRow = (label: string): HTMLElement => {
-      const row = document.createElement("div");
-      row.className = "rd-drop";
-      const k = document.createElement("span");
-      k.className = "rd-drop-k";
-      k.textContent = label;
-      const v = document.createElement("span");
-      v.className = "rd-drop-v";
-      row.append(k, v);
-      rewards.appendChild(row);
-      return v;
-    };
+    const dropRow = dropRowsIn(rewards);
 
     // PRACTICE (raid/practice.ts): nothing to win, so show what the fight IS instead —
     // every rung of the ladder, in words.
@@ -518,24 +510,12 @@ export function openRaids(hud: Hud) {
 // `armElite` pre-arms the Brain Ticket when that screen's only way past the cooldown
 // was a ticket — so the choice the player already made is not silently forgotten here.
 export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, armElite = false) {
-  document.querySelector("#hud .army-bg")?.remove();
   const tutorialRaid = hud.el.classList.contains("tutorial") && hud.tutorialMenuTarget === "Invade";
   const party = hud.getRaidParty ? hud.getRaidParty() : null;
-  const bg = document.createElement("div");
-  bg.className = "panelbg army-bg";
-  const panel = document.createElement("div");
-  panel.className = "panel";
-  const x = document.createElement("button");
-  x.className = "panelclose";
-  const xi = document.createElement("img");
-  xi.src = UI("button_close.png");
-  x.appendChild(xi);
-  x.onclick = () => bg.remove();
-  if (tutorialRaid) x.style.display = "none";
-  panel.appendChild(x);
-  bg.appendChild(panel);
-  if (!tutorialRaid) bindBackdropDismiss(bg, () => bg.remove());
-  hud.el.appendChild(bg);
+  const { panel, close } = openModal({
+    host: hud.el, bgClass: "army-bg", replaceSelector: ".army-bg",
+    closeButton: !tutorialRaid, backdropClose: !tutorialRaid,
+  });
 
   if (!party || !party.eligible.length) {
     panel.insertAdjacentHTML("beforeend",
@@ -543,16 +523,7 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
     return;
   }
 
-  const wrap = document.createElement("div");
-  wrap.className = "army-wrap";
-  const head = document.createElement("div");
-  head.className = "army-head";
-  const grid = document.createElement("div");
-  grid.className = "army-grid";
-  const foot = document.createElement("div");
-  foot.className = "army-foot";
-  wrap.append(head, grid, foot);
-  panel.appendChild(wrap);
+  const { wrap, head, grid, foot } = armyLayout(panel);
 
   const cap = party.cap;
   const min = raid.minArmy; // per-raid: eased for the first McDonnell clears
@@ -605,12 +576,7 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
       `<span class="army-count${n < min ? " short" : ""}">${n}/${cap} · min ${min}</span>`;
     start.textContent = n < min ? `Need ${min - n} more` : `Invade with ${n}`;
     start.disabled = n < min || launching;
-    for (const el of grid.querySelectorAll<HTMLElement>(".army-card")) {
-      const pos = order.indexOf(el.dataset.id!);
-      el.classList.toggle("sel", pos >= 0);
-      const tick = el.querySelector<HTMLElement>(".tick");
-      if (tick) tick.textContent = pos >= 0 ? String(pos + 1) : "";
-    }
+    markArmyCards(grid, order);
   };
 
   for (const z of party.eligible) {
@@ -790,7 +756,7 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
     launching = true;
     refresh();
     const launched = await hud.onLaunchRaid(raid.id, attackOrder, launchOpts());
-    if (launched) bg.remove();
+    if (launched) close();
     else { launching = false; refresh(); }
   };
   foot.append(pick, start);
@@ -805,22 +771,8 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
  *  A trimmed cousin of openRaidArmy — no cooldown, no vouchers, no battle boosts
  *  (PvP always fights at full focus), and the min IS the cap. */
 export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds: string[]) => void) {
-  document.querySelector("#hud .army-bg")?.remove();
   const party = hud.getRaidParty ? hud.getRaidParty() : null;
-  const bg = document.createElement("div");
-  bg.className = "panelbg army-bg";
-  const panel = document.createElement("div");
-  panel.className = "panel";
-  const x = document.createElement("button");
-  x.className = "panelclose";
-  const xi = document.createElement("img");
-  xi.src = UI("button_close.png");
-  x.appendChild(xi);
-  x.onclick = () => bg.remove();
-  panel.appendChild(x);
-  bg.appendChild(panel);
-  bindBackdropDismiss(bg, () => bg.remove());
-  hud.el.appendChild(bg);
+  const { panel, close } = openModal({ host: hud.el, bgClass: "army-bg", replaceSelector: ".army-bg" });
 
   const cap = PVP_ARMY_SIZE;
   if (!party || party.eligible.length < cap) {
@@ -830,16 +782,7 @@ export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds:
     return;
   }
 
-  const wrap = document.createElement("div");
-  wrap.className = "army-wrap";
-  const head = document.createElement("div");
-  head.className = "army-head";
-  const grid = document.createElement("div");
-  grid.className = "army-grid";
-  const foot = document.createElement("div");
-  foot.className = "army-foot";
-  wrap.append(head, grid, foot);
-  panel.appendChild(wrap);
+  const { head, grid, foot } = armyLayout(panel);
 
   let order: OrderSlots = [];
   const start = document.createElement("button");
@@ -852,12 +795,7 @@ export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds:
       `<span class="army-count${n < cap ? " short" : ""}">${n}/${cap}</span>`;
     start.textContent = n < cap ? `Pick ${cap - n} more` : `Invade with ${cap}`;
     start.disabled = n < cap;
-    for (const el of grid.querySelectorAll<HTMLElement>(".army-card")) {
-      const pos = order.indexOf(el.dataset.id!);
-      el.classList.toggle("sel", pos >= 0);
-      const tick = el.querySelector<HTMLElement>(".tick");
-      if (tick) tick.textContent = pos >= 0 ? String(pos + 1) : "";
-    }
+    markArmyCards(grid, order);
   };
 
   for (const z of party.eligible) {
@@ -882,7 +820,7 @@ export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds:
   start.onclick = () => {
     const attackOrder = compactOrder(order);
     if (attackOrder.length !== cap) return;
-    bg.remove();
+    close();
     onLaunch(attackOrder);
   };
 

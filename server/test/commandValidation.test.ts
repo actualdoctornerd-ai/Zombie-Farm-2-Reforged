@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeInvalidBatch, validGameplayCommand } from "../src/index";
+import { describeInvalidBatch, validGameplayCommand } from "../src/http/requestValidation";
 import { GAMEPLAY_PROTOCOL, type GameplayCommand } from "../../src/net/protocol";
 
 /** One VALID instance of every command the client can emit.

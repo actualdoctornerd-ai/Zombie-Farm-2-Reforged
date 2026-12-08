@@ -15,7 +15,3 @@ export function lifeForceBadge(value: number): HTMLElement {
   return badge;
 }
 
-/** The text a screen reader / test sees for a badge. */
-export function lifeForceBadgeText(value: number): string {
-  return `Life Force ${value}`;
-}

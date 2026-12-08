@@ -616,9 +616,6 @@ export function objectBuyXp(
   return authoredXp > 0 ? authoredXp : Math.floor(Math.max(0, cost) / 100);
 }
 
-/** Per-key ownership ceiling — a plausibility bound (matches the save object cap). */
-export const MAX_OBJECT_COUNT = 8192;
-
 /** Item capacity of each storage shed (placeables.json `storageSlots`). The shed the
  *  account OWNS decides how many items its shed holds, so the cap is derived from
  *  object_counts rather than stored — an editable save can't declare it.

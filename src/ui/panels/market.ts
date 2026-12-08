@@ -3,7 +3,7 @@
 
 import { cropXp } from "./plantMenu";
 import type { Hud } from "../../hud";
-import { type MktEntry, UI, concentrateButton, functionalDescription, magnifierButton, tintMarketPortrait } from "../hudHelpers";
+import { type MktEntry, UI, armyLayout, concentrateButton, functionalDescription, magnifierButton, tintMarketPortrait } from "../hudHelpers";
 import { farmerHeadHasEffect, farmerHeadXp } from "../../farmer";
 import { buyXp } from "../../economy";
 import { FarmSizeUpgrade, ClimateUpgrade, upgradeIcon, placeablePurchaseLimit } from "../../assets";
@@ -11,7 +11,7 @@ import { EPIC_BOSS_FIGHT_BRAIN_COST, type EpicBossPayment } from "../../epicBoss
 import { visibleMutations } from "../../zombie/mutationVisibility";
 import { accountEndlessBestTier } from "../../raid/endlessPerks";
 import { isMobile } from "../../platform";
-import { fmtCooldown } from "../../raid/RaidCatalog";
+import { fmtCooldown } from "../../formatTime";
 import { marketPageSize } from "../../marketPageSize";
 import { BASE } from "../../base";
 import { compareItemMarketOrder } from "../../marketOrder";
@@ -690,10 +690,7 @@ export function openEpicBossArmy(hud: Hud) {
   let order: OrderSlots = [];
   const preferred = hud.getEpicBossView?.().find((view) => view.active)?.run?.attackOrder ?? [];
   const eligible = orderPartyRoster(party.eligible, preferred);
-  const wrap = document.createElement("div"); wrap.className = "army-wrap";
-  const head = document.createElement("div"); head.className = "army-head";
-  const cards = document.createElement("div"); cards.className = "army-grid";
-  const foot = document.createElement("div"); foot.className = "army-foot";
+  const { head, grid: cards, foot } = armyLayout(panel);
   const start = document.createElement("button"); start.className = "raid-go";
   const pay = document.createElement("select"); pay.className = "raid-quick";
   let payment: EpicBossPayment = (hud.getEpicBossView?.().find((view) => view.active)?.run?.tokenCount ?? 0) > 0
@@ -759,7 +756,7 @@ export function openEpicBossArmy(hud: Hud) {
       hud.closeMarket();
     } else { launching = false; refresh(); }
   };
-  foot.append(pick, pay, start); wrap.append(head, cards, foot); panel.appendChild(wrap); refresh();
+  foot.append(pick, pay, start); refresh();
 }
 
 /** Rebuild an open Epic Boss picker after authoritative roster settlement. */

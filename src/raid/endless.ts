@@ -16,6 +16,7 @@ import { POISE_THRESHOLD, STAGGER_MS } from "./dualInvasion";
 import { mirrorIntervalSec } from "./combatStats";
 import { seededRandom } from "./RaidCatalog";
 import type { BossThrowConfig, CombatUnit } from "./types";
+import { DAY_MS } from "../quest/periodic/periods";
 
 export type EndlessMode = "endless" | "nightmare";
 export type EndlessLocation = "farm" | "ninja" | "alien" | "video-game" | "pirate";
@@ -27,7 +28,6 @@ export const ENDLESS_ENTRY_COST: Readonly<Record<EndlessMode, number>> = {
 /** One free normal Endless run a day (owner, 2026-11-08): the first run an account starts
  *  after midnight UTC costs nothing. Started is what counts, so a run ended early or lost
  *  on its first floor still uses the day's free one. */
-const DAY_MS = 86_400_000;
 export function endlessFreeDayStart(now: number): number {
   return Math.floor(now / DAY_MS) * DAY_MS;
 }

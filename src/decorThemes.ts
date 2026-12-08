@@ -22,8 +22,6 @@ export const DECOR_THEMES = [
   "pirate",
 ] as const;
 
-export type DecorTheme = (typeof DECOR_THEMES)[number] | typeof EVERGREEN;
-
 /** Human-readable label for the market card badge. */
 const THEME_LABELS: Record<string, string> = {
   christmas: "Christmas",

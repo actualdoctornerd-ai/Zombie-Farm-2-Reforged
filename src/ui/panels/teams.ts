@@ -21,6 +21,7 @@ import {
   assembleReport, MAX_TEAMS, MAX_TEAM_NAME_LENGTH, nextTeamId, normalizeTeamName,
   planTeamAssembly, shortfallNotice, type ZombieTeam,
 } from "../../zombie/teams";
+import { markArmyCards } from "../hudHelpers";
 
 /** Portrait tile for one roster entry: the species art first, replaced by this
  *  individual's mutation-aware render once it is available (deferred, like every
@@ -269,12 +270,7 @@ function openTeamEditor(hud: Hud, team: ZombieTeam | null, afterSave: () => void
     const n = selectedCount(order);
     counter.textContent = `${n} / ${cap} picked`;
     counter.classList.toggle("short", !n);
-    for (const card of grid.querySelectorAll<HTMLElement>(".army-card")) {
-      const at = order.indexOf(card.dataset.id!);
-      card.classList.toggle("sel", at >= 0);
-      const tick = card.querySelector<HTMLElement>(".tick");
-      if (tick) tick.textContent = at >= 0 ? String(at + 1) : "";
-    }
+    markArmyCards(grid, order);
     save.textContent = n ? `Save team of ${n}` : "Save empty team";
   };
 

@@ -3,7 +3,7 @@ import raidsJson from "../../public/assets/raids/raids.json";
 import enemyStatsJson from "../../public/assets/raids/enemy_stats.json";
 import attacksJson from "../../public/assets/raids/attacks.json";
 import zombiesJson from "../../public/assets/zombies.json";
-import { BattleSim, type BattleSimSnapshot } from "../../src/raid/BattleSim";
+import { BattleSim } from "../../src/raid/BattleSim";
 import { buildFight } from "../../src/raid/buildFight";
 import { buildPlayerUnits } from "../../src/raid/CombatEngine";
 import { composeFight } from "../../src/raid/composeFight";
@@ -17,7 +17,7 @@ import {
 import { makeOwned } from "../../src/zombie/types";
 import { abilitySlotUnlocked, farmLifeForce, lifeForceLevel } from "../../src/lifeForce";
 import { lifeForceKeysOf, lifeForceOf } from "./objectCatalog";
-import { advanceRaidSegment, replayRaid, RAID_RULESET_VERSION, type RaidReplayInput, type ReplayResult } from "../../src/raid/replay";
+import { replayRaid, RAID_RULESET_VERSION, type RaidReplayInput, type ReplayResult } from "../../src/raid/replay";
 import type {
   AttackDef,
   BossSpecial,
@@ -747,16 +747,3 @@ export function verifyRaid(
   return replayRaid(createPinnedSim(config), finalTick, inputs);
 }
 
-export function verifyRaidSegment(
-  config: PinnedRaidConfig,
-  snapshot: BattleSimSnapshot | null,
-  startTick: number,
-  finalTick: number,
-  startingSeq: number,
-  inputs: RaidReplayInput[],
-  allowRetreat: boolean
-) {
-  const sim = createPinnedSim(config);
-  if (snapshot) sim.restore(snapshot);
-  return advanceRaidSegment(sim, startTick, finalTick, startingSeq, inputs, allowRetreat);
-}

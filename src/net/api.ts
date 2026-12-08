@@ -25,7 +25,6 @@ import {
   type BlackMarketListResponse,
   type BlackMarketMutationResponse,
   type BlackMarketOrderKind,
-  type BlackMarketSummary,
   type FriendActivity,
   type GiftReward,
   type PeriodicQuestProjection,
@@ -524,8 +523,6 @@ export const blackMarketOrders = (query: {
   return req<BlackMarketListResponse>("GET", `/black-market/orders?${params}`);
 };
 
-export const blackMarketSummary = () => req<BlackMarketSummary>("GET", "/black-market/summary");
-
 // `price` is denominated in `currency`; the Worker defaults an omitted currency to
 // BRAINS, which is what every post created before gold pricing was.
 export const createBlackMarketOrder = (body:
@@ -588,9 +585,6 @@ export async function logout(): Promise<void> {
   }
   clearSession();
 }
-
-/** Revoke every session for this account (sign out everywhere). */
-export const logoutEverywhere = () => req<{ ok: true }>("POST", "/session/logout-all");
 
 /** Delete this account and everything attached to it, permanently, then drop the
  *  local session so the tab cannot keep using a token whose row no longer exists.
@@ -1001,7 +995,7 @@ export interface RaidFinishResult {
   raidProgress?: Record<string, number>;
   /** Dual-invasion ladder after this settlement: highest tier CLEARED per raid id. */
   raidTiers?: Record<string, number>;
-  /** Crop keys this settlement unlocked (a dual-invasion tier clear � see src/cropUnlocks.ts). */
+  /** Crop keys this settlement unlocked (a dual-invasion tier clear — see src/cropUnlocks.ts). */
   cropUnlocks?: string[];
   /** Daily/weekly quest state after this settlement — an invasion win advances it, and
    *  /raid/finish is the only path a win travels. Absent on a Worker predating them. */
@@ -1156,12 +1150,6 @@ export interface PvpOverview {
 }
 
 export const pvpHistory = () => req<PvpOverview>("GET", "/raid/pvp/history");
-
-/** Claim a successful defense's reward (one time, defender only). */
-export const pvpCollect = (sessionId: string) =>
-  req<{ ok: boolean; rewards: { key: string; qty: number }[]; tier: number; inventory?: Record<string, number>; serverTime?: number }>(
-    "POST", "/raid/pvp/collect", { sessionId }
-  );
 
 /** Claim every outstanding defense reward at once. `remaining: true` = call again. */
 export const pvpCollectAll = () =>

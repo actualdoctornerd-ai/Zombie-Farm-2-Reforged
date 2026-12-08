@@ -286,13 +286,6 @@ export function bitOf(key: MutationKey): number {
   return def.bit;
 }
 
-/** The display name a ref stands for, or "" when it names nothing we know. Species
- *  that override a shared mutation's name (the Tier-4 variants) go through
- *  mutationDisplay.mutationNames instead. */
-export function mutationName(ref: MutationRef): string {
-  return mutationOf(ref)?.name ?? "";
-}
-
 /** Drop bits this build cannot resolve. The bound applied wherever a mask arrives
  *  from outside (a save file, a client command): an unknown bit contributes no stats
  *  and no art, and keeping it would let it collide with a mutation added later. */

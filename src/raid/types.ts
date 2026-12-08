@@ -150,13 +150,6 @@ export interface AttackDef {
   cantInterrupt?: boolean;
 }
 
-/** The whole raid bundle loaded at startup. */
-export interface RaidData {
-  raids: RaidDef[];
-  enemyStats: Record<string, EnemyStat>;
-  attacks: Record<string, AttackDef>;
-}
-
 /** A resolved attack option on a combat unit. */
 export interface CombatAttack {
   name: string;

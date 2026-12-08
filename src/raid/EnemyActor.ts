@@ -15,12 +15,10 @@
 import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { EnemyModel } from "../assets";
 import { attackClipPhase, poseForFrame } from "./clipRuntime";
+import { type TiltShape, advanceTilt, rotateHead, tiltAngle } from "../zombie/walkCycle";
 
-const TILT_AMP_MOVE = 0.09;
-const TILT_AMP_IDLE = 0.045;
-const TILT_PERIOD_MOVE = 2.0;
-const TILT_PERIOD_IDLE = 4.0;
-const TILT_BACK_FRAC = 0.6;
+// Enemies nod a touch less than zombies (ZOMBIE_TILT) and stride further.
+const ENEMY_TILT: TiltShape = { ampMove: 0.09, ampIdle: 0.045, periodMove: 2.0, periodIdle: 4.0, backFrac: 0.6 };
 const STEP_SPEED = 4.5;
 const STEP_LIFT = 2.5;
 const STEP_ANGLE = 0.3; // legs pivot at the hip, so this reads as a stride
@@ -393,21 +391,8 @@ export class EnemyActor {
 
     // Head nod about the neck (rocks back/forth; faster while moving).
     if (this.neck && this.headParts.length) {
-      const period = moving ? TILT_PERIOD_MOVE : TILT_PERIOD_IDLE;
-      const amp = moving ? TILT_AMP_MOVE : TILT_AMP_IDLE;
-      this.tiltPhase = (this.tiltPhase + dt / period) % 1;
-      const p = this.tiltPhase;
-      const angle =
-        p < TILT_BACK_FRAC
-          ? amp * Math.cos((p / TILT_BACK_FRAC) * Math.PI)
-          : -amp * Math.cos(((p - TILT_BACK_FRAC) / (1 - TILT_BACK_FRAC)) * Math.PI);
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      const nx = this.neck.x, ny = this.neck.y;
-      for (const h of this.headParts) {
-        const dx = h.bx - nx, dy = h.by - ny;
-        h.sp.position.set(nx + dx * cos - dy * sin, ny + dx * sin + dy * cos);
-        h.sp.rotation = angle;
-      }
+      this.tiltPhase = advanceTilt(this.tiltPhase, dt, moving, ENEMY_TILT);
+      rotateHead(this.headParts, this.neck, tiltAngle(this.tiltPhase, moving, ENEMY_TILT));
     }
 
     // Legs step (swing from the hip + lift) while advancing; rest otherwise.

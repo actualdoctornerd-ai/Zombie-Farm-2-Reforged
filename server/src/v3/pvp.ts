@@ -24,7 +24,7 @@
 import { MAX_STACK, BOOST_KEYS } from "../boostCatalog";
 import { areFriends } from "../db";
 import { zombieGroup } from "../rosterCatalog";
-import { dayBucket } from "../logic";
+import { DAY_MS, dayBucket } from "../logic";
 import {
   buildDefenseSnapshot,
   buildPinnedPvpRaid,
@@ -54,7 +54,6 @@ import { isLiveSessionCollision } from "./liveSessionRace";
  *  IS NULL` still settles late on its merits. */
 const PVP_TTL_MS = 15 * 60 * 1000;
 const EARLIEST_FINISH_MS = 15_000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
 /** Claim-all works in bounded slices so a pathological backlog cannot build an
  *  unbounded batch; the client just calls again while `remaining` is true. */

@@ -2,7 +2,7 @@
 // choice. Takes the Hud instance as its first argument.
 
 import type { Hud } from "../../hud";
-import { UI, concentrateButton, resultLootHtml } from "../hudHelpers";
+import { armyLayout, concentrateButton, dropRowsIn, markArmyCards, resultLootHtml } from "../hudHelpers";
 import { zombiePortrait } from "../../assets";
 import { visibleMutations } from "../../zombie/mutationVisibility";
 import type { LootDrop } from "../../raid/RaidManager";
@@ -13,7 +13,7 @@ import { openEndlessBossScreen, type EndlessBossChoices } from "./endlessBossScr
 import type { EndlessBossView } from "../../net/api";
 import { compactOrder, fillSlots, selectedCount, toggleSlot, type OrderSlots } from "../../raid/attackOrderSlots";
 import { openEndlessLeaderboardPanel } from "./endlessLeaderboard";
-import { bindBackdropDismiss } from "../Modal";
+import { openModal } from "../Modal";
 import { onFirstVisible } from "../onFirstVisible";
 
 export function openEndlessHub(hud: Hud, active: { sessionId: string; mode: "endless" | "nightmare"; wave: number; stage: "battle" | "boss-choice"; loot?: EndlessBossLoot[]; stopLabel?: string } | null, onStart: (mode: "endless" | "nightmare", orderedIds: string[], startTier: number, concentration: boolean) => void, onResume: () => void, onEnd: () => void) {
@@ -51,18 +51,7 @@ export function renderEndlessDetail(hud: Hud, detail: HTMLElement, close: () => 
 
   const rewards = document.createElement("div");
   rewards.className = "rd-drops";
-  const dropRow = (label: string): HTMLElement => {
-    const row = document.createElement("div");
-    row.className = "rd-drop";
-    const k = document.createElement("span");
-    k.className = "rd-drop-k";
-    k.textContent = label;
-    const v = document.createElement("span");
-    v.className = "rd-drop-v";
-    row.append(k, v);
-    rewards.appendChild(row);
-    return v;
-  };
+  const dropRow = dropRowsIn(rewards);
   const firsts = dropRow("First clears");
   for (const [tier, prize] of [
     [1, "2 Brain Tickets"], [2, "1 brain"], [3, "Zwamp Thing"], [4, "3 brains"], [5, "+8 Mausoleum slots"],
@@ -165,37 +154,14 @@ export function armyCard(hud: Hud, z: { id: string; key: string; name: string; t
 /** The army screen for a new Endless run: the invasion army screen, with the starting-tier
  *  buttons where a dual invasion has its tier buttons. */
 export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare", orderedIds: string[], startTier: number, concentration: boolean) => void) {
-  document.querySelector("#hud .army-bg")?.remove();
   const party = hud.getRaidParty ? hud.getRaidParty() : null;
-  const bg = document.createElement("div");
-  bg.className = "panelbg army-bg";
-  const panel = document.createElement("div");
-  panel.className = "panel";
-  const x = document.createElement("button");
-  x.className = "panelclose";
-  const xi = document.createElement("img");
-  xi.src = UI("button_close.png");
-  x.appendChild(xi);
-  x.onclick = () => bg.remove();
-  panel.appendChild(x);
-  bg.appendChild(panel);
-  bindBackdropDismiss(bg, () => bg.remove());
-  hud.el.appendChild(bg);
+  const { panel, close } = openModal({ host: hud.el, bgClass: "army-bg", replaceSelector: ".army-bg" });
   if (!party || !party.eligible.length) {
     panel.insertAdjacentHTML("beforeend",
       `<h2>Send your army — Endless Mode</h2><p class="rd-intro">You have no zombies to send. Grow some from zombie crops first.</p>`);
     return;
   }
-  const wrap = document.createElement("div");
-  wrap.className = "army-wrap";
-  const head = document.createElement("div");
-  head.className = "army-head";
-  const grid = document.createElement("div");
-  grid.className = "army-grid";
-  const foot = document.createElement("div");
-  foot.className = "army-foot";
-  wrap.append(head, grid, foot);
-  panel.appendChild(wrap);
+  const { wrap, head, grid, foot } = armyLayout(panel);
 
   const cap = party.cap;
   const min = 1;
@@ -209,12 +175,7 @@ export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare
       `<span class="army-count${n < min ? " short" : ""}">${n}/${cap}</span>`;
     start.textContent = n < min ? "Pick your army" : `Invade with ${n} · ${hud.endlessFreeRun ? "free today" : "1 brain"}`;
     start.disabled = n < min;
-    for (const el of grid.querySelectorAll<HTMLElement>(".army-card")) {
-      const pos = order.indexOf(el.dataset.id!);
-      el.classList.toggle("sel", pos >= 0);
-      const tick = el.querySelector<HTMLElement>(".tick");
-      if (tick) tick.textContent = pos >= 0 ? String(pos + 1) : "";
-    }
+    markArmyCards(grid, order);
   };
   for (const z of party.eligible) {
     const card = armyCard(hud, z);
@@ -273,7 +234,7 @@ export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare
   start.onclick = () => {
     const attackOrder = compactOrder(order);
     if (attackOrder.length < min) return;
-    bg.remove();
+    close();
     onStart("endless", attackOrder, tierChosen, useConcentration);
   };
   foot.append(pick, start);
@@ -283,33 +244,10 @@ export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare
 /** Reorder a run's army: the invasion army screen over just the zombies on the run. Tap them
  *  in the order they should attack; Done once every one has a place. */
 export function openEndlessOrder(hud: Hud, units: readonly { id: string; name: string; key?: string }[], current: readonly string[], onDone: (order: string[]) => void) {
-  document.querySelector("#hud .army-bg")?.remove();
   const party = hud.getRaidParty ? hud.getRaidParty() : null;
   const owned = new Map((party?.eligible ?? []).map((z) => [z.id, z]));
-  const bg = document.createElement("div");
-  bg.className = "panelbg army-bg";
-  const panel = document.createElement("div");
-  panel.className = "panel";
-  const x = document.createElement("button");
-  x.className = "panelclose";
-  const xi = document.createElement("img");
-  xi.src = UI("button_close.png");
-  x.appendChild(xi);
-  x.onclick = () => bg.remove();
-  panel.appendChild(x);
-  bg.appendChild(panel);
-  bindBackdropDismiss(bg, () => bg.remove());
-  hud.el.appendChild(bg);
-  const wrap = document.createElement("div");
-  wrap.className = "army-wrap";
-  const head = document.createElement("div");
-  head.className = "army-head";
-  const grid = document.createElement("div");
-  grid.className = "army-grid";
-  const foot = document.createElement("div");
-  foot.className = "army-foot";
-  wrap.append(head, grid, foot);
-  panel.appendChild(wrap);
+  const { panel, close } = openModal({ host: hud.el, bgClass: "army-bg", replaceSelector: ".army-bg" });
+  const { head, grid, foot } = armyLayout(panel);
   const all = units.map((u) => u.id);
   const cap = all.length;
   let order: OrderSlots = [...current];
@@ -320,12 +258,7 @@ export function openEndlessOrder(hud: Hud, units: readonly { id: string; name: s
     head.innerHTML = `<h2>Army order</h2><span class="army-count${n < cap ? " short" : ""}">${n}/${cap}</span>`;
     done.textContent = n < cap ? `Place ${cap - n} more` : "Done";
     done.disabled = n < cap;
-    for (const el of grid.querySelectorAll<HTMLElement>(".army-card")) {
-      const pos = order.indexOf(el.dataset.id!);
-      el.classList.toggle("sel", pos >= 0);
-      const tick = el.querySelector<HTMLElement>(".tick");
-      if (tick) tick.textContent = pos >= 0 ? String(pos + 1) : "";
-    }
+    markArmyCards(grid, order);
   };
   for (const unit of units) {
     const z = owned.get(unit.id);
@@ -344,7 +277,7 @@ export function openEndlessOrder(hud: Hud, units: readonly { id: string; name: s
   done.onclick = () => {
     const next = compactOrder(order);
     if (next.length !== cap) return;
-    bg.remove();
+    close();
     onDone(next);
   };
   const tip = document.createElement("p");

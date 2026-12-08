@@ -11,7 +11,6 @@ export const COMMAND_BATCH_LIMIT = 64;
 // actions (raids/spends) force an immediate flush via settle(), and the queue also
 // flushes on beforeunload / visibilitychange:hidden.
 export const COMMAND_BATCH_WINDOW_MS = 30_000;
-export const PRESENTATION_WINDOW_MS = 60_000;
 /** How many plots one bulk farm command may carry.
  *
  *  A plot is 4x4 tiles and the largest farm is 70x70, so 289 plots is the whole board —

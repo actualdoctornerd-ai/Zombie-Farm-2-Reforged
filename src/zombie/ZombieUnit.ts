@@ -36,6 +36,7 @@ import {
 import { SpecialHeadFx, specialHeadFxKind } from "./specialHeadFx";
 import { visibleMutations } from "./mutationVisibility";
 import { zombieFarmScale } from "./displayScale";
+import { ZOMBIE_STEP, ZOMBIE_TILT, advanceTilt, rotateHead, stepFeet, tiltAngle } from "./walkCycle";
 
 // Head replacements draw over the base skull but under facial parts, so eyes stay
 // visible on Onion/Tomato/etc. Hair/eye mutations draw above the face.
@@ -43,15 +44,7 @@ const MUT_BASE_FOREGROUND_Z = 30;
 
 const SPEED_PX = 34; // slow amble
 const WANDER_RADIUS = 5; // tiles from current spot to pick a new target
-const TILT_AMP_MOVE = 0.1;
-const TILT_AMP_IDLE = 0.05;
-const TILT_PERIOD_MOVE = 2.0;
-const TILT_PERIOD_IDLE = 4.0;
-const TILT_BACK_FRAC = 0.6;
 
-const STEP_SPEED = 4.5;
-const STEP_LIFT = 2.5;
-const STEP_ANGLE = 0.18;
 const IDLE_PAUSE_MIN_MS = 2500;
 const IDLE_PAUSE_RANGE_MS = 3500;
 const ARM_TRANSITION_SECONDS = 0.3;
@@ -574,24 +567,8 @@ export class ZombieUnit {
   }
 
   private tilt(dt: number, moving: boolean) {
-    const period = moving ? TILT_PERIOD_MOVE : TILT_PERIOD_IDLE;
-    const amp = moving ? TILT_AMP_MOVE : TILT_AMP_IDLE;
-    this.tiltPhase = (this.tiltPhase + dt / period) % 1;
-    const p = this.tiltPhase;
-    let angle: number;
-    if (p < TILT_BACK_FRAC) {
-      angle = amp * Math.cos((p / TILT_BACK_FRAC) * Math.PI);
-    } else {
-      angle = -amp * Math.cos(((p - TILT_BACK_FRAC) / (1 - TILT_BACK_FRAC)) * Math.PI);
-    }
-    // Rotate every head part around the neck point (was a container rotation; done
-    // per-part so head parts stay flat siblings sorted by their own z).
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    for (const h of this.headParts) {
-      const dx = h.bx - this.neck.x, dy = h.by - this.neck.y;
-      h.sp.position.set(this.neck.x + dx * cos - dy * sin, this.neck.y + dx * sin + dy * cos);
-      h.sp.rotation = angle;
-    }
+    this.tiltPhase = advanceTilt(this.tiltPhase, dt, moving, ZOMBIE_TILT);
+    rotateHead(this.headParts, this.neck, tiltAngle(this.tiltPhase, moving, ZOMBIE_TILT));
   }
 
   /** Step a flipbook rig's idle strip. The pixel zombie has one loop for standing and
@@ -612,20 +589,8 @@ export class ZombieUnit {
   }
 
   private legs(moving: boolean, dt: number) {
-    if (moving) {
-      this.stepPhase += dt * STEP_SPEED;
-      const f = Math.sin(this.stepPhase);
-      const b = Math.sin(this.stepPhase + Math.PI);
-      this.footF.y = this.footFBaseY - Math.max(0, f) * STEP_LIFT;
-      this.footF.rotation = f * STEP_ANGLE;
-      this.footB.y = this.footBBaseY - Math.max(0, b) * STEP_LIFT;
-      this.footB.rotation = b * STEP_ANGLE;
-    } else {
-      this.footF.y = this.footFBaseY;
-      this.footF.rotation = 0;
-      this.footB.y = this.footBBaseY;
-      this.footB.rotation = 0;
-    }
+    if (moving) this.stepPhase += dt * ZOMBIE_STEP.speed;
+    stepFeet(this.footF, this.footFBaseY, this.footB, this.footBBaseY, this.stepPhase, moving, ZOMBIE_STEP);
   }
 
   private applyArmPose() {

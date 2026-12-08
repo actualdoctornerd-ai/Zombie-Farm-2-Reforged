@@ -114,11 +114,6 @@ const WEEKLY_MULTIPLIER_OVERRIDE: Partial<Record<keyof typeof DAILY_COUNTS, numb
   harvestAny: 3.3,
 };
 
-/** How many dailies one weekly of `key` COSTS. Exported so the derivation invariant in
- *  generate.test.ts checks the real rule rather than restating a literal 5. */
-export const weeklyMultiplierFor = (key: keyof typeof DAILY_COUNTS): number =>
-  WEEKLY_MULTIPLIER_OVERRIDE[key] ?? WEEKLY_COUNT_MULTIPLIER;
-
 /** Ceilings the board must respect whatever the bands say. A daily farm chore stays
  *  inside what an hour of play produces; a week may ask for a multiple of that but not an
  *  open-ended one. These bound BOTH field objectives — harvesting and plowing — because

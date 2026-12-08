@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { rateLimit } from "../src/index";
+import { rateLimit } from "../src/http/context";
 
 const context = (success: boolean) => {
   const headers = new Map<string, string>();

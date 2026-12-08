@@ -261,16 +261,6 @@ export const RAID_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 /** The consumable that bypasses the cooldown (Market Boosts → boosts.json). */
 export const VOUCHER_KEY = "invasion_voucher";
 
-/** Format a remaining cooldown as "1h 03m" or "2:05" (m:ss under an hour). */
-export function fmtCooldown(ms: number): string {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
-  return `${m}:${String(sec).padStart(2, "0")}`;
-}
-
 /** UI power estimate for default army sorting only — combat uses raw stats. */
 export function power(z: { str: number; dex: number; con: number; focus: number }): number {
   return z.str * 2 + z.dex * 3 + z.con * 1.5 + z.focus * 0.05;
@@ -378,13 +368,6 @@ export function winGold(raid: RaidDef, survivalFrac = 1): number {
 export const DICE_KEY = "golden_dice";
 /** The consumable that keeps zombies focused in battle (fight at full focus). */
 export const CONCENTRATION_KEY = "concentration";
-
-/** The single item drop awarded on a win (first entry of the first non-gold loot
- *  tier), stored raw into Received. Boost/other tiers are deferred. */
-export function itemDrop(raid: RaidDef): string | null {
-  const tier = raid.loot.find((t) => t.length && !t.includes("Bonus Gold"));
-  return tier?.[0] ?? null;
-}
 
 /** Ceiling on useful Golden Dice for a raid. Each die raises the loot-luck bracket
  *  one step rarer; once the bracket reaches the raid's rarest populated tier, more

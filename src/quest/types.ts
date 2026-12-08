@@ -130,12 +130,6 @@ export function questRewardInfo(def: Pick<
   }
 }
 
-/** Runtime progress for one active quest: a count per requirement. */
-export interface QuestProgress {
-  id: string;
-  counts: number[];
-}
-
 /** A view of an active quest for the HUD rail. */
 export interface QuestView {
   id: string;

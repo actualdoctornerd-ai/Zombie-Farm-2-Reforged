@@ -7,22 +7,7 @@ import {
   isKnownZombie, isRewardOnlyZombie, legalMutation, sanitizeMutationMask, MAX_INVASIONS,
 } from "./rosterCatalog";
 
-// NOTE: there is deliberately no public `grant`. A grant would let a modified client
-// add any catalog zombie and then SELL it for server gold (money laundering). Units
-// enter the server roster only through a trusted source, each of which pays for or
-// earns the unit and names its key from a catalog rather than from the client:
-//   • the one-time save migration (seedRoster),
-//   • the server-validated Zombie Pot combine (combineStart/collect),
-//   • a grown zombie crop (db.applyFarmActions harvest — planted at cost, grow-gated),
-//   • a redeemed gift voucher (db.applyInventoryActions use — voucher bought at cost).
-export type RosterAction =
-  | { id: string; type: "sell"; unitId: string }
-  | { id: string; type: "veteran"; unitIds: string[] } // survivors: invasions++
-  | { id: string; type: "casualty"; unitIds: string[] } // dead: remove
-  // Zombie Pot combine: start consumes both parents (records their keys); collect
-  // grants the result, validated to be one of the two parent keys.
-  | { id: string; type: "combineStart"; parentAId: string; parentBId: string }
-  | { id: string; type: "combineCollect"; unitId: string; key: string; mutation?: number };
+
 
 /** A validated unit to record. */
 export type UnitPlan =

@@ -11,6 +11,7 @@ import { bindBackdropDismiss } from "../Modal";
 import { onFirstVisible } from "../onFirstVisible";
 import { keepScroll } from "../viewState";
 import { rosterInfo } from "./zombies";
+import { fmtTimer } from "../../formatTime";
 
 // ---- Zombie Pot: combine two zombies (tap the placed Zombie Pot) ----
 export function openCombiner(hud: Hud) {
@@ -85,12 +86,6 @@ export function openCombiner(hud: Hud) {
         })
         .catch(() => { /* retain the static species portrait */ });
     });
-  };
-  const fmt = (ms: number) => {
-    const s = Math.ceil(ms / 1000);
-    if (s < 60) return `${s}s`;
-    if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
-    return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
   };
 
   // Selection state for the idle (pick-two) view.
@@ -234,10 +229,10 @@ export function openCombiner(hud: Hud) {
         const prog = s.totalMs > 0 ? (s.totalMs - s.remainingMs) / s.totalMs : 1;
         fill.style.width = `${Math.min(100, prog * 100)}%`;
       }
-      t.textContent = s.ready ? "Ready!" : fmt(s.remainingMs);
+      t.textContent = s.ready ? "Ready!" : fmtTimer(s.remainingMs);
       note.textContent = s.ready
         ? "The combine is done — collect your new zombie."
-        : `Combining… ${fmt(s.remainingMs)} left` + (s.monolith ? " (Monolith: ×½)" : "");
+        : `Combining… ${fmtTimer(s.remainingMs)} left` + (s.monolith ? " (Monolith: ×½)" : "");
       if (s.ready && !s.canCollect) {
         note.textContent = s.canStore
           ? "Farm full — send your new zombie to the Mausoleum."

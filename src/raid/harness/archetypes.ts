@@ -118,14 +118,3 @@ export function gridFor(era: Era): Archetype[] {
   return out;
 }
 
-/** Rotations of a lineup block — the cheapest slice of the deploy-order space, and the
- *  one that answers "does it matter WHERE in the block the support sits". Four rotations
- *  of `headless > garden > dps > dps` are four genuinely different armies. */
-export function rotationsOf(archetype: Archetype): Archetype[] {
-  const pattern = archetype.spec.pattern;
-  return pattern.map((_, i) => ({
-    ...archetype,
-    id: `${archetype.id}/rot${i}`,
-    spec: { ...archetype.spec, pattern: [...pattern.slice(i), ...pattern.slice(0, i)] },
-  }));
-}

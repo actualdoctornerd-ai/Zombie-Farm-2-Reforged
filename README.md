@@ -583,7 +583,7 @@ those same files against the real `EnemyActor` and `RaidActor` over a whole atta
 asserting every part lands where the engine puts it. That is the same arrangement `tools/tileAnchorGeometry.js` has with `Field`, and for
 the same reason — a bench that animates a rig differently from the game teaches you a
 wrong animation, and the mistake ships looking measured. It has already earned its keep:
-it is what caught every authored attack dismembering its own arm (see the changelog).
+it is what caught every authored attack dismembering its own arm.
 
 **An edited clip runs in the game.** Download the Animation tab's `enemy-clips.json` and
 `zombie-clips.json`, drop them in as `public/assets/raids/enemies/clips.json` and
@@ -693,7 +693,7 @@ anything the buttons do not cover. Dev page only — `vite build` ships `index.h
 | `src/iso.ts`, `src/depthSort.ts`, `src/lighting.ts`, `src/cropTop.ts` | Isometric projection, draw-order toposort, night lighting, crop overhang fix |
 | `src/surroundings.ts` | Per-ground-skin scenery ring, horizon backdrop, and viewport filler |
 | `src/economy.ts`, `src/farmRewards.ts` | Prices, payouts, and reward math |
-| `server/` | Cloudflare Worker + D1 backend: saves, friends, gifting, visits, raid verification |
+| `server/` | Cloudflare Worker + D1 backend: saves, friends, gifting, visits, raid verification (`src/index.ts` pipeline, `src/routes/`, `src/http/`, rules in `src/v3/`) |
 | `tools/` | Source extraction and public asset/data generation; the dev pages (`raid-lab.html`, `zombie-review.html`, the tile lab and Rig Studio) |
 | `tools/harness/` | Vitest configs for the balance research harnesses and the replay CPU benchmark (not run by CI) |
 | `docs/assets/` | PDFs, images and sheets that the docs refer to |

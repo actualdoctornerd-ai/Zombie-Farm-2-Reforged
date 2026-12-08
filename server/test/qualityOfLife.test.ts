@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_BOOST_BUY_COUNT, MAX_PET_PENS, type SequencedCommand } from "../../src/net/protocol";
 import { applyCommandBatch, freshGameplayState } from "../src/v3/engine";
-import { validGameplayCommand } from "../src/index";
+import { validGameplayCommand } from "../src/http/requestValidation";
 
 const commands = (...values: SequencedCommand["command"][]): SequencedCommand[] =>
   values.map((command, index) => ({ sequence: index + 1, command }));
