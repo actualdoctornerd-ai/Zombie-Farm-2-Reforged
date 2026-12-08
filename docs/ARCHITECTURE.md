@@ -1,0 +1,124 @@
+# Architecture: where code lives and where new code goes
+
+This is the map for contributors. It describes the code as it is now, and the two patterns
+the large files were split with, so a new feature lands in its own module instead of growing
+the old ones back.
+
+## The shape of the client
+
+```
+index.html ─► src/main.ts            boot: build the world, wire every system together
+                 ├─ src/game/*        feature modules split out of main() (createX(deps))
+                 ├─ src/hud.ts        the HUD shell: top bar, tools, menus, hooks
+                 │    └─ src/ui/panels/*   every dialog and panel (openX(hud, …))
+                 ├─ src/raid/*        battle simulation, live scene, deterministic replay
+                 ├─ src/net/*         online layer: API client, economy client, protocol
+                 └─ everything else   self-contained systems (Field, GameState, JobSystem, …)
+server/          Cloudflare Worker + D1. It imports the battle sim and shared rules from
+                 src/ (see "Code the server shares" below).
+```
+
+### `src/main.ts`: the wiring, and only the wiring
+
+`main()` builds the app, world, state, HUD and managers, connects their hooks, and starts the
+ticker. It is one long function on purpose: the systems it connects share a lot of live state
+(the current raid scene, the gesture in progress, the online economy client), and those
+variables live in `main()`.
+
+The big features that used to be written inline are now modules under `src/game/`:
+
+| Module | What it owns |
+|---|---|
+| `farmScenery.ts` | Road, springs, paths, skyline, the foliage ring and the far-scenery strip |
+| `onlineEconomy.ts` | Starting the server economy client and adopting server truth (Online Farm only) |
+| `touchStrokes.ts` | Gesture state and drag-paint strokes (harvest, plant, plow, insta-grow, cancel), pinch, tile lookup |
+| `battleLaunch.ts` | Launching and settling live battles: story invasions, Halloween nights, Epic Boss, PvP, Endless |
+| `farmObjects.ts` | Placed objects: carry/move/rotate, placement, selling, the shed, farm layouts, taps on objects |
+| `pointerInput.ts` | The stage's pointer handlers and the lost-pointer-up recovery paths |
+
+**The pattern.** Each module exports `createX(deps: XDeps)`. `XDeps` is an interface listing
+exactly the `main()` variables the module reads, and the ones it assigns, which are not marked
+`readonly`. `main()` calls the factory at the point where that code used to sit, passing an
+object of getters (and setters for the writable ones):
+
+```ts
+const { buildFoliage } = createFarmScenery({
+  get field() { return field; },
+  get growFarScenery() { return growFarScenery; }, set growFarScenery(v) { growFarScenery = v; },
+  // …
+});
+```
+
+Getters mean the module always sees the current value, exactly as the inline closure did, and
+statements still run in their original order. The `Deps` interface is the useful part when you
+are reading or reviewing: it is the complete list of what that feature touches.
+
+State that only one module uses lives inside that module. State shared between modules (the
+gesture variables that both `touchStrokes` and `pointerInput` read, `raidScene`, `economy`)
+stays declared in `main()` and is passed in.
+
+### `src/hud.ts` and `src/ui/`
+
+`Hud` is the DOM shell: top bar, toolbar, menus, the quest column, and about 80 `on*`/`get*`
+hooks that `main.ts` fills in. Every panel and dialog lives in `src/ui/panels/`, written as a
+function that takes the `Hud`:
+
+```ts
+export function openMarket(hud: Hud, initialTab?: string) { … }
+```
+
+`Hud` keeps a one-line forwarder (`openMarket(tab) { return marketPanel.openMarket(this, tab); }`)
+only where something outside the panel calls it. Fields that panels read are public on `Hud`.
+Treat them as internal to the HUD layer, not as an API for game code. Small helpers that more
+than one panel uses (price formatting, the magnifier and Concentrate buttons, hold-to-repeat)
+are in `src/ui/hudHelpers.ts`. Panels never import values from `hud.ts`, only `import type { Hud }`.
+Styles are in `src/ui/hud.css`, and `src/ui/Modal.ts` builds the standard panel frame.
+
+## Where new code goes
+
+- **A new panel or dialog** → a new file in `src/ui/panels/`, `openX(hud, …)`. Add a forwarder
+  on `Hud` only if `main.ts` or another module needs to open it.
+- **A new game feature** (rules, numbers, state) → its own module, for example `src/raid/`,
+  `src/zombie/` or `src/quest/`, written as plain functions or classes with tests next to them
+  (`*.test.ts`). Keep it free of Pixi and the DOM when you can: that is what makes it testable,
+  and what lets the server share it.
+- **Wiring that feature into the game** → a few lines in `main.ts` that connect hooks. If the
+  wiring itself grows past a screenful, make it a `src/game/` module with a `Deps` interface
+  rather than writing it inline.
+- **Do not grow `main.ts`, `hud.ts`, `BattleSim.ts` or `RaidScene.ts`.**
+  `src/fileSizeBudget.test.ts` holds each of the largest files to a line ceiling and fails when
+  one grows past it. If you hit the ceiling, move code out. Don't raise the number.
+
+## Code the server shares
+
+The Worker imports modules from `src/` directly (`server/src/**` → `../../../src/...`). The most
+important is the battle simulation: the server replays every raid with the same `BattleSim` to
+verify the result. Two consequences:
+
+1. **A change to how a fight plays out needs a ruleset bump.** Anything under `src/raid/` that
+   changes the outcome of a simulated fight (damage, timing, targeting, waves, abilities,
+   hazards) must increment `RAID_RULESET_VERSION` in `src/raid/replay.ts` in the same change.
+   The server rejects a client whose ruleset it does not serve (`426 stale_ruleset`). So the
+   Worker is deployed before the client whenever the ruleset changes (see the README's
+   deployment section). Purely visual changes (RaidScene art, effects, sounds) don't need a bump.
+2. **Shared modules must stay runnable in a Worker.** No DOM, no Pixi, no `window` in anything
+   the server imports. Nothing checks this automatically yet (the server's tsconfig includes
+   the DOM types), so look at what a shared module imports before adding to it, and run the
+   server's integration tests (`cd server && npm run test:integration`), which load the real
+   Worker bundle.
+
+If you are not sure whether your change affects the simulation, say so in the pull request
+and a reviewer will check.
+
+## Tests
+
+- `npm test`: the client suite (pure logic, Node environment, no DOM). This is what CI runs.
+- `server/`: `npm test` (unit) and `npm run test:integration` (boots a real local Worker). Both run in CI.
+- The other `test:*` scripts in `package.json` and the `vitest.*.config.ts` files at the root
+  are **balance research harnesses** (difficulty, strength, cohorts and so on). They simulate
+  thousands of fights and write tables. They are not correctness tests, CI does not run them,
+  and you don't need them unless you are tuning combat numbers.
+
+The HUD panels and the `src/game/` modules have no unit tests: they are DOM and Pixi code. When
+you change one, run the game (`npm run dev`) and open what you changed. `window.ZF` in a dev
+build exposes the HUD and managers for poking at it (see CONTRIBUTING).

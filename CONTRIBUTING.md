@@ -10,10 +10,12 @@ project is derived from, and the asset rules below follow from it.
 ## Before you start
 
 **Open an issue first for anything non-trivial.** A bug fix or a doc correction can go
-straight to a pull request. But gameplay changes, new systems, refactors of large
-files, and anything touching the server, the save schema, or the security posture
-should start as an issue so we can agree on the approach before you spend real time on
-it. Large unsolicited pull requests are the most likely thing to sit unmerged.
+straight to a pull request. So can moving code out of a large file along the patterns in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), as long as behaviour is unchanged and it is the
+only thing the pull request does. But gameplay changes, new systems, other refactors, and
+anything touching the server, the save schema, or the security posture should start as an
+issue so we can agree on the approach before you spend real time on it. Large unsolicited
+pull requests are the most likely thing to sit unmerged.
 
 **Check the Current Gaps section in the [README](README.md#current-gaps).** It lists
 what's deliberately missing, partially implemented, or disabled. Items there are fair
@@ -21,8 +23,8 @@ game and already scoped.
 
 ## Setup
 
-Requires [Node.js](https://nodejs.org) 18+ (CI runs 20 and 22). Python 3 is only needed if you
-regenerate assets.
+Requires [Node.js](https://nodejs.org) 20+ (CI runs the client on 20 and the server on 22,
+which Wrangler 4 needs). Python 3 is only needed if you regenerate assets.
 
 ```bash
 npm install
@@ -47,6 +49,18 @@ npm run migrations:check && npm run catalogs:check && npm run typecheck && npm t
 
 If you only touched client code you can skip the server block, and vice versa — CI
 runs both regardless.
+
+## Where your code goes
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a feature. The short version:
+
+- A new panel or dialog is a new file in `src/ui/panels/` (`openX(hud, …)`), not a method on `Hud`.
+- A new game rule or system is its own module with tests next to it, free of Pixi and the
+  DOM where possible.
+- `src/main.ts` gets only the few lines that wire it in. If the wiring is big, it becomes a
+  `src/game/` module with a `Deps` interface.
+- `main.ts`, `hud.ts` and the other largest files have line ceilings
+  (`src/fileSizeBudget.test.ts`). If your change hits one, move code out. Don't raise it.
 
 ## What makes a change easy to merge
 
@@ -109,6 +123,15 @@ client-supplied outcome, quantity, or price. The one deliberate exception is the
 the submitting player's own result — if you touch that merge, preserve that property and say so
 in the description. Database changes go in a new numbered file under `server/migrations/` —
 never edit an applied migration.
+
+**Battle simulation (`src/raid/`).** The server replays every raid with the same simulation
+code to verify the result, so the client and the Worker must agree on every fight. A change
+that alters how a fight plays out (damage, timing, targeting, waves, abilities, hazards) must
+bump `RAID_RULESET_VERSION` in `src/raid/replay.ts` in the same pull request, and say so in the
+description. The Worker then has to be deployed before the client, or every player's raid is
+refused (`426 stale_ruleset`). Visual-only changes to the battle scene (art, effects, sound)
+don't need a bump. If you can't tell which kind your change is, ask in the pull request.
+Anything under `src/` that the server imports must stay free of the DOM and Pixi.
 
 **Original-game fidelity.** Where behavior is recovered from the original binary,
 matching it beats improving it, and the recovered numbers in `docs/mechanics/` win over

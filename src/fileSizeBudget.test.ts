@@ -1,0 +1,69 @@
+// Line ceilings for the largest client files, so they stop growing.
+//
+// main.ts and hud.ts once took 37% and 31% of all commits between them and were the
+// first thing contributors hit a merge conflict in; they were split in December 2026
+// (docs/ARCHITECTURE.md). A ceiling on each file is what keeps a split from undoing
+// itself one feature at a time. The ceilings sit a little above each file's size at the
+// split, so a bug fix fits, but a new feature does not.
+//
+// If this fails: move the new code into its own module (docs/ARCHITECTURE.md, "Where new
+// code goes"). Lowering a ceiling after a split is welcome. Raising one is not the fix.
+import { describe, expect, it } from "vitest";
+// The app has no @types/node; the node test environment provides these at runtime.
+// @ts-ignore
+import { readdirSync, readFileSync, statSync } from "node:fs";
+
+/** The files that were already over the general limit, each held near its current size. */
+const CEILINGS: Record<string, number> = {
+  "raid/BattleSim.ts": 7_100,
+  "raid/RaidScene.ts": 5_100,
+  "main.ts": 4_300,
+  "Field.ts": 2_700,
+  "hud.ts": 2_250,
+  "game/battleLaunch.ts": 1_900,
+  "raid/replay.ts": 1_700,
+  "net/economy.ts": 1_600,
+};
+
+/** Every other non-test source file. */
+const GENERAL_LIMIT = 1_500;
+
+const srcUrl = new URL("./", import.meta.url);
+
+function sourceFiles(dir = ""): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(new URL(dir, srcUrl)) as string[]) {
+    const rel = dir + name;
+    if (statSync(new URL(rel, srcUrl)).isDirectory()) out.push(...sourceFiles(rel + "/"));
+    else if (name.endsWith(".ts") && !name.endsWith(".test.ts") && !name.endsWith(".d.ts")) out.push(rel);
+  }
+  return out;
+}
+
+const lineCount = (rel: string): number =>
+  (readFileSync(new URL(rel, srcUrl), "utf8") as string).split("\n").length;
+
+describe("source file size budget", () => {
+  it("keeps the large files under their ceilings", () => {
+    const over = Object.entries(CEILINGS)
+      .map(([rel, max]) => ({ rel, lines: lineCount(rel), max }))
+      .filter((f) => f.lines > f.max)
+      .map((f) => `${f.rel}: ${f.lines} lines (ceiling ${f.max})`);
+    expect(over, "move code out instead of raising the ceiling (docs/ARCHITECTURE.md)").toEqual([]);
+  });
+
+  it("keeps every other source file under the general limit", () => {
+    const over = sourceFiles()
+      .filter((rel) => !(rel in CEILINGS))
+      .map((rel) => ({ rel, lines: lineCount(rel) }))
+      .filter((f) => f.lines > GENERAL_LIMIT)
+      .map((f) => `${f.rel}: ${f.lines} lines`);
+    expect(over, `split files over ${GENERAL_LIMIT} lines (docs/ARCHITECTURE.md)`).toEqual([]);
+  });
+
+  it("lists only files that still exist", () => {
+    // A renamed or deleted file would otherwise sit in CEILINGS excusing nothing.
+    const all = new Set(sourceFiles());
+    expect(Object.keys(CEILINGS).filter((rel) => !all.has(rel))).toEqual([]);
+  });
+});

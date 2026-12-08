@@ -2,6 +2,12 @@
 
 ## Unreleased (working tree)
 
+### Code layout: main.ts and hud.ts split (no gameplay change)
+- **`src/hud.ts` went from 8,121 to 2,161 lines.** Every panel and dialog now lives in its own file under `src/ui/panels/` (market, plant menu, raids, raid result, Endless, friends, Black Market, combiner, Mausoleum, account, quest log, prompts and more), and the helpers they share are in `src/ui/hudHelpers.ts`.
+- **`src/main.ts` went from 8,852 to about 4,150 lines.** Six features that were written inline in `main()` are modules under `src/game/`: farm scenery, the online economy wiring, touch strokes, battle launch, farm objects and pointer input. Each takes a `Deps` interface listing exactly what it reads and writes.
+- **New: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, the code map and where new code goes. CONTRIBUTING now states the battle-ruleset rule (bump `RAID_RULESET_VERSION` when a fight's outcome changes) and that behaviour-preserving extractions need no issue first.
+- **New test: `src/fileSizeBudget.test.ts`** holds the largest files to line ceilings, and every other source file to 1,500 lines, so the split doesn't grow back.
+
 ### Elite Video Games, a little easier (ruleset 93)
 - **The elite Zombies vs Video Games crew hits 10% softer.** Measured against every real army of 16 or more zombies: at level 45 about 63-72% of elite runs now clear (was 51-62%) and a run costs one to one and a half zombies fewer; at level 40 it clears 35% (was 27-30%). Zedzox's turn and pixel fire are unchanged, and ordinary Video Games, the Circus & Video Games dual and Endless are untouched. **Deploy the Worker before the client.**
 

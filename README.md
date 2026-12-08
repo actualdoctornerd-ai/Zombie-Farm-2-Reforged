@@ -88,6 +88,7 @@ Everything a contributor needs is in this repo:
 | [README.md](README.md) | This file — what the game is, how to run it, what's missing |
 | [docs/FEATURES.md](docs/FEATURES.md) | The exhaustive feature inventory behind this file's summary |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to set up, test, and open a pull request |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Where code lives, where new code goes, and what the server shares with the client |
 | [SECURITY.md](SECURITY.md) | Anti-cheat posture, threat model, release gates |
 | [PROVENANCE.md](PROVENANCE.md) | What this is derived from, and what it is not |
 | [launcher/README.md](launcher/README.md) | The double-click Windows package: how it works, how to build one |
@@ -99,7 +100,7 @@ Everything a contributor needs is in this repo:
 `docs/` holds two kinds of file, and the difference matters when you're deciding whether to
 trust one:
 
-- **Current behaviour**, kept in step with the code: `FEATURES.md`, `EPIC_BOSS_MECHANICS.md`,
+- **Current behaviour**, kept in step with the code: `ARCHITECTURE.md` (the code map), `FEATURES.md`, `EPIC_BOSS_MECHANICS.md`,
   `PROTOCOL_V3_ROLLOUT.md`, `SPECIAL_ZOMBIE_ACQUISITION.md`, `EPIC_BOSS_ASSET_AUDIT.md`,
   `FRIEND_INVASIONS.md` (reworked, live in production and staging: what exists,
   the one switch that launches it, and what remains), `PVP_DEFENSE_FORMATION.md` (Half A of
@@ -118,8 +119,6 @@ trust one:
 - **Specs for work not yet built**, which describe an intention rather than the code:
   `ENDLESS_MODE_COMBAT_DESIGN.md` (design record for the server-side Endless combat
   profiles and mechanics; the playable run flow and leaderboard are implemented in the client),
-  `ENDLESS_MODE_REWARDS.md` (the owner's Endless reward design; first-clear milestones and Nightmare's
-  rewards are not built),
   `ENDLESS_MODE_REWARDS.md` (the owner's Endless reward design; first-clear milestones and Nightmare's
   rewards are not built),
   `POST_45_PROGRESSION.md` (levels 46-50 and the four dual invasions: the invasions are built and
@@ -374,6 +373,11 @@ the suite green — so opting a spec *out* is now the thing that has to be spell
 
 CI runs all of these on every pull request (`.github/workflows/ci.yml`). Run them
 locally before opening one — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The other `test:*` scripts in `package.json` (`test:difficulty`, `test:strength`, `test:cohorts`
+and the rest), each with its own `vitest.*.config.ts` at the root, are balance research
+harnesses: they simulate thousands of fights and write tables for tuning. They are not
+correctness tests and CI does not run them.
 
 ## Deployment (GitHub Pages)
 
@@ -660,9 +664,10 @@ anything the buttons do not cover. Dev page only — `vite build` ships `index.h
 
 | Path | Role |
 |---|---|
-| `src/main.ts` | App boot, auth gate, game wiring, input, debug hooks |
-| `src/hud.ts` | DOM HUD shell: menus, market, Black Market, raids, zombie/quest/social panels. Still by far the largest file; an in-progress refactor is moving panels out into `src/ui/`, but new systems have been landing faster than old ones move |
-| `src/ui/` | Extracted HUD pieces: `hud.css`, `Modal.ts`, `hudTypes.ts`, `uiAsset.ts`, `toolWheel.ts`, `viewState.ts`, `TimNotice.ts`, `onFirstVisible.ts`, `storageBoosts.ts`, `tintedSprite.ts`, and `panels/` (dialogs, settings, storage, zombies, teams, memorial, periodicQuests, farmersGuide, fullscreenPrompt, invasions, leaderboard, stats, epicBossStart) |
+| `src/main.ts` | App boot, auth gate, and the wiring between systems; debug hooks. Large features it used to hold inline are in `src/game/` |
+| `src/game/` | Feature modules split out of `main()`, each a `createX(deps)` factory with a `Deps` interface listing what it touches: `farmScenery`, `onlineEconomy`, `touchStrokes`, `battleLaunch`, `farmObjects`, `pointerInput` (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
+| `src/hud.ts` | DOM HUD shell: top bar, toolbar, menus, quest column, and the hooks `main.ts` fills in. Panels live in `src/ui/panels/` |
+| `src/ui/` | HUD pieces: `hud.css`, `Modal.ts`, `hudTypes.ts`, `hudHelpers.ts` (helpers shared by panels), `uiAsset.ts`, `toolWheel.ts`, `viewState.ts`, `TimNotice.ts`, `onFirstVisible.ts`, `storageBoosts.ts`, `tintedSprite.ts`, and `panels/`: one file per panel or dialog, each `openX(hud, …)` (market, plantMenu, raids, raidResult, endless, friends, blackMarket, zombies, combiner, mausoleum, storage, settings, account, questLog, prompts, invasions, leaderboard and more) |
 | `src/Field.ts` | Terrain, plots, crops, objects, climate skins, occupancy, persistence |
 | `src/GameState.ts` | Currencies, XP/level, storage, boosts, raid progress, friends |
 | `src/JobSystem.ts` | Growth/harvest timers, offline catch-up, fertilize |
