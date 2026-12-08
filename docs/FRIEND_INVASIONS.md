@@ -157,7 +157,7 @@ difficulty via the turned pixel zombie. Elite profiles did not move.
 | The Invasions panel (Attack / Defense / History tabs) | `src/ui/panels/invasions.ts` |
 | Launch, settlement, replay-viewer flows + hook wiring | `src/main.ts` (`hud.onInvadeFriend` → `launchPvpBattle`; `hud.onWatchPvpReplay` → `launchPvpReplay`) |
 | Army picker + Social-hub entry | `src/hud.ts` (`openPvpArmy`, `openSocial`) |
-| Defender-rig rendering + mirrored facing + art-loader gate + playback mode | `src/raid/RaidScene.ts` (the `zombieRig` test in `makeToken`; `RaidSceneParams.playback`) |
+| Defender-rig rendering + mirrored facing + art-loader gate + playback mode | `src/raid/RaidScene.ts` + `src/raid/scene/tokens.ts` (the `zombieRig` test in `makeToken`; `RaidSceneParams.playback`) |
 | End-to-end server tests | `server/test/integration/pvp.spec.ts` |
 
 The audit that preceded the build (subsystem map, phase plan) is in the session

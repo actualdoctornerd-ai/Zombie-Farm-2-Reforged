@@ -4,6 +4,7 @@
 import type { Hud } from "../../hud";
 import { UI, magnifierButton } from "../hudHelpers";
 import { RosterEntry } from "../../zombie/types";
+// Species-aware: an Eyebiscus wears Carrot's bit but is never called a Carrot.
 import { mutationLabelFor } from "../../zombie/mutationDisplay";
 import { COMBINE_SPECIAL_LEVEL } from "../../zombie/combineSpecies";
 import { bindBackdropDismiss } from "../Modal";

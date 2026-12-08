@@ -74,6 +74,38 @@ than one panel uses (price formatting, the magnifier and Concentrate buttons, ho
 are in `src/ui/hudHelpers.ts`. Panels never import values from `hud.ts`, only `import type { Hud }`.
 Styles are in `src/ui/hud.css`, and `src/ui/Modal.ts` builds the standard panel frame.
 
+### The battle: `src/raid/BattleSim.ts` + `sim/`, `src/raid/RaidScene.ts` + `scene/`
+
+The two battle classes were split the same way as the HUD. Each class keeps its fields, its
+constructor and its main loop; the rest of its methods are functions in a folder next to it,
+written to take the instance as their first argument:
+
+```ts
+// src/raid/sim/hazards.ts
+export function tapCrab(sim: BattleSim, id: string): boolean { … }
+```
+
+| Folder | What is in it |
+|---|---|
+| `src/raid/sim/` | `constants` (field geometry, cadences, tuning numbers), `units` (SimUnit and the other data shapes, `toSim`), `snapshot`, `abilities`, `targeting`, `combat`, `deploy` (focus bar and promotion), `formation`, `boss`, `hazards`, `dualMechanics`, `bigTop`, `endless` |
+| `src/raid/scene/` | `constants` (scene params, token record, art tables), `build`, `controls` (bubble, ability strip, sign panels, retreat), `tokens`, `layout` (the per-frame pass), `hazardViews`, `effects` |
+
+`BattleSim.ts` still owns `step()`, the per-tick order everything runs in, so it is the place
+to start reading. Inside the sim, code calls the functions directly (`dealDamage(sim, …)`).
+The class keeps a block of one-line forwarders at its end
+(`tapCrab(id) { return tapCrab(this, id); }`) only for what is called from outside the
+folder: RaidScene, replay, the server verifier and tests. Four of those forwarders are
+there because tests replace them on the instance to spy on a fight (`tryAttack`,
+`dealEnemyDamage`, `stepProjectiles`, `assignFormation`). Calls inside the sim go through the
+instance method for those four only, so the tests can see them. Members the folder reads are
+public on the class. Treat them as internal to `src/raid/`.
+
+The split moved code without changing it. It was checked by replaying 648 fights (every
+raid, three dual-invasion tiers, three pilot skill levels, hazards on and off) before and
+after, and comparing a hash of each fight's final sim state: every one was identical. If you
+reorganise the sim again, check it the same way. Moving code must not change a single fight,
+and no ruleset bump is needed when it doesn't.
+
 ## Where new code goes
 
 - **A new panel or dialog** → a new file in `src/ui/panels/`, `openX(hud, …)`. Add a forwarder
@@ -85,6 +117,8 @@ Styles are in `src/ui/hud.css`, and `src/ui/Modal.ts` builds the standard panel 
 - **Wiring that feature into the game** → a few lines in `main.ts` that connect hooks. If the
   wiring itself grows past a screenful, make it a `src/game/` module with a `Deps` interface
   rather than writing it inline.
+- **A new battle mechanic** → a function in the matching `src/raid/sim/` module, or a new
+  module there, called from `BattleSim.step()` (and drawn from a `src/raid/scene/` module).
 - **Do not grow `main.ts`, `hud.ts`, `BattleSim.ts` or `RaidScene.ts`.**
   `src/fileSizeBudget.test.ts` holds each of the largest files to a line ceiling and fails when
   one grows past it. If you hit the ceiling, move code out. Don't raise the number.
@@ -92,8 +126,8 @@ Styles are in `src/ui/hud.css`, and `src/ui/Modal.ts` builds the standard panel 
 ## Code the server shares
 
 The Worker imports modules from `src/` directly (`server/src/**` → `../../../src/...`). The most
-important is the battle simulation: the server replays every raid with the same `BattleSim` to
-verify the result. Two consequences:
+important is the battle simulation: the server replays every raid with the same `BattleSim`
+(`src/raid/BattleSim.ts` and `src/raid/sim/`) to verify the result. Two consequences:
 
 1. **A change to how a fight plays out needs a ruleset bump.** Anything under `src/raid/` that
    changes the outcome of a simulated fight (damage, timing, targeting, waves, abilities,
@@ -119,6 +153,7 @@ and a reviewer will check.
   thousands of fights and write tables. They are not correctness tests, CI does not run them,
   and you don't need them unless you are tuning combat numbers.
 
-The HUD panels and the `src/game/` modules have no unit tests: they are DOM and Pixi code. When
+The HUD panels, the `src/game/` modules and `src/raid/scene/` have no unit tests: they are DOM
+and Pixi code. When
 you change one, run the game (`npm run dev`) and open what you changed. `window.ZF` in a dev
 build exposes the HUD and managers for poking at it (see CONTRIBUTING).

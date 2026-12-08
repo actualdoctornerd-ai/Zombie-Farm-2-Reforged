@@ -5,6 +5,7 @@ import type { Hud } from "../../hud";
 import { MARKET_COIN, MARKET_MAX_PRICE, UI, fmtMarketWait, marketPrice } from "../hudHelpers";
 import { RosterEntry } from "../../zombie/types";
 import { bitAllowed, MUTATION_LIST, mutationBonus } from "../../zombie/mutations";
+// Species-aware: an Eyebiscus wears Carrot's bit but is never called a Carrot.
 import { mutationLabelFor } from "../../zombie/mutationDisplay";
 import { maskHas } from "../../zombie/mutationMask";
 import { withFarmerBonuses } from "../../zombie/statDisplay";

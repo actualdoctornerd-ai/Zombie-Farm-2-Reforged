@@ -2,6 +2,11 @@
 
 ## Unreleased (working tree)
 
+### Code layout: BattleSim.ts and RaidScene.ts split (no gameplay change)
+- **`src/raid/BattleSim.ts` went from 6,984 to about 1,480 lines.** It keeps the fight state and `step()`. The mechanics are functions in 13 modules under `src/raid/sim/`: constants, unit shapes, snapshot, abilities, targeting, combat, deploy, formation, boss, hazards, dual-invasion mechanics, the Big Top and Endless.
+- **`src/raid/RaidScene.ts` went from 4,992 to about 800 lines.** Building, the per-frame layout, tokens, HUD controls, hazard views and effects are modules under `src/raid/scene/`.
+- **Fights are unchanged, bit for bit.** 648 fights (every raid, three dual-invasion tiers, three pilot skill levels, hazards on and off) were played before and after the split, and each one's final sim state was hashed: all identical. No ruleset bump.
+
 ### Code layout: main.ts and hud.ts split (no gameplay change)
 - **`src/hud.ts` went from 8,121 to 2,161 lines.** Every panel and dialog now lives in its own file under `src/ui/panels/` (market, plant menu, raids, raid result, Endless, friends, Black Market, combiner, Mausoleum, account, quest log, prompts and more), and the helpers they share are in `src/ui/hudHelpers.ts`.
 - **`src/main.ts` went from 8,852 to about 4,150 lines.** Six features that were written inline in `main()` are modules under `src/game/`: farm scenery, the online economy wiring, touch strokes, battle launch, farm objects and pointer input. Each takes a `Deps` interface listing exactly what it reads and writes.

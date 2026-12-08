@@ -354,7 +354,7 @@ configs and threads them to the scene.
   `fightConfig.megaBotFor` / `MEGA_BOT_RAID_ID` (keyed on the raid's own id; eye HP 2400, 200 per
   tap = 12 taps, scaled per input device via `hazardTaps.ts`); sim `BattleSim` `SimMegaBot` /
   `stepMegaBot` / `tapMegaBotEyes`; view `RaidScene.buildMegaBot` / `syncMegaBot`; tests
-  `src/raid/megaBot.test.ts`. Timing constants are the `MEGA_*` block in `BattleSim.ts` (rises at
+  `src/raid/megaBot.test.ts`. Timing constants are the `MEGA_*` block in `src/raid/sim/constants.ts` (rises at
   15 s round time, arms at 20 s, 8 s fuse or 4 s once enraged, 1 s flight, blast, 5 s rest after
   the eyes are destroyed). Because the verifier names `megaBot: null` it is never in the
   authoritative replay; its casualties reach the server only as `clientLosses`.

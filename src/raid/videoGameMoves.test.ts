@@ -15,6 +15,9 @@ import {
   SHIELD_SLAM_STUN_MS, VG_BOSS_KEY, VG_DRAGON_KEY, VG_KNIGHT_KEY, VG_STAGE_GARDEN_HP,
   goutFor, raidMagicFor, shieldSlamFor,
 } from "./videoGameMoves";
+import { stepBossMagic } from "./sim/boss";
+import { stepDot, stunEnemy } from "./sim/combat";
+import { stepSlamCharge } from "./sim/dualMechanics";
 
 function unit(over: Partial<CombatUnit> & Pick<CombatUnit, "id" | "sourceKey" | "team">): CombatUnit {
   return {
@@ -31,7 +34,9 @@ function line(sim: BattleSim, frontX: number): SimUnit[] {
   return ps;
 }
 const army = () => ["a", "b", "c", "garden"].map((id) => unit({ id, sourceKey: "ZombieActorRegularTier1", team: "player" }));
-const step = (sim: BattleSim, name: string, ...args: unknown[]) => (sim as any)[name](...args);
+// The sim's internal steps, driven one at a time on hand-placed units.
+const STEPS = { stepBossMagic, stepDot, stepSlamCharge, stunEnemy } as unknown as Record<string, (sim: BattleSim, ...args: unknown[]) => unknown>;
+const step = (sim: BattleSim, name: string, ...args: unknown[]) => STEPS[name](sim, ...args);
 
 describe("the dragon's gout", () => {
   const setup = () => {
