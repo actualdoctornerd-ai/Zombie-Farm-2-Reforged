@@ -15,7 +15,8 @@ offline-only mode and never contacts the Worker.
 Code layout: `src/index.ts` is the request pipeline (middleware, rate limits, the writer
 fence, in the order they run); each route family lives in `src/routes/` and registers itself
 from there; shared HTTP plumbing and request validation are in `src/http/`; the game rules
-the routes call are in `src/v3/`. See `../docs/ARCHITECTURE.md`, "The Worker".
+the routes call are in `src/v3/`. Gameplay commands are applied by `src/v3/engine.ts`, one
+handler per command in `src/v3/commands/`. See `../docs/ARCHITECTURE.md`, "The Worker".
 
 ## Active protocol-v3 surface
 

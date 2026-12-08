@@ -1,4 +1,7 @@
-import { ensureObjectTexture, objectAnimFiles, objectSpriteFiles, PlaceableDef, ZombieDef, zombiePortrait } from "../assets";
+// Starting the online economy (an online farm only, never while visiting): the
+// EconomyClient, the sync badge, and applying the server's authoritative projections to
+// the field, roster, caps and HUD.
+import { ensureObjectTexture, objectAnimFiles, objectSpriteFiles, PlaceableDef, ZombieDef, zombiePortrait, type GameAssets } from "../assets";
 import { armyCapacityOf } from "../armyCapacity";
 import { shedCapacityOf } from "../shedCapacity";
 import { accountEndlessPerks } from "../raid/endlessPerks";
@@ -18,7 +21,6 @@ import { tileCenter } from "../iso";
 import { TutorialController } from "../tutorial/TutorialController";
 import { reconcileTutorialCompletion } from "../tutorial/steps";
 import { promptReload } from "../pwa";
-import type { GameAssets } from "../assets";
 
 /** Everything this module reads from main()'s scope. Getters, so values are read live;
  *  the writable ones are variables main() still owns and this module assigns. */

@@ -2,17 +2,14 @@
 // farm, plus the far-scenery strip below the camera box. Built once at boot and rebuilt
 // when the ground skin or farm bounds change.
 
-import { Container, Sprite, Texture } from "pixi.js";
-import { ensureObjectTexture, PlaceableDef } from "../assets";
-import { pickPiece, type PathSpec, type RoadSpec, type SceneryPiece, type SkylineSpec, type SpringSpec, themeObjectFiles } from "../surroundings";
+import { Container, Sprite, Texture, type ContainerChild } from "pixi.js";
+import { ensureObjectTexture, PlaceableDef, type GameAssets } from "../assets";
+import { pickPiece, type PathSpec, type RoadSpec, type SceneryPiece, type SkylineSpec, type SpringSpec, themeObjectFiles, type SurroundingsTheme } from "../surroundings";
 import { Field } from "../Field";
 import { gridToScreen, TILE_H, TILE_W, HW, HH } from "../iso";
 import { setFootprint } from "../depthSort";
 import { makeLight, OBJECT_GLOWS } from "../lighting";
 import { FARM_BG_DENSITY, type FarmBackground, isLocalDusk, type DayNightMode } from "../prefs";
-import type { GameAssets } from "../assets";
-import type { SurroundingsTheme } from "../surroundings";
-import type { ContainerChild } from "pixi.js";
 
 /** Where the road sits this build. Shared so the scatter can keep off it. */
 export interface RoadGeometry {

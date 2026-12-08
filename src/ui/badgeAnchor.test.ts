@@ -13,7 +13,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 const css: string = readFileSync(new URL("./hud.css", import.meta.url), "utf8");
-const hud: string = readFileSync(new URL("../hud.ts", import.meta.url), "utf8");
+// The HUD's badge code: hud.ts plus its parts in ui/hud/ (the social badges live there).
+const hud: string = ["../hud.ts", "./hud/socialBadges.ts"]
+  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8") as string)
+  .join("\n");
 const invasions: string = readFileSync(
   new URL("./panels/invasions.ts", import.meta.url), "utf8",
 );

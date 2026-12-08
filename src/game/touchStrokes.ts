@@ -2,7 +2,7 @@
 // and cancel strokes (with their previews), pinch tracking, and tile lookup from screen
 // coordinates. The pointer handlers that drive them live in game/pointerInput.ts.
 
-import { Application, Container, FederatedPointerEvent, Graphics, Point } from "pixi.js";
+import { Application, Container, FederatedPointerEvent, Graphics, Point, type Renderer, type ContainerChild } from "pixi.js";
 import { choosePlowOrigin } from "../plowSelection";
 import { Field, PLOT } from "../Field";
 import { GameState } from "../GameState";
@@ -16,7 +16,6 @@ import {
 } from "../harvestStroke";
 import { appendInstaGrowTarget, type InstaGrowTarget } from "../instaGrowStroke";
 import { appendCancelTarget, cancelTargetKey, type CancelTarget } from "../cancelStroke";
-import type { Renderer, ContainerChild } from "pixi.js";
 
 /** Everything this module reads from main()'s scope. Getters, so values are read live;
  *  the writable ones are variables main() still owns and this module assigns. */

@@ -1,32 +1,31 @@
-import { canMirrorObject, turnCount, turnFlip, ensureObjectTextures, PlaceableDef, ZombieDef, zombiePortrait, raidRewardImage, objectTint, canSellPlaceable } from "../assets";
+// Placed objects on the farm: carrying, placing, moving, rotating, storing and removing
+// them, the object actions sheet and the Memorial Statue. Selling, Received items and
+// saved layouts live in src/game/farm/.
+import { canMirrorObject, turnCount, turnFlip, PlaceableDef, ZombieDef, zombiePortrait, objectTint, type GameAssets } from "../assets";
 import { MAX_ZOMBIE_POTS, noRoomForAnother } from "../placementLimit";
 import { Field, objectFootprint, OBJECT_WASH_MOVE } from "../Field";
 import { storeBlock, storeBlockLabel, storeBlockMessage } from "../storeRules";
 import { Actor } from "../Actor";
 import { WalkController } from "../WalkController";
 import { ZombieField } from "../zombie/ZombieField";
-import { parseReceivedZombie } from "../zombie/receivedReward";
 import { fallenToInfo } from "../zombie/memorial";
 import { GameState } from "../GameState";
 import { takeStoredObject } from "../storedObjectOwnership";
-import { describeStoredSale, planStoredSale } from "../shedBulkSell";
-import { Hud, ReceivedView, type Mode } from "../hud";
+import { Hud, type Mode } from "../hud";
 import { JobSystem } from "../JobSystem";
 import { AudioManager } from "../audio";
 import { SaveManager } from "../save/SaveManager";
-import * as profiles from "../save/profiles";
-import * as api from "../net/api";
 import { EconomyClient } from "../net/economy";
 import { QuestBus, QuestEvent } from "../quest/events";
 import { tileCenter } from "../iso";
 import { buyXp, sellBack } from "../economy";
-import { awardedSellValue } from "../awardSellValue";
 import { BASE } from "../base";
 import { TutorialController } from "../tutorial/TutorialController";
 import type { HarvestTarget } from "../harvestStroke";
-import { captureLayout, cleanLayoutName, isLayout, layoutsSynced, loadLayouts, markLayoutsSynced, MAX_LAYOUTS, planLayout, saveLayouts, type LayoutItem, type PlacedNow, type SavedLayout } from "../farmLayouts";
 import { withFarmerBonuses } from "../zombie/statDisplay";
-import type { GameAssets } from "../assets";
+import { createLayoutHooks } from "./farm/layoutHooks";
+import { createObjectSales } from "./farm/objectSales";
+import { createReceivedItems } from "./farm/receivedItems";
 
 /** Everything this module reads from main()'s scope. Getters, so values are read live;
  *  the writable ones are variables main() still owns and this module assigns. */
@@ -74,120 +73,11 @@ export interface FarmObjectsDeps {
 }
 
 export function createFarmObjects(deps: FarmObjectsDeps) {
-  deps.hud.onRetrieveItem = async (key) => {
-    if (deps.onlineGameplayBlocked()) return;
-    const def = deps.placeCatalog.get(key);
-    if (!def) return;
-    // Resolve the copy being taken out BEFORE entering placement: a shed slot with
-    // no identity behind it would otherwise flick placement mode on and straight
-    // back off, which reads as the panel closing and nothing happening.
-    const instanceId = deps.storedInstanceId(key);
-    if (!instanceId) {
-      deps.hud.showToast("That item is no longer in your shed.");
-      return;
-    }
-    await ensureObjectTextures(deps.assets, def);
-    deps.hud.setPlacing(def); // enter placement mode (fires onModeChange first)
-    deps.retrieving = { key, instanceId }; // ...then arm retrieval so onModeChange doesn't clear it
-  };
 
-  // ---- Received rewards: resolve the raw key list into displayable cards ----
-  // Entries are heterogeneous strings: boost names, a brains-currency drop, and
-  // decorations. A decoration resolves to a placeable by display name, or (when
-  // the placeable's name differs from the reward's) via the drop's `tile` key —
-  // so nearly every loot/reward decor can now be placed. Anything that still
-  // resolves to no placeable (e.g. the Rusty Fragment key-piece) is a trophy.
-  const receivedDef = (entry: string): PlaceableDef | undefined =>
-    deps.placeByName.get(entry) ?? deps.placeCatalog.get(deps.assets.drops[entry]?.tile ?? "");
-  const receivedViews = (): ReceivedView[] =>
-    deps.state.received.map((entry, index): ReceivedView => {
-      const zombie = parseReceivedZombie(entry);
-      if (zombie) {
-        const def = deps.zombieDefs.get(zombie.key);
-        return {
-          index, name: def?.name ?? "Zombie reward", icon: zombiePortrait(zombie.key),
-          kind: "zombie",
-          // Names the destination the claim will actually pick (see onClaimReceived).
-          actionLabel: deps.zombies.canAdd() ? "Deploy to farm" : "Store in Mausoleum",
-        };
-      }
-      const boost = deps.assets.boosts.find((b) => b.name === entry);
-      if (boost)
-        return { index, name: entry, icon: `${BASE}assets/boosts/${boost.icon}`, kind: "boost", actionLabel: "Claim" };
-      const drop = deps.assets.drops[entry];
-      if (drop?.brains)
-        return { index, name: entry, icon: BASE + "assets/ui/topbar_brain_icon.png", kind: "brains", actionLabel: "Claim" };
-      const pdef = receivedDef(entry);
-      const dropArt = raidRewardImage(deps.assets, entry);
-      if (pdef)
-        return {
-          index, name: entry, icon: dropArt || `${BASE}assets/objects/${pdef.sprite}`,
-          // Only the catalog sprite carries the def's tint; a loot atlas image is
-          // already coloured and must not be multiplied again.
-          tint: dropArt ? undefined : objectTint(pdef.color),
-          kind: "placeable", actionLabel: "Place",
-          sellable: pdef.category !== "functional",
-          // Asked of the def rather than of a placed object, because there is no
-          // object yet — same rule, one step earlier (see canStore).
-          storable: canStore(pdef),
-        };
-      return { index, name: entry, icon: dropArt, kind: "trophy", actionLabel: "" };
-    });
-  deps.hud.getReceived = receivedViews;
-
-  // Claim a boost/currency reward: apply its effect, then remove it from Received.
-  deps.hud.onClaimReceived = (index) => {
-    if (deps.onlineGameplayBlocked()) return;
-    const entry = deps.state.received[index];
-    if (entry == null) return;
-    const zombie = parseReceivedZombie(entry);
-    if (zombie) {
-      // Deploy onto the farm whenever the army has room, and fall back to the
-      // Mausoleum only when it does not — mirrors the Worker's storage.claim, so both
-      // sides agree on where the unit lands (client zombieMax already carries the
-      // placed army bonus online). A full crypt must not strand an earned reward
-      // while there is a free army slot standing empty.
-      const deploy = deps.zombies.canAdd();
-      if (!deploy && !deps.field.mausoleumId()) { deps.hud.showToast("Place a Mausoleum before claiming this zombie."); return; }
-      if (!deploy && deps.zombies.mausoleumFull) { deps.hud.showToast("Make room in the Mausoleum first."); return; }
-      if (deps.economy && !deps.economy.submitStorageClaim(entry, {})) return;
-      // The Almanac counted this species when the reward was EARNED; claiming only
-      // moves it, so counting again here would inflate the lifetime tally.
-      deps.zombies.grantReward(zombie.key, deps.walk.tile.col, deps.walk.tile.row, zombie.id, !deploy,
-        { recordDiscovery: false });
-      deps.state.takeReceivedAt(index);
-      deps.saveManager.flushCritical();
-      return;
-    }
-    const boost = deps.assets.boosts.find((b) => b.name === entry);
-    if (boost) {
-      // ONLINE: atomically consume Received into the server-owned boost inventory.
-      // OFFLINE: the local save owns both buckets.
-      if (deps.economy) {
-        if (!deps.economy.submitStorageClaim(entry, { inventoryKey: boost.key })) return;
-      } else deps.state.addBoost(boost.key);
-      deps.state.takeReceivedAt(index);
-      return;
-    }
-    const drop = deps.assets.drops[entry];
-    if (drop?.brains) {
-      const amt = parseInt(entry, 10);
-      if (deps.economy) {
-        // The v3 server deliberately refuses legacy premium-currency entries.
-        if (!deps.economy.submitStorageClaim(entry, {})) return;
-      } else if (amt > 0) deps.state.addBrains(amt);
-      deps.state.takeReceivedAt(index);
-    }
-  };
-  deps.hud.onPlaceReceived = async (index) => {
-    if (deps.onlineGameplayBlocked()) return;
-    const entry = deps.state.received[index];
-    const def = entry ? receivedDef(entry) : undefined;
-    if (!def) return;
-    await ensureObjectTextures(deps.assets, def);
-    deps.hud.setPlacing(def);
-    deps.receiving = index; // arm after setPlacing so onModeChange doesn't clear it
-  };
+  // receivedItems.ts: Received items and the shed's retrieve button: listing what the farm has been given,
+  const { receivedDef } = createReceivedItems(deps, {
+    get canStore() { return canStore; },
+  });
 
   // Shelve a decoration reward without ever putting it on the farm. The two-step
   // place-then-store dance it replaces also meant finding somewhere to drop an object
@@ -420,233 +310,10 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     deps.field.setPlotMoveCursor(col, row, plot.oc, plot.or);
   };
 
-  // Gold paid when selling a placed object. Brain prices convert at 1,000g each.
-  // An award-only invasion prize has no price to derive a refund from (cost 0, which
-  // floors at one gold), so its authored value wins — see raidDropValue.ts. The
-  // server prices the same sale from its own copy of that table.
-  const sellRefund = (def: PlaceableDef) =>
-    awardedSellValue(def.key) ?? sellBack(def.cost, !!def.brainsNeeded);
-
-  /** Functional items are permanent — except the Memorial Statue, which is bought
-   *  in quantity and has to be reversible: a player who buys ten and wants two back
-   *  otherwise has no way out. Its occupant is handed back to the graveyard by
-   *  Field.onMemorialReleased, so a sale costs the plinth and nothing else. */
-  const canSellObject = (def: PlaceableDef) => canSellPlaceable(def);
-
-  // Sell a placed object for a refund (used by the Remove tool + object popup).
-  const sellObject = (id: string) => {
-    if (deps.onlineGameplayBlocked()) return;
-    const def = deps.field.objectDefOf(id);
-    if (def && !canSellObject(def)) return;
-    const o = deps.field.objectOriginOf(id);
-    deps.field.removeObject(id);
-    if (!def || !o) return;
-    deps.audio.play("sell");
-    deps.refreshArmyCap(); // reverse functional effect
-    const purchase = deps.objectPurchases.get(id);
-    const boughtWithBrains = purchase ? purchase.currency === "brains" : !!def.brainsNeeded;
-    const refund = purchase ? sellBack(purchase.cost, boughtWithBrains) : sellRefund(def);
-    // Every online object sale must reach the ownership service, including free
-    // raid/quest rewards claimed from Received. Otherwise the client removes the
-    // object only from its layout and reconciliation restores the still-owned copy.
-    // A legacy object the server doesn't know is rejected and its optimistic credit
-    // is dropped, while its local layout removal remains saved.
-    const serverObject = !!deps.economy;
-    if (serverObject) {
-      deps.economy!.submitObject({ type: "refund", key: def.key, instanceId: id }, { gold: refund });
-    } else {
-      deps.state.addGold(refund);
-    }
-    const c = tileCenter(o.oc, o.or);
-    deps.objectPurchases.delete(id);
-    deps.floatText(c.x, c.y, `+${refund}g`);
-  };
-
-  /** Gold ONE stored copy pays. Priced from what that exact copy cost — two Hedges
-   *  in the same shed are not worth the same when one was a brain purchase and the
-   *  other an award-only raid prize. */
-  const storedRefund = (key: string, instanceId: string): number => {
-    const def = deps.placeCatalog.get(key);
-    if (!def) return 0;
-    const purchase = deps.objectPurchases.get(instanceId);
-    const boughtWithBrains = purchase ? purchase.currency === "brains" : !!def.brainsNeeded;
-    return purchase ? sellBack(purchase.cost, boughtWithBrains) : sellRefund(def);
-  };
-
-  /** Resolve selected shed slots into the copies a sale may actually consume.
-   *  Anything unsellable is dropped here rather than trusted from the panel, so a
-   *  selection that went stale (a Pot shelved into the grid mid-select) can't talk
-   *  the sale into a permanent item. */
-  const planShedSale = (keys: string[]) => planStoredSale(
-    keys.filter((key) => {
-      const def = deps.placeCatalog.get(key);
-      return !!def && canSellObject(def);
-    }),
-    deps.storedInstanceIds,
-    storedRefund,
-  );
-
-  /** Consume one resolved copy: shed projections, placement arming, the purchase
-   *  record, and the refund itself. False when that copy was already gone. */
-  const sellStoredLot = (lot: { key: string; instanceId: string; refund: number }): boolean => {
-    if (!takeStoredObject(deps.state, deps.storedObjectIds, lot)) return false;
-    // Selling the copy that is armed for placement would otherwise leave the
-    // cursor holding an object the shed no longer has.
-    if (deps.retrieving?.instanceId === lot.instanceId) {
-      deps.retrieving = null;
-      deps.hud.setPlacing(null);
-    }
-    deps.objectPurchases.delete(lot.instanceId);
-    if (deps.economy) {
-      deps.economy.submitObject({ type: "refund", key: lot.key, instanceId: lot.instanceId }, { gold: lot.refund });
-    } else deps.state.addGold(lot.refund);
-    return true;
-  };
-
-  deps.hud.onSellStoredItem = async (key) => {
-    if (deps.onlineGameplayBlocked()) return false;
-    const def = deps.placeCatalog.get(key);
-    const instanceId = deps.storedInstanceId(key);
-    // A shelved Memorial Statue is always a bare plinth (its occupant went back to
-    // the graveyard when it was stored), so selling it from here frees nothing.
-    if (!def || !canSellObject(def)) return false;
-    if (!instanceId) {
-      deps.hud.showToast("That item is no longer in your shed.");
-      return false;
-    }
-    const refund = storedRefund(key, instanceId);
-    if (!await deps.hud.confirmInGame(
-      `Sell ${def.name}?`,
-      `Sell this stored item for ${refund} gold? This cannot be undone.`,
-      `Sell +${refund}g`,
-    )) return false;
-    if (!sellStoredLot({ key, instanceId, refund })) return false;
-    deps.audio.play("sell");
-    return true;
-  };
-
-  // The multi-select sale behind Storage -> Items -> Sell Multiple. Priced and
-  // confirmed as ONE act (one dialog, one toast) but submitted as one refund per
-  // copy, because that is what the object service owns: even a full 208-slot shed
-  // is split into sendable batches by the command queue, so nothing here needs a
-  // bulk command.
-  deps.hud.getStoredSellTotal = (keys) => planShedSale(keys).gold;
-  deps.hud.onSellStoredItems = async (keys) => {
-    if (deps.onlineGameplayBlocked()) return null;
-    const plan = planShedSale(keys);
-    if (!plan.lots.length) {
-      deps.hud.showToast("Those items are no longer in your shed.");
-      return null;
-    }
-    const what = describeStoredSale(plan.lots, (key) => deps.placeCatalog.get(key)?.name ?? key);
-    if (!await deps.hud.confirmInGame(
-      `Sell ${plan.lots.length} stored item${plan.lots.length === 1 ? "" : "s"}?`,
-      `${what} — for ${plan.gold.toLocaleString()} gold. This cannot be undone.`,
-      `Sell +${plan.gold.toLocaleString()}g`,
-    )) return null;
-    // Each copy is re-checked against the shed as it is consumed — the dialog was
-    // open long enough for a reconcile or another panel to move things — and a copy
-    // that has gone is skipped rather than refunded out of nothing.
-    let gold = 0;
-    let sold = 0;
-    for (const lot of plan.lots) {
-      if (!sellStoredLot(lot)) continue;
-      gold += lot.refund;
-      sold++;
-    }
-    if (!sold) {
-      deps.hud.showToast("Those items are no longer in your shed.");
-      return null;
-    }
-    deps.audio.play("sell");
-    const short = plan.lots.length - sold + plan.missing;
-    deps.hud.showToast(
-      `Sold ${sold} item${sold === 1 ? "" : "s"} for ${gold.toLocaleString()} gold.` +
-      (short ? ` ${short} ${short === 1 ? "was" : "were"} no longer in your shed.` : "")
-    );
-    return gold;
-  };
-
-  deps.hud.onSellReceived = async (index) => {
-    if (deps.onlineGameplayBlocked()) return false;
-    const entry = deps.state.received[index];
-    const def = entry ? receivedDef(entry) : undefined;
-    if (!entry || !def || def.category === "functional") return false;
-    const refund = sellRefund(def);
-    if (!await deps.hud.confirmInGame(
-      `Sell ${def.name}?`,
-      `Sell this reward directly from Received for ${refund} gold? This cannot be undone.`,
-      `Sell +${refund}g`,
-    )) return false;
-    if (deps.economy) {
-      // One command, and deliberately not the claim-then-refund pair this used to be.
-      // That pair minted an object between the two commands, so a farm at the object
-      // cap had its claim refused ("object limit") and the refund behind it rolled back
-      // as a dependency ("no longer available") — the reward could then neither be
-      // placed nor sold, on exactly the full farm that needed to shed one.
-      if (!deps.economy.submitStorageRefund(entry, refund)) return false;
-    } else deps.state.addGold(refund);
-    deps.state.takeReceivedAt(index);
-    deps.audio.play("sell");
-    return true;
-  };
-
-  // The multi-select sale behind Storage -> Received -> Sell Multiple. Same shape as
-  // the shed's: one price, one confirm, one toast, but one refund per reward (the
-  // same single `storage.refund` command a lone sale uses).
-  const receivedSaleLots = (indices: number[]) => {
-    const lots: { index: number; entry: string; refund: number }[] = [];
-    for (const index of new Set(indices)) {
-      const entry = deps.state.received[index];
-      const def = entry ? receivedDef(entry) : undefined;
-      if (!entry || !def || def.category === "functional") continue;
-      lots.push({ index, entry, refund: sellRefund(def) });
-    }
-    return lots;
-  };
-  deps.hud.getReceivedSellTotal = (indices) => receivedSaleLots(indices).reduce((a, l) => a + l.refund, 0);
-  deps.hud.onSellReceivedMany = async (indices) => {
-    if (deps.onlineGameplayBlocked()) return null;
-    const lots = receivedSaleLots(indices);
-    if (!lots.length) {
-      deps.hud.showToast("Those rewards are no longer in Received.");
-      return null;
-    }
-    const total = lots.reduce((a, l) => a + l.refund, 0);
-    const tally = new Map<string, number>();
-    for (const l of lots) tally.set(l.entry, (tally.get(l.entry) ?? 0) + 1);
-    const what = [...tally].map(([name, n]) => (n > 1 ? `${n} × ${name}` : name)).join(", ");
-    if (!await deps.hud.confirmInGame(
-      `Sell ${lots.length} reward${lots.length === 1 ? "" : "s"}?`,
-      `${what} — for ${total.toLocaleString()} gold. This cannot be undone.`,
-      `Sell +${total.toLocaleString()}g`,
-    )) return null;
-    // Highest index first so each removal leaves the lower ones where they were, and
-    // each is re-checked against the bucket (the dialog was open long enough for it
-    // to move); a reward that has gone is skipped rather than refunded.
-    let gold = 0;
-    let sold = 0;
-    for (const lot of [...lots].sort((a, b) => b.index - a.index)) {
-      if (deps.state.received[lot.index] !== lot.entry) continue;
-      if (deps.economy) {
-        if (!deps.economy.submitStorageRefund(lot.entry, lot.refund)) continue;
-      } else deps.state.addGold(lot.refund);
-      deps.state.takeReceivedAt(lot.index);
-      gold += lot.refund;
-      sold++;
-    }
-    if (!sold) {
-      deps.hud.showToast("Those rewards could not be sold.");
-      return null;
-    }
-    deps.audio.play("sell");
-    const short = lots.length - sold;
-    deps.hud.showToast(
-      `Sold ${sold} reward${sold === 1 ? "" : "s"} for ${gold.toLocaleString()} gold.` +
-      (short ? ` ${short} could not be sold.` : "")
-    );
-    return gold;
-  };
+  // objectSales.ts: Selling objects: a placed object, items in the shed, and Received items, one at a time
+  const { sellRefund, canSellObject, sellObject } = createObjectSales(deps, {
+    get receivedDef() { return receivedDef; },
+  });
 
   // Store a placed object in the shed (returns it to inventory for free re-placing
   // later). Reverses any functional effect; the shed must have a free slot.
@@ -690,205 +357,11 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
   const canStoreObject = (id: string, def: PlaceableDef) =>
     objectStoreRefusal(id, def) === null;
 
-  // ---- saved farm layouts (Storage → Farm Layouts; rules in farmLayouts.ts) ----
-  // A load is only shed moves: off-layout objects are stored, the layout's own come
-  // back out. Interleaved — after each store, everything that now fits is placed —
-  // so the shed never has to hold the whole farm at once. Every move goes through
-  // storeObject / takeStoredObject, the same doors the Store button and the shed use,
-  // so a load can only ever move objects the farm owns between the farm and the shed.
-  const layoutFarmId = () =>
-    deps.onlineFarm ? `online:${api.getSession()?.accountId ?? "anon"}` : `local:${profiles.activeSaveKey()}`;
-  const placedForLayout = (): PlacedNow[] => deps.field.serializeObjects().flatMap((o) => {
-    const def = deps.field.objectDefOf(o.id);
-    if (!def) return [];
-    const block = objectStoreRefusal(o.id, def);
-    // An enshrined statue stays put: shelving it would send its zombie back to the
-    // graveyard, which a layout swap should never do behind the player's back.
-    const fixed = block === "holds" || block === "potInUse" ||
-      (!!def.memorial && !!deps.field.memorialOccupant(o.id));
-    return [{ id: o.id, key: def.key, oc: o.oc, or: o.or, turn: deps.field.objectTurnOf(o.id), fixed }];
+  // layoutHooks.ts: Saved farm layouts (Storage, then Farm Layouts): loading one by moving objects between
+  createLayoutHooks(deps, {
+    get objectStoreRefusal() { return objectStoreRefusal; },
+    get storeObject() { return storeObject; },
   });
-  const isFixedLayoutKey = (key: string) => {
-    const def = deps.placeCatalog.get(key);
-    return !def || !!def.storageSlots || !!def.zombieStorage;
-  };
-  const planFor = (layout: SavedLayout) => planLayout(
-    layout.items, placedForLayout(),
-    Object.fromEntries(deps.state.storedItems.map((i) => [i.key, i.count])),
-    deps.state.storedItemTotal(), isFixedLayoutKey,
-  );
-  const footprintTiles = (item: LayoutItem): { col: number; row: number }[] => {
-    const def = deps.placeCatalog.get(item.key);
-    if (!def) return [];
-    const fp = objectFootprint(def, turnFlip(def, item.turn));
-    const tiles: { col: number; row: number }[] = [];
-    for (let r = item.or; r < item.or + fp.h; r++)
-      for (let c = item.oc; c < item.oc + fp.w; c++) tiles.push({ col: c, row: r });
-    return tiles;
-  };
-  const layoutTargetsOverlap = (id: string, targets: readonly LayoutItem[]) => {
-    const o = deps.field.objectOriginOf(id);
-    const def = deps.field.objectDefOf(id);
-    if (!o || !def) return false;
-    const fp = objectFootprint(def, turnFlip(def, deps.field.objectTurnOf(id)));
-    return targets.some((t) => footprintTiles(t).some(({ col, row }) =>
-      col >= o.oc && col < o.oc + fp.w && row >= o.or && row < o.or + fp.h));
-  };
-  /** Put one layout entry down from the shed, if a copy is there and its spot is free.
-   *  The object goes down FIRST and only then leaves the shed's books; a placement
-   *  that fails takes nothing out, and one whose shed copy has gone is taken back up.
-   *  Either way the object ends up in exactly one place. */
-  const placeLayoutItem = (item: LayoutItem): boolean => {
-    const def = deps.placeCatalog.get(item.key);
-    if (!def) return false;
-    const ids = deps.storedInstanceIds(item.key);
-    const instanceId = item.id && ids.includes(item.id) ? item.id : ids[0];
-    if (!instanceId) return false;
-    if (!deps.field.canPlaceObject(item.oc, item.or, def, undefined, turnFlip(def, item.turn))) return false;
-    const placedId = deps.field.placeObject(def, item.oc, item.or, instanceId, undefined, item.turn);
-    if (!placedId) return false;
-    if (!takeStoredObject(deps.state, deps.storedObjectIds, { key: item.key, instanceId })) {
-      deps.field.removeObject(placedId);
-      return false;
-    }
-    deps.economy?.submitObjectStatus(instanceId, "placed");
-    return true;
-  };
-  let layoutLoading = false;
-  const loadFarmLayout = async (layout: SavedLayout): Promise<string> => {
-    if (layoutLoading) return "A layout is already loading.";
-    if (deps.onlineGameplayBlocked()) return "Can't change the farm right now.";
-    layoutLoading = true;
-    try {
-      deps.hud.setMode("walk"); // drop anything in hand or armed for placement first
-      // Art first: an object placed before its texture has loaded stands there
-      // invisible until the next reload.
-      const defs = [...new Set(layout.items.map((i) => i.key))]
-        .map((key) => deps.placeCatalog.get(key)).filter((d): d is PlaceableDef => !!d);
-      await Promise.all(defs.map((def) => ensureObjectTextures(deps.assets, def).catch(() => undefined)));
-      // Planned AFTER the await, against the farm as it is now.
-      const plan = planFor(layout);
-      if (plan.shedAfter > deps.state.storageItemCap) return "Not enough shed room for that swap.";
-      const pending = plan.place.slice();
-      // Shelve what is in the way of the layout first, so its spots open soonest.
-      const toStore = plan.store.slice().sort((a, b) =>
-        Number(layoutTargetsOverlap(b, pending)) - Number(layoutTargetsOverlap(a, pending)));
-      let stored = 0;
-      let placed = 0;
-      const placeWhatFits = () => {
-        for (let i = 0; i < pending.length; ) {
-          if (placeLayoutItem(pending[i])) { pending.splice(i, 1); placed++; }
-          else i++;
-        }
-      };
-      placeWhatFits();
-      while (toStore.length) {
-        const id = toStore.shift()!;
-        if (storeObject(id)) stored++;
-        else if (deps.state.storedItemTotal() >= deps.state.storageItemCap) break; // shed full: stop
-        placeWhatFits();
-      }
-      placeWhatFits();
-      deps.refreshArmyCap();
-      deps.audio.play("place");
-      deps.saveManager.save();
-      // What did not go down stays safely in the shed. Say why: a plot standing on
-      // its spot (plots stay where they are), or something else in the way.
-      const onPlot = pending.filter((item) =>
-        footprintTiles(item).some(({ col, row }) => !!deps.field.plotOriginAt(col, row))).length;
-      const blocked = pending.length - onPlot;
-      const skipped = plan.missing.length + plan.stuck.length;
-      return `Loaded "${layout.name}": ${placed} placed, ${stored} stored` +
-        (onPlot ? ` · ${onPlot} left in the shed — a plot covers their spot` : "") +
-        (blocked ? ` · ${blocked} left in the shed — something else is in the way` +
-          (toStore.length ? " (the shed filled up)" : "") : "") +
-        (skipped ? ` · ${skipped} skipped (no longer owned, or can't move)` : "") + ".";
-    } finally {
-      layoutLoading = false;
-    }
-  };
-
-  // The list itself. Online the server holds it (GET/PUT /farm-layouts) so every device
-  // shares one list; this device keeps a copy that stands in when the server can't be
-  // reached. Every write re-reads the server's list first and edits THAT, so a layout
-  // saved on another device since this panel opened is not overwritten.
-  let layoutCache: SavedLayout[] = [];
-  const fetchLayouts = async (): Promise<{ list: SavedLayout[]; server: boolean }> => {
-    const farmId = layoutFarmId();
-    const local = loadLayouts(farmId);
-    if (!deps.onlineFarm) return { list: local, server: false };
-    try {
-      const remote = (await api.farmLayoutsGet()).layouts.filter(isLayout);
-      if (!layoutsSynced(farmId)) {
-        // First contact: hand over what this device saved on its own, merged by id.
-        const merged = [...remote, ...local.filter((l) => !remote.some((r) => r.id === l.id))]
-          .slice(0, MAX_LAYOUTS);
-        if (merged.length !== remote.length) await api.farmLayoutsPut(merged);
-        markLayoutsSynced(farmId);
-        saveLayouts(farmId, merged);
-        return { list: merged, server: true };
-      }
-      saveLayouts(farmId, remote);
-      return { list: remote, server: true };
-    } catch {
-      return { list: local, server: false };
-    }
-  };
-  /** Apply `edit` to the freshest list and store it. Returns an error, or null. */
-  const writeLayouts = async (edit: (list: SavedLayout[]) => SavedLayout[] | string): Promise<string | null> => {
-    const farmId = layoutFarmId();
-    const { list, server } = await fetchLayouts();
-    const next = edit(list.slice());
-    if (typeof next === "string") return next;
-    layoutCache = next;
-    const kept = saveLayouts(farmId, next);
-    if (!deps.onlineFarm) return kept ? null : "This device refused to save the layout.";
-    if (!server) return "Couldn't reach the server — saved on this device only for now.";
-    try {
-      await api.farmLayoutsPut(next);
-      return null;
-    } catch {
-      return "Couldn't reach the server — saved on this device only for now.";
-    }
-  };
-  if (!deps.visiting) deps.hud.farmLayouts = {
-    sync: async () => {
-      const { list, server } = await fetchLayouts();
-      layoutCache = list;
-      return deps.onlineFarm && !server ? "Showing this device's copy — the server can't be reached." : null;
-    },
-    list: () => layoutCache.map((l) =>
-      ({ id: l.id, name: l.name, savedAt: l.savedAt, count: l.items.length })),
-    placedCount: () => deps.field.serializeObjects().length,
-    preview: (id) => {
-      const layout = layoutCache.find((l) => l.id === id);
-      if (!layout) return null;
-      const p = planFor(layout);
-      return { keep: p.keep.length, store: p.store.length, place: p.place.length,
-        missing: p.missing.length, stuck: p.stuck.length,
-        shedAfter: p.shedAfter, shedCap: deps.state.storageItemCap };
-    },
-    save: (name, replaceId) => {
-      const items = captureLayout(placedForLayout());
-      return writeLayouts((layouts) => {
-        const clean = cleanLayoutName(name) || `Layout ${layouts.length + 1}`;
-        const entry: SavedLayout = { id: replaceId ?? crypto.randomUUID(), name: clean, savedAt: Date.now(), items };
-        const at = replaceId ? layouts.findIndex((l) => l.id === replaceId) : -1;
-        if (at >= 0) layouts[at] = entry;
-        else if (layouts.length >= MAX_LAYOUTS) return `You can keep ${MAX_LAYOUTS} layouts — overwrite or delete one.`;
-        else layouts.push(entry);
-        return layouts;
-      });
-    },
-    load: async (id) => {
-      const layout = layoutCache.find((l) => l.id === id);
-      return layout ? loadFarmLayout(layout) : "That layout is gone.";
-    },
-    remove: async (id) => {
-      const err = await writeLayouts((layouts) => layouts.filter((l) => l.id !== id));
-      if (err) deps.hud.showToast(err);
-    },
-  };
 
 
   // The Move / Rotate / Store / Sell sheet for a placed object. Both entry points

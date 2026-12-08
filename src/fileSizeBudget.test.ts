@@ -2,10 +2,11 @@
 // they stop growing.
 //
 // main.ts and hud.ts once took 37% and 31% of all commits between them and were the
-// first thing contributors hit a merge conflict in. They, BattleSim.ts, RaidScene.ts and the
-// Worker's index.ts were split in December 2026 (docs/ARCHITECTURE.md). A ceiling on each
-// file is what keeps a split from undoing itself one feature at a time. The ceilings sit a
-// little above each file's size at the split, so a bug fix fits, but a new feature does not.
+// first thing contributors hit a merge conflict in. They, Field.ts, BattleSim.ts,
+// RaidScene.ts, the battle launcher and the Worker's index.ts and command engine were split
+// in December 2026 (docs/ARCHITECTURE.md). A ceiling on each file is what keeps a split
+// from undoing itself one feature at a time. The ceilings sit a little above each file's
+// size at the split, so a bug fix fits, but a new feature does not.
 //
 // If this fails: move the new code into its own module (docs/ARCHITECTURE.md, "Where new
 // code goes"). Lowering a ceiling after a split is welcome. Raising one is not the fix.
@@ -14,19 +15,24 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore
 import { readdirSync, readFileSync, statSync } from "node:fs";
 
-/** The files that were already over the general limit, each held near its current size.
- *  Client paths are relative to src/; Worker paths start with server/src/. */
+/** Files held near their size: the ones still over the general limit, and the thin
+ *  dispatchers a split left behind, which must not grow back. Client paths are relative
+ *  to src/; Worker paths start with server/src/. */
 const CEILINGS: Record<string, number> = {
-  "main.ts": 4_300,
-  "Field.ts": 2_700,
-  "hud.ts": 2_250,
-  "game/battleLaunch.ts": 1_900,
+  // The composition root: it builds the game's objects in order and hands each src/game/
+  // module its slice of them. 4,157 lines until December 2026; new behaviour belongs in a
+  // src/game/ module (or a new one), with main() only calling it.
+  "main.ts": 1_650,
   "raid/replay.ts": 1_700,
   "net/economy.ts": 1_600,
   // Split into raid/sim/ in December 2026; its forwarder block sits right at the limit.
   "raid/BattleSim.ts": 1_550,
-  // The Worker's command engine: one switch over every gameplay command.
-  "server/src/v3/engine.ts": 1_850,
+  // Each launch mode (story raid, Endless, PvP, Epic Boss) lives in game/battle/; this
+  // file keeps only what they share. A new mode gets its own module there.
+  "game/battleLaunch.ts": 250,
+  // The Worker's command engine is now the batch loop and a dispatch switch; each
+  // command's rule is a handler in server/src/v3/commands/, never a case body here.
+  "server/src/v3/engine.ts": 350,
   // The Worker entry was 2,173 lines until December 2026. It is now the request pipeline
   // alone (middleware in order, then registerX(app) per routes/ module); a route belongs in
   // server/src/routes/, never here.

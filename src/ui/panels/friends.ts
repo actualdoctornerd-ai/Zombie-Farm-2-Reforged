@@ -2,19 +2,19 @@
 // bulk/confirm dialogs they use. Takes the Hud instance as its first argument.
 
 import type { Hud } from "../../hud";
-import { ACTIVITY_LABEL, INBOX_PREVIEW, UI, giftRewardLabel, levelTier } from "../hudHelpers";
+import { UI } from "../hudHelpers";
 import { canGiftBrain, type Friend } from "../../social/friends";
 import { planGiftAll, type GiftAllPlan } from "../../social/giftAll";
-import { FRIEND_SORTS, isFriendSort, sortFriends } from "../../social/friendSort";
-import { isMobile } from "../../platform";
+import { FRIEND_SORTS, isFriendSort } from "../../social/friendSort";
 import { getFriendSort, setFriendSort } from "../../prefs";
-import { BASE } from "../../base";
 import { PVP_MIN_LEVEL, PVP_UI_ENABLED } from "../../raid/pvp";
 import { openInvasionsPanel } from "./invasions";
 import { openLeaderboardPanel } from "./leaderboard";
-import { FREE_DAILY_GIFTS, GIFT_GOLD_COST, GIFT_XP_REWARD, MAX_FRIENDS } from "../../net/protocol";
+import { FREE_DAILY_GIFTS, GIFT_GOLD_COST, GIFT_XP_REWARD } from "../../net/protocol";
 import { BLACK_MARKET_MIN_LEVEL } from "../../blackMarketRules";
 import { bindBackdropDismiss, markPrimary, openModal } from "../Modal";
+import { createFriendsList } from "./friendsList";
+import { createFriendsInbox } from "./friendsInbox";
 
 /** Confirm a bulk friends-panel action ("Gift all", "Open all") before it runs.
  *  `lines` is the breakdown shown under the question — for gifting that is what it
@@ -459,119 +459,16 @@ export function openFriends(hud: Hud) {
     return btn;
   };
 
-  const renderInbox = () => {
-    inboxWrap.innerHTML = "";
-    if (!online()) return;
-    const gifts = hud.getInbox?.() ?? [];
-    if (!gifts.length) return;
-    // Every row reads "🎁 Gift from ‹name›" — near-identical, and one per friend once
-    // the pending rule is in force. Rendering all of them buried "Open all" and the
-    // friends list under a wall of them, so preview a few and let the player ask for
-    // the rest. Collapse again whenever the inbox shrinks back under the limit.
-    if (gifts.length <= INBOX_PREVIEW) inboxExpanded = false;
-    const shown = inboxExpanded ? gifts : gifts.slice(0, INBOX_PREVIEW);
-    const hd = document.createElement("div");
-    hd.className = "fr-inbox-h fr-sticky-h";
-    hd.textContent = `🎁 Gifts for you (${gifts.length})`;
-    if (gifts.length > 1) {
-      hd.appendChild(bulkButton("Open all", "Opening…", confirmOpenAll));
-    }
-    inboxWrap.appendChild(hd);
-    for (const g of shown) {
-      const row = document.createElement("div");
-      row.className = "prof-row fr-inbox-row";
-      const nm = document.createElement("div");
-      nm.className = "prof-name";
-      // The contents were fixed when the gift was sent, but they stay sealed until
-      // it's opened — the inbox never says what's inside.
-      nm.append("🎁 Gift from ");
-      const bfrom = document.createElement("b");
-      bfrom.textContent = g.fromName; // textContent: no markup from account strings
-      nm.appendChild(bfrom);
-      const claim = document.createElement("button");
-      claim.className = "prof-btn play";
-      claim.textContent = "Open";
-      claim.onclick = async () => {
-        claim.disabled = true;
-        const result = await (hud.onClaimGift?.(g.id) ?? Promise.resolve("Couldn't claim that gift."));
-        if (typeof result === "string") {
-          hud.showToast(result);
-          claim.disabled = false;
-        } else {
-          // null = already opened elsewhere: drop it from the inbox, but don't
-          // pretend it paid out something the player never received.
-          hud.showToast(result
-            ? `${g.fromName} sent you ${giftRewardLabel(result)}!`
-            : "That gift had already been opened.");
-          await refresh();
-        }
-      };
-      row.append(nm, claim);
-      inboxWrap.appendChild(row);
-    }
-    if (gifts.length > INBOX_PREVIEW) {
-      const more = document.createElement("div");
-      more.className = "prof-row fr-inbox-row fr-inbox-more";
-      const toggle = document.createElement("button");
-      toggle.className = "prof-btn fr-inbox-toggle";
-      toggle.textContent = inboxExpanded
-        ? "Show fewer"
-        : `Show all ${gifts.length} gifts`;
-      toggle.onclick = () => { inboxExpanded = !inboxExpanded; renderInbox(); };
-      more.appendChild(toggle);
-      inboxWrap.appendChild(more);
-    }
-  };
-
-  const renderRequests = () => {
-    requestsWrap.innerHTML = "";
-    if (!online()) return;
-    const reqs = hud.getRequests?.() ?? [];
-    if (!reqs.length) return;
-    const hd = document.createElement("div");
-    hd.className = "fr-inbox-h";
-    hd.textContent = `👋 Friend requests (${reqs.length})`;
-    requestsWrap.appendChild(hd);
-    for (const r of reqs) {
-      const row = document.createElement("div");
-      row.className = "prof-row fr-req-row";
-      const nm = document.createElement("div");
-      nm.className = "prof-name";
-      nm.textContent = r.name; // account-controlled → textContent, never innerHTML
-      const acts = document.createElement("div");
-      acts.className = "prof-actions";
-      const accept = document.createElement("button");
-      accept.className = "prof-btn play";
-      accept.textContent = "Accept";
-      accept.onclick = async () => {
-        accept.disabled = true;
-        const err = await (hud.onAcceptRequest?.(r.fromAccountId) ?? Promise.resolve("offline"));
-        // A full list still RECEIVES requests, so a refusal here needs to say which
-        // side is full — otherwise the request just sits there looking broken.
-        if (err) {
-          hud.showToast(
-            err === "friends_full"
-              ? `Your friends list is full (${MAX_FRIENDS}). Remove someone to accept.`
-              : err === "requester_full" ? `${r.name}'s friends list is full.`
-              : "Couldn't accept that request."
-          );
-          accept.disabled = false;
-        }
-        else { hud.showToast(`You and ${r.name} are now friends! 🧟`); await refresh(); }
-      };
-      const reject = document.createElement("button");
-      reject.className = "prof-btn del";
-      reject.textContent = "Ignore";
-      reject.onclick = async () => {
-        reject.disabled = true;
-        await hud.onRejectRequest?.(r.fromAccountId);
-        await refresh();
-      };
-      acts.append(accept, reject);
-      row.append(nm, acts);
-      requestsWrap.appendChild(row);
-    }
-  };
+  // friendsInbox.ts: The Friends panel's gift inbox and friend requests.
+  const { renderInbox, renderRequests } = createFriendsInbox(hud, {
+    get bulkButton() { return bulkButton; },
+    get confirmOpenAll() { return confirmOpenAll; },
+    get inboxExpanded() { return inboxExpanded; }, set inboxExpanded(v) { inboxExpanded = v; },
+    get inboxWrap() { return inboxWrap; },
+    get online() { return online; },
+    get refresh() { return refresh; },
+    get requestsWrap() { return requestsWrap; },
+  });
 
   const renderToolbar = () => {
     toolbar.innerHTML = "";
@@ -608,214 +505,18 @@ export function openFriends(hud: Hud) {
     toolbar.append(label, btn);
   };
 
-  const renderList = () => {
-    const friends = hud.getFriends?.() ?? [];
-    list.innerHTML = "";
-    if (!friends.length) {
-      const empty = document.createElement("div");
-      empty.className = "fr-empty";
-      empty.textContent = online()
-        ? "No friends yet. Add one by their code below."
-        : "No friends yet. Add one below to get started.";
-      list.appendChild(empty);
-    }
-    for (const f of sortFriends(friends, sort, canGiftNow)) {
-      const row = document.createElement("div");
-      row.className = "prof-row fr-friend-row";
-      const head = document.createElement("div");
-      head.className = "fr-friend-head";
-      const summary = document.createElement("button");
-      summary.className = "fr-friend-summary";
-      summary.type = "button";
-      summary.setAttribute("aria-expanded", "false");
-      // Level rides at the FRONT of the row rather than inside the drawer: it is
-      // the stat players scan the list by, and hiding it behind a tap meant
-      // opening every friend in turn to compare.
-      const lvl = document.createElement("span");
-      lvl.className = `fr-lvl ${levelTier(f.level)}`;
-      lvl.textContent = f.level == null ? "–" : String(f.level);
-      lvl.title = f.level == null ? "Level unavailable" : `Level ${f.level}`;
-      // The head they're wearing, beside their name — the list is how players
-      // recognise each other, and a chosen face does that faster than a name does.
-      // Absent for local entries and for anyone on an older Worker: the row simply
-      // renders without a face rather than falling back to someone else's.
-      const face = hud.friendHeadPart(f.headId);
-      const facePic = document.createElement("img");
-      if (face) {
-        facePic.className = "fr-friend-face";
-        facePic.src = `${BASE}assets/player/${face.part}`;
-        facePic.alt = "";
-        // Eager, unlike the Market's portrait grid: the list is capped at 50 rows of
-        // head sprites already in the bundle, so deferring them saves nothing and
-        // only risks a row rendering face-less.
-        facePic.decoding = "async";
-        facePic.title = `Wearing: ${face.name}`;
-      }
-      const nm = document.createElement("span");
-      nm.className = "fr-friend-name-wrap";
-      const nameText = document.createElement("span");
-      nameText.className = "fr-friend-name";
-      nameText.textContent = f.name?.trim() || "Unnamed friend";
-      const meta = document.createElement("span");
-      meta.className = "fr-friend-meta";
-      // Online: how generous they've been to me + how recently they played.
-      // Offline: the local list only knows what I've sent them.
-      // A phone row has room for roughly one of the two halves spelled out, so the
-      // gift count drops to its badge form there — it's the half players asked to
-      // see, and the title attribute keeps the full reading available.
-      const sentToYou = isMobile() ? "" : " sent to you";
-      const bits = online()
-        ? [
-          f.giftsReceived ? `🎁 ${f.giftsReceived}${sentToYou}` : null,
-          f.activity ? ACTIVITY_LABEL[f.activity] : null,
-        ]
-        : [f.giftsSent ? `🎁 ${f.giftsSent}${isMobile() ? "" : " sent"}` : null];
-      meta.textContent = bits.filter(Boolean).join(" · ");
-      // The line ellipsises on a narrow phone, so keep the unabbreviated reading
-      // available on the row itself.
-      if (meta.textContent) {
-        meta.title = online()
-          ? `${f.giftsReceived ?? 0} gift${f.giftsReceived === 1 ? "" : "s"} sent to you`
-            + (f.activity ? ` · ${ACTIVITY_LABEL[f.activity]}` : "")
-          : `${f.giftsSent} gift${f.giftsSent === 1 ? "" : "s"} sent`;
-      }
-      nm.append(nameText);
-      if (meta.textContent) nm.appendChild(meta);
-      const more = document.createElement("button");
-      more.className = "fr-friend-more";
-      more.type = "button";
-      more.textContent = "⋯";
-      more.setAttribute("aria-label", `More actions for ${f.name}`);
-      more.setAttribute("aria-expanded", "false");
-      const menu = document.createElement("div");
-      menu.className = "fr-friend-menu";
-      menu.hidden = true;
-      const menuId = `friend-actions-${f.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-      menu.id = menuId;
-      summary.setAttribute("aria-controls", menuId);
-      more.setAttribute("aria-controls", menuId);
-      const acts = document.createElement("div");
-      acts.className = "prof-actions";
-      // Gifting is the whole point of the panel, so it stays on the row itself;
-      // only visit/remove/block live behind the drawer.
-      const gift = document.createElement("button");
-      gift.className = "prof-btn play fr-gift fr-gift-inline";
-      const giftCoolingDown = !canGiftNow(f);
-      gift.disabled = giftCoolingDown;
-      // Two different reasons to be blocked, and the player can act on one of them
-      // (wait for tomorrow) but not the other (wait for THEM), so name which it is.
-      gift.textContent = giftCoolingDown ? (f.giftPending ? "Waiting 🎁" : "Gifted 🎁") : "Gift 🎁";
-      gift.title = !giftCoolingDown
-        ? "Send this friend a gift"
-        : f.giftPending
-          ? "They haven't opened your last gift yet — you can send another once they do."
-          : "You already gifted this friend today.";
-      gift.onclick = async () => {
-        if (online()) {
-          gift.disabled = true;
-          const err = giftErr(await (hud.onGiftBrainOnline?.(f.id) ?? Promise.resolve("offline")));
-          if (err) { hud.showToast(err); gift.disabled = false; }
-          else {
-            f.giftOnCooldown = true;
-            hud.showToast(`Sent a gift to ${f.name}! +5 XP`);
-            renderFriends();
-          }
-        } else {
-          if (hud.onGiftBrain?.(f.id)) {
-            hud.showToast(`Sent a gift to ${f.name}! 🎁`);
-            renderFriends();
-          }
-        }
-      };
-      // Visit (online only): open a read-only view of this friend's farm. f.id
-      // is the friend's account id server-side, which the visit fetch needs.
-      if (online()) {
-        const visit = document.createElement("button");
-        visit.className = "prof-btn play fr-visit";
-        visit.textContent = "Visit 👁";
-        visit.title = `Look around ${f.name}'s farm (read-only)`;
-        visit.onclick = () => hud.onVisitFriend?.(f.id, f.name);
-        acts.appendChild(visit);
-        // Friend invasions launch from the Invasions panel (Social → Invasions),
-        // not from this drawer — see ui/panels/invasions.ts.
-        // Unfriend / block (online). Remove tears down the edge; Block also
-        // prevents re-adding and future gifts.
-        const del = document.createElement("button");
-        del.className = "prof-btn del";
-        del.textContent = "Remove";
-        del.onclick = () => confirmFriendAction(hud, f, "remove", async () => {
-          await hud.onRemoveFriend?.(f.id);
-          await refresh();
-        });
-        const block = document.createElement("button");
-        block.className = "prof-btn del fr-block";
-        block.textContent = "Block";
-        block.title = `Block ${f.name} (removes them and stops future requests/gifts)`;
-        block.onclick = () => confirmFriendAction(hud, f, "block", async () => {
-          await hud.onBlockFriend?.(f.id);
-          hud.showToast(`Blocked ${f.name}.`);
-          await refresh();
-        });
-        acts.append(del, block);
-      }
-      if (!online()) {
-        const del = document.createElement("button");
-        del.className = "prof-btn del";
-        del.textContent = "Remove";
-        del.onclick = () => confirmFriendAction(hud, f, "remove", async () => {
-          await hud.onRemoveFriend?.(f.id);
-          renderFriends();
-        });
-        acts.appendChild(del);
-      }
-      menu.append(acts);
-      summary.append(lvl, ...(face ? [facePic] : []), nm);
-      const toggle = () => {
-        const opening = !row.classList.contains("is-open");
-        row.classList.toggle("is-open", opening);
-        summary.setAttribute("aria-expanded", String(opening));
-        more.setAttribute("aria-expanded", String(opening));
-        menu.hidden = !opening;
-      };
-      summary.onclick = toggle;
-      more.onclick = toggle;
-      head.append(summary, gift, more);
-      row.append(head, menu);
-      list.appendChild(row);
-    }
-    // Add-friend row: by code online, by name offline.
-    const newRow = document.createElement("div");
-    newRow.className = "prof-row prof-new";
-    const inp = document.createElement("input");
-    inp.className = "prof-input";
-    inp.placeholder = online() ? "Friend code (ZF-XXXX)" : "Friend name";
-    inp.maxLength = 24;
-    const add = document.createElement("button");
-    add.className = "prof-btn play";
-    add.textContent = "Add";
-    const commit = async () => {
-      const v = inp.value.trim();
-      if (!v) return;
-      if (online()) {
-        add.disabled = true;
-        const err = addErr(await (hud.onAddFriendCode?.(v) ?? Promise.resolve("offline")));
-        if (err) { hud.showToast(err); add.disabled = false; return; }
-        // Consent-based: this sends a request they must accept (or, if they'd
-        // already requested you, you become friends immediately).
-        hud.showToast("Friend request sent!");
-        inp.value = "";
-        add.disabled = false;
-        await refresh();
-      } else {
-        hud.onAddFriend?.(v);
-        renderFriends();
-      }
-    };
-    add.onclick = commit;
-    inp.onkeydown = (e) => { if (e.key === "Enter") void commit(); };
-    newRow.append(inp, add);
-    list.appendChild(newRow);
-  };
+  // friendsList.ts: The Friends panel's friend list: each friend's row, gifting, visiting and removing.
+  const { renderList } = createFriendsList(hud, {
+    get addErr() { return addErr; },
+    get canGiftNow() { return canGiftNow; },
+    get confirmFriendAction() { return confirmFriendAction; },
+    get giftErr() { return giftErr; },
+    get list() { return list; },
+    get online() { return online; },
+    get refresh() { return refresh; },
+    get renderFriends() { return renderFriends; },
+    get sort() { return sort; },
+  });
 
   const renderNote = () => {
     note.textContent = !canOnline

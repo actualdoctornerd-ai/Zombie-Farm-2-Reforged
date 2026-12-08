@@ -5,62 +5,61 @@
 import type { FarmLayoutsHooks } from "./ui/panels/farmLayouts";
 import { GameState } from "./GameState";
 import { CropConfig } from "./Field";
-import { PlaceableDef, BoostDef, FarmSizeUpgrade, ClimateUpgrade } from "./assets";
-import type { FarmerBodyDef, FarmerCatalog, FarmerHeadDef, PetCatalog, PetDef } from "./assets";
+import { PlaceableDef, BoostDef, FarmSizeUpgrade, ClimateUpgrade, type FarmerBodyDef, type FarmerCatalog, type FarmerHeadDef, type PetCatalog, type PetDef } from "./assets";
 import type { EpicBossPayment } from "./epicBoss/tokens";
 import { AudioManager } from "./audio";
 import type { UsernameRefusal } from "./net/serviceStatus";
 import { RosterEntry } from "./zombie/types";
 import { QuestView, type QuestRewardInfo } from "./quest/types";
-import type { RaidCardView, RaidPartyView, RaidResultView, RaidLaunchOpts, LootDrop } from "./raid/RaidManager";
+import type {
+  RaidCardView, RaidPartyView, RaidResultView, RaidLaunchOpts, LootDrop,
+} from "./raid/RaidManager";
 import type { EndlessBossLoot } from "./raid/endlessLoot";
 import type { EndlessBossChoices } from "./ui/panels/endlessBossScreen";
 import type { EndlessBossView } from "./net/api";
 import type { ProfileIndex } from "./save/profiles";
 import type { Friend } from "./social/friends";
-import {
-  NO_SOCIAL_BADGES, badgeSummary, friendsBadge, invadedSinceSeen, invasionsBadge,
-  socialBadge, type SocialBadges,
-} from "./social/badges";
-import { setBadge } from "./ui/badge";
-import { isMobile, isTouchOnly } from "./platform";
+import type { SocialBadges } from "./social/badges";
+import { isMobile } from "./platform";
 import type { FarmerStatMults } from "./zombie/statDisplay";
-import { invadedSeenAt, markInvadedSeen, type DayNightMode, type FarmBackground, type ZombieAppearancePrefs } from "./prefs";
+import type { DayNightMode, FarmBackground, ZombieAppearancePrefs } from "./prefs";
 import { fmtCooldown } from "./formatTime";
 import type { AlmanacGuideTopic } from "./zombie/almanacGuide";
 import type { MutationAlmanacEntry } from "./zombie/mutationAlmanac";
 import { BASE } from "./base";
 import { compareCropMarketOrder, cropAvailableInMarket } from "./marketOrder";
-import { PVP_MIN_LEVEL } from "./raid/pvp";
 import type { EndlessLeaderboardEntry, FriendLeaderboardEntry } from "./net/api";
 import type {
   PvpDefenseInfoView, PvpOverviewView, PvpRewardView, PvpScoutView,
 } from "./ui/panels/invasions";
 import type { PlayMode } from "./playMode";
 import type { UpdateCheckResult } from "./updateCheck";
-import type { BlackMarketCurrency, BlackMarketFulfillmentView, BlackMarketHistoryResponse, BlackMarketListResponse, BlackMarketMutationResponse, BlackMarketOrderKind, BlackMarketOrderView, ClaimedUnit, GiftReward } from "./net/protocol";
+import type {
+  BlackMarketCurrency, BlackMarketFulfillmentView, BlackMarketHistoryResponse,
+  BlackMarketListResponse, BlackMarketMutationResponse, BlackMarketOrderKind, BlackMarketOrderView,
+  ClaimedUnit, GiftReward,
+} from "./net/protocol";
 // HUD styles live in a real stylesheet (src/ui/hud.css) so they get CSS tooling
 // and hot-reload. Vite injects it at module load — no manual <style> element.
 import "./ui/hud.css";
-import { MENU_ACTIVATION_DELAY_MS, openModal, shouldBlockFreshMenuActivation } from "./ui/Modal";
 import type { ModalHandle } from "./ui/Modal";
-import { renderLevelUp, renderQuestComplete, renderObjectActions, renderInfoPanel } from "./ui/panels/dialogs";
-import { openSettings as openSettingsPanel, openDevMenu as openDevMenuPanel } from "./ui/panels/settings";
+import {
+  renderLevelUp, renderQuestComplete, renderObjectActions, renderInfoPanel,
+} from "./ui/panels/dialogs";
+import {
+  openSettings as openSettingsPanel, openDevMenu as openDevMenuPanel,
+} from "./ui/panels/settings";
 import { openStorage as openStoragePanel } from "./ui/panels/storage";
-import { openZombieInfo as openZombieInfoPanel, openZombiesPanel, type ZombiesPanelTab } from "./ui/panels/zombies";
+import {
+  openZombieInfo as openZombieInfoPanel, openZombiesPanel, type ZombiesPanelTab,
+} from "./ui/panels/zombies";
 import { openMemorialPanel, type MemorialView } from "./ui/panels/memorial";
 import type { TeamAssembleResult, ZombieTeam } from "./zombie/teams";
-import {
-  openPeriodicQuests, renderPeriodicQuests, type PeriodicQuestPanelView,
-} from "./ui/panels/periodicQuests";
 import type { PeriodicScope, PeriodicScopeView } from "./quest/periodic/types";
 import { openFarmersGuide } from "./ui/panels/farmersGuide";
 import type { StatSection } from "./statsView";
 import { showTimNotice } from "./ui/TimNotice";
-import { fitRow, fitTexts } from "./ui/fitText";
 import { compactGold } from "./ui/compactNumber";
-import { lifeForceProgress } from "./lifeForce";
-import { openLifeForce as openLifeForcePanel } from "./ui/panels/lifeForce";
 // View-model types + the grave classifier live in hudTypes so panel modules can
 // import them without depending on the whole Hud class. Re-exported below for the
 // existing `from "./hud"` importers (main.ts).
@@ -82,6 +81,22 @@ import * as endlessPanel from "./ui/panels/endless";
 import * as raidResultPanel from "./ui/panels/raidResult";
 import * as questLogPanel from "./ui/panels/questLog";
 import * as promptsPanel from "./ui/panels/prompts";
+import {
+  wireMenuSounds, wireUiToggle, wireFullscreenToggle, wireActionHotkeys, wireRightClickCancel,
+  toggleFullscreen,
+} from "./ui/hud/inputWiring";
+import {
+  chip, refreshLifeForceChip, buildTopBar, fitTopBar, refreshAccount, refreshName,
+} from "./ui/hud/topBar";
+import {
+  buildQuests, setQuests, setPeriodicQuests, showPeriodicQuests, questUnlockLine,
+} from "./ui/hud/quests";
+import { socialBadges, refreshSocialBadges, markInvasionsSeen } from "./ui/hud/socialBadges";
+import {
+  buildTools, refreshBoostBadge, refreshHeldTool, refreshTools, buildFab, buildTouchCancel,
+  collapse, expand,
+} from "./ui/hud/toolbar";
+import { buildCropHover, showCropHover } from "./ui/hud/cropHover";
 export { graveNeededFor } from "./ui/hudTypes";
 export type {
   Mode, ObjCard, MenuCard, EpicBossMarketView, ZombieInfo, ObjectActions,
@@ -117,44 +132,44 @@ export class Hud {
   writerTakeover: (() => Promise<boolean>) | null = null;
   tutorialMenuTarget: string | null = null;
   private visitExit: (() => void) | null = null;
-  private goldEl!: HTMLElement;
-  private brainsEl!: HTMLElement;
-  private zombiesEl!: HTMLElement;
-  private levelEl!: HTMLElement;
-  private xpFill!: HTMLElement;
-  private levelChip!: HTMLElement;
+  goldEl!: HTMLElement;
+  brainsEl!: HTMLElement;
+  zombiesEl!: HTMLElement;
+  levelEl!: HTMLElement;
+  xpFill!: HTMLElement;
+  levelChip!: HTMLElement;
   /** Life Force chip: a level badge + progress bar (a ring on portrait phones) whose tap
    *  opens the Life Force panel. Filled in by buildTopBar, refreshed by update(). */
-  private lfChip!: HTMLElement;
-  private lfBadge!: HTMLElement;
-  private lfFill!: HTMLElement;
-  private xpDetails!: HTMLElement;
-  private nameEl!: HTMLElement;
+  lfChip!: HTMLElement;
+  lfBadge!: HTMLElement;
+  lfFill!: HTMLElement;
+  xpDetails!: HTMLElement;
+  nameEl!: HTMLElement;
   /** Top-bar text that shrinks to fit: the chip values as one row, the nameplate alone. */
-  private fitChips: HTMLElement | null = null;
-  private fitVals: HTMLElement[] = [];
-  private fitKey = "";
+  fitChips: HTMLElement | null = null;
+  fitVals: HTMLElement[] = [];
+  fitKey = "";
   /** Phone portrait: long gold counts abbreviate (100k, 1.2mil). Same query as the
    *  portrait top-bar rules in hud.css. */
-  private compactMq: MediaQueryList | null = null;
-  private playStatusEl!: HTMLElement;
-  private questCol!: HTMLElement;
+  compactMq: MediaQueryList | null = null;
+  playStatusEl!: HTMLElement;
+  questCol!: HTMLElement;
   questViews: QuestView[] = [];
-  private questLogModal: ModalHandle | null = null;
-  private questDetailModal: { id: string; handle: ModalHandle } | null = null;
-  private periodicViews: PeriodicScopeView[] = [];
-  private periodicModal: ModalHandle | null = null;
-  private periodicButton: HTMLButtonElement | null = null;
+  questLogModal: ModalHandle | null = null;
+  questDetailModal: { id: string; handle: ModalHandle } | null = null;
+  periodicViews: PeriodicScopeView[] = [];
+  periodicModal: ModalHandle | null = null;
+  periodicButton: HTMLButtonElement | null = null;
   /** Set by main.ts. Collecting a finished daily/weekly quest. */
   onPeriodicQuestClaim: ((scope: PeriodicScope, questId: string) => void) | null = null;
-  private tools: Record<string, HTMLButtonElement> = {};
-  private menuCol!: HTMLElement;
-  private toolsBar!: HTMLElement;
-  private fab!: HTMLButtonElement;
-  private fabImg!: HTMLImageElement;
-  private fabCt?: HTMLElement; // count badge on the fab (Insta-Grow uses left)
-  private touchCancel!: HTMLButtonElement;
-  private collapsed = false;
+  tools: Record<string, HTMLButtonElement> = {};
+  menuCol!: HTMLElement;
+  toolsBar!: HTMLElement;
+  fab!: HTMLButtonElement;
+  fabImg!: HTMLImageElement;
+  fabCt?: HTMLElement; // count badge on the fab (Insta-Grow uses left)
+  touchCancel!: HTMLButtonElement;
+  collapsed = false;
   plantCards: MenuCard[] = [];
   zombieCards: MenuCard[] = [];
   blackMarketZombieCards: MenuCard[] = [];
@@ -166,11 +181,11 @@ export class Hud {
   private plantingCrop: CropConfig | null = null;
   private placingObj: PlaceableDef | null = null;
   private plantLabel!: HTMLElement;
-  private cropHover!: HTMLElement;
-  private cropHoverInfo: { name: string; ripe: boolean; remainingMs: number; fertilized: boolean } | null = null;
-  private cropHoverShownAt = 0;
-  private cropHoverX = 0;
-  private cropHoverY = 0;
+  cropHover!: HTMLElement;
+  cropHoverInfo: { name: string; ripe: boolean; remainingMs: number; fertilized: boolean } | null = null;
+  cropHoverShownAt = 0;
+  cropHoverX = 0;
+  cropHoverY = 0;
   private temporaryPanMode: Mode | null = null;
   private battleLoading: HTMLElement | null = null;
   onTemporaryPanChange: (() => void) | null = null;
@@ -187,595 +202,66 @@ export class Hud {
     this.el = document.getElementById("hud")!;
     this.el.innerHTML = "";
     this.playMode = playMode;
-    this.buildTopBar();
-    this.buildQuests();
+    buildTopBar(this);
+    buildQuests(this);
     this.buildMenu();
-    this.buildTools();
-    this.buildFab();
-    this.buildTouchCancel();
+    buildTools(this);
+    buildFab(this);
+    buildTouchCancel(this);
     this.buildPlantLabel();
     this.buildInvadeShortcut();
-    this.buildCropHover();
-    this.wireMenuSounds();
-    this.wireUiToggle();
-    this.wireFullscreenToggle();
-    this.wireActionHotkeys();
-    this.wireRightClickCancel();
+    buildCropHover(this);
+    wireMenuSounds(this);
+    wireUiToggle(this);
+    wireFullscreenToggle(this);
+    wireActionHotkeys(this);
+    wireRightClickCancel(this);
     state.onChange(() => this.update());
     this.update();
     // Mobile (esp. landscape) starts with the menu + tools tucked into the corner
     // fab. The capped quest rail remains visible on every farm view.
     // Desktop keeps the full chrome on screen.
     if (isMobile()) {
-      this.collapse();
+      collapse(this);
     }
   }
 
-  // Centralized menu audio: every overlay opens with a whoosh and closes with a
-  // click. Panels share a small set of backdrop / close-button classes, so a
-  // MutationObserver (open) plus one delegated listener (close) cover them all
-  // without touching each panel builder. Raid overlays are intentionally left
-  // out (farm-only audio scope).
-  private wireMenuSounds() {
-    const BACKDROP = new Set(["panelbg", "mkt-bg", "st-bg", "pm-bg"]);
-    const CLOSE = ".panelclose, .mkt-close, .st-close, .pm-close";
-    let interactiveAt = 0;
-    const clock = () => typeof performance !== "undefined" ? performance.now() : Date.now();
-    const mo = new MutationObserver((muts) => {
-      for (const m of muts) {
-        for (const n of m.addedNodes) {
-          if (!(n instanceof HTMLElement)) continue;
-          // Arm every newly-added interactive HUD surface, including the shared
-          // modal scaffold and hand-built storage/market/raid panels. This runs
-          // before the browser dispatches the opening tap's compatibility click.
-          if (n.matches("button, a, input, select, textarea, [role='button']") ||
-              n.querySelector("button, a, input, select, textarea, [role='button']")) {
-            interactiveAt = clock() + MENU_ACTIVATION_DELAY_MS;
-          }
-          if ([...n.classList].some((c) => BACKDROP.has(c))) this.audio.play("menuOpen");
-        }
-      }
-    });
-    mo.observe(this.el, { childList: true });
-    this.el.addEventListener("click", (e) => {
-      const target = e.target as HTMLElement | null;
-      const interactive = !!target?.closest("button, a, input, select, textarea, [role='button']");
-      if (!shouldBlockFreshMenuActivation(interactiveAt, clock(), interactive)) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }, { capture: true });
-    this.el.addEventListener("click", (e) => {
-      const t = e.target as HTMLElement;
-      // X button (or its inner <img>), or a click on the backdrop itself.
-      if (t.closest(CLOSE) || [...t.classList].some((c) => BACKDROP.has(c)))
-        this.audio.play("menuClose");
-    });
-  }
-
-  // "u" (when not typing) hides all farm chrome for a clean look at the farm; press
-  // again to bring it back. Ignored while a panel/overlay is open, during a raid, or
-  // when a friend's farm is being visited (that chrome is already managed elsewhere).
-  private wireUiToggle() {
-    window.addEventListener("keydown", (e) => {
-      if (e.key !== "u" && e.key !== "U") return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (t.isContentEditable ||
-          t.tagName === "INPUT" ||
-          t.tagName === "TEXTAREA" ||
-          t.tagName === "SELECT")
-      )
-        return;
-      if (this.el.classList.contains("raiding") || this.el.classList.contains("tutorial")) return;
-      e.preventDefault();
-      this.el.classList.toggle("ui-hidden");
-    });
-  }
-
-  // "f" toggles fullscreen from anywhere in the game. Leave Escape alone so the
-  // browser's native fullscreen exit continues to work, and ignore the shortcut
-  // while the player is typing into a form field.
-  private wireFullscreenToggle() {
-    window.addEventListener("keydown", (e) => {
-      if (e.key !== "f" && e.key !== "F") return;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (t.isContentEditable ||
-          t.tagName === "INPUT" ||
-          t.tagName === "TEXTAREA" ||
-          t.tagName === "SELECT")
-      )
-        return;
-      if (
-        this.el.classList.contains("tutorial") ||
-        !document.fullscreenEnabled ||
-        typeof document.documentElement.requestFullscreen !== "function"
-      )
-        return;
-      e.preventDefault();
-      void this.toggleFullscreen().catch(() => {
-        // Some browsers can still reject fullscreen despite advertising support.
-      });
-    });
-  }
-
-  // Farm shortcuts. Menu keys only act from the unobstructed farm view; Escape
-  // closes the top overlay, then drops whatever is in hand back to Select, and only
-  // then opens Settings on an idle desktop farm.
-  // Holding Space temporarily borrows Select/pan without discarding a crop,
-  // placement, or carried object.
-  private wireActionHotkeys() {
-    const typing = (target: EventTarget | null) => {
-      const t = target as HTMLElement | null;
-      return !!t && (t.isContentEditable || t.matches("input, textarea, select"));
-    };
-    const hasOverlay = () => !!this.el.querySelector(
-      ".panelbg, .mkt-bg, .info-bg, .st-bg, .pm-bg, .raid-res-bg, .revive-bg"
-    );
-    const activate = (mode: Mode) => {
-      if (this.mode !== mode) this.setMode(mode);
-    };
-
-    window.addEventListener("keydown", (e) => {
-      if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-
-      if (e.key === "Escape") {
-        if (this.el.classList.contains("tutorial")) { e.preventDefault(); return; }
-        if (document.fullscreenElement) return; // preserve native fullscreen exit
-        if (this.closeTopOverlay()) { e.preventDefault(); return; }
-        // A held tool, crop, placement or carried object drops back to Select before
-        // anything else: the cancel reflex and the menu key share this one key, so
-        // Settings only opens from an idle desktop farm.
-        this.endTemporaryPan();
-        if (this.mode !== "walk") { e.preventDefault(); this.setMode("walk"); return; }
-        if (!e.repeat && !isMobile() && !this.el.classList.contains("raiding") &&
-            !this.el.classList.contains("visiting")) {
-          e.preventDefault();
-          this.openSettings();
-        }
-        return;
-      }
-
-      if (this.el.classList.contains("raiding") || this.el.classList.contains("visiting") ||
-          this.el.classList.contains("tutorial")) return;
-
-      if (e.code === "Space") {
-        if (!hasOverlay()) {
-          e.preventDefault();
-          if (!e.repeat) this.beginTemporaryPan();
-        }
-        return;
-      }
-      if (e.repeat || hasOverlay()) return;
-
-      const key = e.key.toLowerCase();
-      if (!new Set(["1", "2", "3", "4", "5", "6", "p", "m", "i", "z", "b", "r", "q"]).has(key)) return;
-      this.endTemporaryPan();
-      const handled = () => { e.preventDefault(); this.audio.play("menuClick"); };
-      if (key === "1") { handled(); activate("walk"); }
-      else if (key === "2") { handled(); activate("move"); }
-      else if (key === "3") {
-        handled();
-        this.onRotateTool ? this.onRotateTool() : activate("rotate");
-      }
-      else if (key === "4") { handled(); activate("till"); }
-      else if (key === "5") { handled(); activate("remove"); }
-      else if (key === "6") { handled(); activate("store"); }
-      else if (key === "p") {
-        handled();
-        this.openPlantMenu((cfg) => this.setPlanting(cfg));
-      } else if (key === "m") { handled(); this.openMarket(); }
-      else if (key === "i") { handled(); this.openRaids(); }
-      else if (key === "z") { handled(); this.openZombieList(); }
-      else if (key === "b") { handled(); this.openStorage("Boosts"); }
-      else if (key === "r") { handled(); this.openStorage(); }
-      else if (key === "q") { handled(); this.openQuestLog(); }
-    });
-
-    window.addEventListener("keyup", (e) => {
-      if (e.code === "Space") this.endTemporaryPan();
-    });
-    window.addEventListener("blur", () => this.endTemporaryPan());
-  }
-
-  // Right-click over the HUD's own surfaces (a panel, its backdrop, the chrome) is the
-  // same cancel as over the farm, so the browser's menu never appears over the game.
-  // Text fields keep it (paste), a touch long-press keeps its own meaning, the tool
-  // wheel has already handled its own right-click by the time this runs, and the
-  // tutorial owns its panels (its constrained picker must not be dismissed).
-  private wireRightClickCancel() {
-    this.el.addEventListener("contextmenu", (e) => {
-      if (e.defaultPrevented) return;
-      // A browser that fires contextmenu as a plain MouseEvent has no pointerType;
-      // there, a touch-only device means the press was a long-press.
-      const pointerType = (e as PointerEvent).pointerType;
-      if (pointerType === "touch" || pointerType === "pen") return;
-      if (!pointerType && isTouchOnly()) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || t.matches("input, textarea, select"))) return;
-      e.preventDefault();
-      if (this.el.classList.contains("tutorial")) return;
-      // A raid or a friend's farm has no farm tool to drop (the canvas handler skips
-      // both too); a right-click there only closes the panel on top.
-      if (this.el.classList.contains("raiding") || this.el.classList.contains("visiting")) {
-        this.closeTopOverlay();
-        return;
-      }
-      this.cancelFromRightClick();
-    });
-  }
-
-  private beginTemporaryPan() {
+  beginTemporaryPan() {
     if (this.temporaryPanMode !== null) return;
     this.temporaryPanMode = this.mode;
     this.mode = "walk";
-    this.refreshTools();
+    refreshTools(this);
     this.onTemporaryPanChange?.();
   }
 
-  private endTemporaryPan() {
+  endTemporaryPan() {
     if (this.temporaryPanMode === null) return;
     this.mode = this.temporaryPanMode;
     this.temporaryPanMode = null;
-    this.refreshTools();
+    refreshTools(this);
     this.onTemporaryPanChange?.();
   }
 
   get isTemporaryPanning(): boolean {
     return this.temporaryPanMode !== null;
   }
-
-  async toggleFullscreen() {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-  }
-
-  private chip(icon: string): [HTMLElement, HTMLElement] {
-    const c = document.createElement("div");
-    c.className = "chip";
-    const img = document.createElement("img");
-    img.src = UI(icon);
-    const val = document.createElement("span");
-    c.append(img, val);
-    return [c, val];
-  }
-
-  /** The Life Force chip: a level badge and progress bar on wide layouts, with a compact
-   *  symbol and value in portrait (see hud.css). Tapping it opens the Life Force panel. */
-  private buildLifeForceChip(): HTMLElement {
-    const chip = document.createElement("div");
-    chip.className = "lf-chip";
-    chip.tabIndex = 0;
-    chip.setAttribute("role", "button");
-    const ring = document.createElement("div");
-    ring.className = "lf-ring";
-    this.lfBadge = document.createElement("div");
-    this.lfBadge.className = "lf-badge";
-    const track = document.createElement("div");
-    track.className = "lf-track";
-    this.lfFill = document.createElement("div");
-    this.lfFill.className = "lf-fill";
-    track.appendChild(this.lfFill);
-    chip.append(ring, this.lfBadge, track);
-    this.lfChip = chip;
-    const open = () => {
-      this.levelChip?.classList.remove("xp-details-open");
-      openLifeForcePanel(this.el, this.state.lifeForce);
-    };
-    chip.addEventListener("click", (e) => { e.stopPropagation(); open(); });
-    chip.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault();
-      open();
-    });
-    return chip;
-  }
-
-  /** Redraw the Life Force chip from the derived total (GameState.lifeForce). */
-  private refreshLifeForceChip() {
-    if (!this.lfChip) return;
-    const p = lifeForceProgress(this.state.lifeForce);
-    const pct = Math.round(p.progress * 100);
-    this.lfBadge.textContent = String(p.level);
-    this.lfFill.style.width = `${pct}%`;
-    this.lfChip.style.setProperty("--lf", `${pct}%`);
-    this.lfChip.setAttribute(
-      "aria-label",
-      `Life Force level ${p.level}: ${p.total.toLocaleString()}${p.next === null ? "" : ` of ${p.next.toLocaleString()}`}. Opens details.`
-    );
-  }
-
-  private buildTopBar() {
-    const bar = document.createElement("div");
-    bar.className = "topbar";
-    const gear = document.createElement("button");
-    gear.className = "gear";
-    const gimg = document.createElement("img");
-    gimg.src = UI("menu_settings_icon.png");
-    gear.appendChild(gimg);
-    gear.onclick = () => this.openSettings();
-
-    const chips = document.createElement("div");
-    chips.className = "chips";
-    const [g, gv] = this.chip("topbar_money_icon.png");
-    const [b, bv] = this.chip("topbar_brain_icon.png");
-    const [z, zv] = this.chip("topbar_zombie_icon.png");
-    this.goldEl = gv;
-    this.brainsEl = bv;
-    this.zombiesEl = zv;
-    const lv = document.createElement("div");
-    lv.className = "chip level-chip";
-    lv.tabIndex = 0;
-    lv.setAttribute("role", "button");
-    lv.setAttribute("aria-expanded", "false");
-    this.levelChip = lv;
-    const star = document.createElement("img");
-    star.src = UI("topbar_level_icon.png");
-    star.style.height = "18px";
-    // Portrait phones draw the level as a bare star that fills with XP (hud.css): a
-    // dimmed copy underneath, the lit copy clipped to the progress.
-    const starLit = document.createElement("img");
-    starLit.src = UI("topbar_level_icon.png");
-    starLit.className = "lvl-star-lit";
-    star.className = "lvl-star";
-    this.levelEl = document.createElement("span");
-    const track = document.createElement("div");
-    track.className = "xpbar";
-    this.xpFill = document.createElement("div");
-    this.xpFill.className = "xpfill";
-    track.appendChild(this.xpFill);
-    this.xpDetails = document.createElement("div");
-    this.xpDetails.className = "xp-details";
-    this.xpDetails.setAttribute("role", "tooltip");
-    lv.append(star, starLit, this.levelEl, track, this.xpDetails);
-    const toggleXpDetails = () => {
-      const open = lv.classList.toggle("xp-details-open");
-      lv.setAttribute("aria-expanded", String(open));
-    };
-    lv.addEventListener("click", (event) => {
-      event.stopPropagation();
-      toggleXpDetails();
-    });
-    lv.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      toggleXpDetails();
-    });
-    document.addEventListener("click", () => {
-      lv.classList.remove("xp-details-open");
-      lv.setAttribute("aria-expanded", "false");
-    });
-    chips.append(g, b, z, lv, this.buildLifeForceChip());
-
-    const spacer = document.createElement("div");
-    spacer.className = "spacer";
-    // Invisible developer hotspot: a transparent button tucked just to the left of
-    // the nameplate. Clicking it opens the (otherwise hidden) Developer menu.
-    // DEV BUILDS ONLY: `import.meta.env.DEV` is statically false in production, so
-    // Vite tree-shakes this branch (and the openDevMenu it references) out of the
-    // shipped bundle. The dev menu is a convenience, never a security boundary —
-    // gameplay authority is being moved server-side — but it must not ship.
-    const devHot = import.meta.env.DEV ? document.createElement("button") : null;
-    if (devHot) {
-      devHot.className = "devhot";
-      devHot.title = ""; // stays invisible / unlabelled
-      devHot.onclick = () => this.openDevMenu();
-    }
-    const name = document.createElement("div");
-    name.className = "nameplate";
-    name.textContent = "Zombie Farmer";
-    name.title = this.playMode === "local" ? "Local Farm" : "Account";
-    name.setAttribute("role", "button");
-    // Clicking your name opens the Account menu (who you're signed in as + Sign
-    // out). Profile SWITCHING is intentionally not exposed here for now (see
-    // openProfiles) — the friend code / add / gift / visit all live in Friends.
-    name.onclick = () => this.openProfiles();
-    this.nameEl = name;
-    this.playStatusEl = document.createElement("button");
-    this.playStatusEl.className = "play-status local";
-    this.playStatusEl.textContent = "LOCAL FARM";
-    this.playStatusEl.setAttribute("type", "button");
-    this.playStatusEl.setAttribute("aria-label", "Current farm: Local Farm. Choose Local or Online.");
-    this.playStatusEl.title = "Choose Local or Online";
-    this.playStatusEl.onclick = () => {
-      if (this.playMode === "online" && this.onSyncRequested) this.onSyncRequested();
-      else this.openProfiles();
-    };
-
-    // Account button: a person icon just right of the nameplate. Opens the same
-    // Account menu; stays visible on mobile (where the nameplate is hidden), so
-    // Sign out is reachable on every platform.
-    const prof = document.createElement("button");
-    prof.className = "profbtn";
-    prof.title = this.playMode === "local" ? "Local Farm" : "Account";
-    prof.setAttribute("aria-label", prof.title);
-    const profImg = document.createElement("img");
-    profImg.src = UI("Icon_Quest_Social.png");
-    prof.appendChild(profImg);
-    prof.onclick = () => this.openProfiles();
-
-    bar.append(gear, chips, spacer, ...(devHot ? [devHot] : []), this.playStatusEl, name, prof);
-    this.el.appendChild(bar);
-    this.fitChips = chips;
-    this.fitVals = [this.goldEl, this.brainsEl, this.zombiesEl];
-    if (typeof matchMedia === "function") {
-      this.compactMq = matchMedia("(orientation: portrait) and (max-width: 430px)");
-      this.compactMq.addEventListener("change", () => this.update());
-    }
-    if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => this.fitTopBar(true)).observe(bar);
-    this.refreshName();
-  }
-
-  private buildQuests() {
-    this.questCol = document.createElement("div");
-    this.questCol.className = "questcol";
-    this.el.appendChild(this.questCol);
-    this.renderQuests();
-  }
-
+  toggleFullscreen() { return toggleFullscreen(this); }
+  chip(icon: string): [HTMLElement, HTMLElement] { return chip(this, icon); }
   // Push the current active quests into the left rail. Called by the QuestSystem
   // whenever progress changes; actionable quests are sorted first upstream.
-  setQuests(views: QuestView[]) {
-    this.questViews = views;
-    this.renderQuests();
-    if (this.questLogModal) this.renderQuestLog(this.questLogModal.panel);
-    if (this.questDetailModal) {
-      const current = this.questViews.find((view) => view.id === this.questDetailModal!.id);
-      if (current) this.renderQuestDetail(this.questDetailModal.handle.panel, current);
-      else this.questDetailModal.handle.close();
-    }
-  }
-
-  // The rail shows only the first RAIL_MAX active quests; the rest live in the quest
-  // log (opened by the expand button). Activation itself is uncapped upstream.
-  private static readonly RAIL_MAX = 4;
-
-  private questCard(q: QuestView): HTMLButtonElement {
-    const card = document.createElement("button");
-    card.className = "quest quest-entry";
-    const done = q.objectives.filter((o) => o.done).length;
-    card.title = `${q.title} (${done}/${q.objectives.length})`; // hover summary
-    const img = document.createElement("img");
-    img.src = UI(q.icon);
-    img.onerror = () => { img.style.visibility = "hidden"; }; // tolerate missing art
-    card.appendChild(img);
-    // Progress badge: completed objectives out of total.
-    const badge = document.createElement("span");
-    badge.className = "qbadge";
-    badge.textContent = `${done}/${q.objectives.length}`;
-    card.appendChild(badge);
-    card.onclick = () => this.openQuestDetail(q);
-    return card;
-  }
-
-  private renderQuests() {
-    if (!this.questCol) return;
-    this.questCol.replaceChildren();
-    for (const q of this.questViews.slice(0, Hud.RAIL_MAX)) {
-      this.questCol.appendChild(this.questCard(q));
-    }
-    // Expand button → full quest log (all active quests). Shown whenever there are
-    // any quests; its badge is the total active count.
-    if (this.questViews.length) {
-      const more = document.createElement("button");
-      more.className = "quest qmore";
-      more.title = "View all quests (Q)";
-      more.innerHTML = `<span class="qmore-glyph">☰</span>`;
-      const badge = document.createElement("span");
-      badge.className = "qbadge";
-      badge.textContent = String(this.questViews.length);
-      more.appendChild(badge);
-      more.onclick = () => this.openQuestLog();
-      this.questCol.appendChild(more);
-    }
-    this.renderPeriodicButton();
-  }
-
-  /** Daily/weekly quests get their own rail button rather than a slot on the quest
-   *  rail: they are a separate board with a separate lifecycle, and mixing them in
-   *  would push the progression quests off a four-slot rail every day. */
-  private renderPeriodicButton() {
-    if (!this.questCol) return;
-    this.periodicButton?.remove();
-    this.periodicButton = null;
-    if (!this.periodicViews.length) return;
-    const claimable = this.periodicViews.reduce(
-      (total, scope) => total + scope.quests.filter((q) => q.done && !q.claimed).length, 0);
-    const button = document.createElement("button");
-    button.className = "quest qperiodic" + (claimable ? " ready" : "");
-    button.title = claimable ? `${claimable} quest reward${claimable === 1 ? "" : "s"} to collect`
-      : "Daily & weekly quests";
-    button.setAttribute("aria-label", button.title);
-    const glyph = document.createElement("span");
-    glyph.className = "qperiodic-glyph";
-    glyph.textContent = "★";
-    button.appendChild(glyph);
-    // Only badge what needs COLLECTING. A count of open quests would sit there all day
-    // saying five, which trains players to ignore it — the point of the badge is that
-    // it means "there is XP waiting for you right now".
-    if (claimable) {
-      const badge = document.createElement("span");
-      badge.className = "qbadge";
-      badge.textContent = String(claimable);
-      button.appendChild(badge);
-    }
-    button.onclick = () => this.openPeriodicQuests();
-    this.questCol.appendChild(button);
-    this.periodicButton = button;
-  }
+  setQuests(views: QuestView[]) { return setQuests(this, views); }
 
   /** Push authoritative (or locally generated) daily/weekly state into the HUD. */
-  setPeriodicQuests(views: PeriodicScopeView[]) {
-    this.periodicViews = views;
-    this.renderPeriodicButton();
-    if (this.periodicModal) renderPeriodicQuests(this.periodicModal.panel, this.periodicPanelView());
-  }
-
-  private periodicPanelView(): PeriodicQuestPanelView {
-    return {
-      scopes: this.periodicViews,
-      onClaim: (scope, questId) => this.onPeriodicQuestClaim?.(scope, questId),
-    };
-  }
-
-  private openPeriodicQuests() {
-    this.periodicModal?.close();
-    this.periodicModal = openPeriodicQuests(this.el, this.periodicPanelView(), () => {
-      this.periodicModal = null;
-    });
-  }
-
-  // Full quest screen: every active quest as a card with its objectives, scrollable.
-  private openQuestLog() {
-    this.questLogModal?.close();
-    let handle!: ModalHandle;
-    handle = openModal({
-      host: this.el, panelClass: "questlog", title: "Quests",
-      onClose: () => { if (this.questLogModal === handle) this.questLogModal = null; },
-    });
-    this.questLogModal = handle;
-    this.renderQuestLog(handle.panel);
-  }
-  private renderQuestLog(panel: HTMLElement) { return questLogPanel.renderQuestLog(this, panel); }
-
-  // A quest's detail popup: title, tip, and each objective with its live count.
-  private openQuestDetail(q: QuestView) {
-    this.questDetailModal?.handle.close();
-    let handle!: ModalHandle;
-    handle = openModal({
-      host: this.el,
-      panelClass: "qdetail",
-      title: q.title,
-      onClose: () => {
-        if (this.questDetailModal?.handle === handle) this.questDetailModal = null;
-      },
-    });
-    this.questDetailModal = { id: q.id, handle };
-    this.renderQuestDetail(handle.panel, q);
-  }
-  private renderQuestDetail(panel: HTMLElement, q: QuestView) { return questLogPanel.renderQuestDetail(this, panel, q); }
+  setPeriodicQuests(views: PeriodicScopeView[]) { return setPeriodicQuests(this, views); }
+  openPeriodicQuests() { return showPeriodicQuests(this); }
+  renderQuestLog(panel: HTMLElement) { return questLogPanel.renderQuestLog(this, panel); }
+  renderQuestDetail(panel: HTMLElement, q: QuestView) { return questLogPanel.renderQuestDetail(this, panel, q); }
 
   /** Objective breakdowns the player has opened, as `questId:line`. Kept across the
    *  re-render every quest event triggers, so an open list stays open while it counts. */
   expandedObjectives = new Set<string>();
-
   /** An extra line under a quest's reward: "Unlocks: …" or "Also: <item>". */
-  questUnlockLine(unlock: QuestRewardInfo, cls: string, prefix = "Unlocks"): HTMLElement {
-    const line = document.createElement("div");
-    line.className = `${cls} qunlock`;
-    const icon = document.createElement("img");
-    icon.src = UI(unlock.icon);
-    icon.alt = "";
-    icon.onerror = () => { icon.style.visibility = "hidden"; };
-    const label = document.createElement("span");
-    label.textContent = `${prefix}: ${unlock.label}`;
-    line.append(icon, label);
-    return line;
-  }
+  questUnlockLine(unlock: QuestRewardInfo, cls: string, prefix = "Unlocks"): HTMLElement { return questUnlockLine(this, unlock, cls, prefix); }
 
   setPlayStatus(
     mode: PlayMode,
@@ -841,7 +327,6 @@ export class Hud {
       }
     };
   }
-
   // ---- Social notification dots ------------------------------------------------
   // The dot the player sees on the dock, and the ones on the Social hub's tiles and
   // the Invasions tabs, are all painted from THIS one read of live state. Nothing
@@ -850,82 +335,16 @@ export class Hud {
   // the invasion history) calls it afterwards.
 
   /** What is currently waiting for this player across the social surfaces. */
-  socialBadges(): SocialBadges {
-    // An offline farm has no inbox, no requests and no invasions — and the Social
-    // button isn't even in the dock. Answer empty rather than reading stale caches
-    // left over from a session that has since signed out.
-    if (!(this.socialOnline?.() ?? false)) return NO_SOCIAL_BADGES;
-    return {
-      gifts: this.getInbox?.().length ?? 0,
-      requests: this.getRequests?.().length ?? 0,
-      // Gated on the level too: below it the hub's Invasions tile is shut, so a dot on
-      // the dock would lead to a door that does not open. (The server gates invasions
-      // at the same level, so this is belt-and-braces rather than a real case.)
-      invaded: (this.pvpAvailable?.() ?? false)
-        && (this.getPlayerLevel?.() ?? 0) >= PVP_MIN_LEVEL
-        && invadedSinceSeen(this.getLastInvadedAt?.() ?? null, this.invasionMark()),
-    };
-  }
-
-  /** The seen-mark, adopting the account's existing history on a device that has none.
-   *
-   *  Without this, a new device — or one whose storage was evicted, which is the common
-   *  case here (see the storage notes in settings) — would open to a dot for invasions
-   *  the player watched weeks ago on another screen, and the dot would mean nothing.
-   *  So the first time a device is told when this farm was last invaded, it adopts that
-   *  instant as already seen.
-   *
-   *  `1` is the floor for "initialized, but nothing has happened yet": it has to be
-   *  distinguishable from 0 ("this device has never been told anything"), or a farm
-   *  that had never been invaded would silently swallow the very first invasion it
-   *  ever suffered. Done lazily, on read, because the value it adopts arrives on the
-   *  bootstrap's own schedule and boot has no single point where it is known to be in
-   *  hand. Idempotent: markInvadedSeen only ever moves the mark forward. */
-  private invasionMark(): number {
-    const mark = invadedSeenAt();
-    if (mark > 0) return mark;
-    const last = this.getLastInvadedAt?.() ?? null;
-    if (!(this.pvpAvailable?.() ?? false)) return mark; // nothing known yet; don't stamp
-    const adopted = Math.max(last ?? 0, 1);
-    markInvadedSeen(adopted);
-    return adopted;
-  }
-
+  socialBadges(): SocialBadges { return socialBadges(this); }
   /** Repaint every dot that is currently on screen. Cheap and idempotent: safe to
    *  call after anything at all, which is the point — call sites never have to work
    *  out WHICH badge their action cleared. */
-  refreshSocialBadges(): void {
-    const badges = this.socialBadges();
-    const social = this.menuCol?.querySelector<HTMLElement>('[data-menu="Social"]');
-    if (social) setBadge(social, socialBadge(badges), badgeSummary(badges));
-    // On a phone the whole dock tucks into the fab, taking the Social button — and its
-    // dot — off screen entirely. The fab carries the same dot while it is out, so the
-    // notification survives the layout that hides the thing it is attached to. (The fab
-    // is display:none on desktop, so this is free there.)
-    if (this.fab) setBadge(this.fab, socialBadge(badges), badgeSummary(badges));
-    // The hub and the panels repaint through the same helper when they are open; when
-    // they are closed there is nothing to update.
-    for (const el of this.el.querySelectorAll<HTMLElement>("[data-badge]")) {
-      const kind = el.dataset.badge;
-      const on = kind === "friends" ? friendsBadge(badges)
-        : kind === "invasions" ? invasionsBadge(badges)
-        : false;
-      // Scoped to the tile: a dot on Friends must not read out the invasion that the
-      // Invasions tile next to it is the one carrying.
-      setBadge(el, on, on ? badgeSummary(badges, kind === "friends" ? "friends" : "invasions") : "");
-    }
-  }
-
+  refreshSocialBadges(): void { return refreshSocialBadges(this); }
   /** The player has now LOOKED at their invasion history: stamp the seen-mark forward
    *  to the newest invasion the server has told us about, which puts the dot out.
    *  `newest` lets a caller that holds fresher data (the History tab, which pulls the
    *  full list) stamp past what bootstrap reported. */
-  markInvasionsSeen(newest?: number | null): void {
-    const boot = this.getLastInvadedAt?.() ?? null;
-    const at = Math.max(boot ?? 0, newest ?? 0);
-    if (at > 0) markInvadedSeen(at);
-    this.refreshSocialBadges();
-  }
+  markInvasionsSeen(newest?: number | null): void { return markInvasionsSeen(this, newest); }
 
   // Compact icon dock: keeps these secondary destinations visually grouped and
   // clears the middle-right playfield that the old stack of wide pills covered.
@@ -977,7 +396,7 @@ export class Hud {
     this.el.appendChild(col);
     // Paint whatever is already waiting. Boot order is not guaranteed: the inbox and
     // request pulls may land before or after the dock is built, so both ends refresh.
-    this.refreshSocialBadges();
+    refreshSocialBadges(this);
   }
 
   /** Confirm a Market purchase that COMMITS on the tap. Crops and Items deliberately
@@ -1035,169 +454,14 @@ export class Hud {
       invade.title = invade.dataset.bossTitle ?? "Invade (I)";
     }
   }
-
-  private toolBtn(id: string, icon: string, label: string, shortcut: string, onClick: () => void) {
-    const btn = document.createElement("button");
-    btn.className = "tool";
-    btn.title = `${label} (${shortcut})`;
-    const img = document.createElement("img");
-    img.src = UI(icon);
-    const lbl = document.createElement("span");
-    lbl.className = "lbl";
-    lbl.textContent = label;
-    btn.append(img, lbl);
-    btn.onclick = () => {
-      const previousMode = this.mode;
-      this.audio.play("menuClick");
-      onClick();
-      // On the compact HUD, choosing a tool should finish the toolbar interaction.
-      // Otherwise the next farm tap both closes the toolbar and performs the newly
-      // selected action, which makes that first action easy to trigger by accident.
-      if (isMobile() && this.mode !== previousMode) this.collapse();
-    };
-    this.tools[id] = btn;
-    return btn;
-  }
-
-  private buildTools() {
-    const bar = document.createElement("div");
-    bar.className = "tools";
-    this.toolsBar = bar;
-    bar.append(
-      this.toolBtn("select", "button_multitool.png", "Select", "1", () => this.setMode("walk")),
-      this.toolBtn("move", "button_move.png", "Move", "2", () => this.setMode("move")),
-      // Store took Rotate's slot: shelving things one tap each is what a big redecorate
-      // needs. Turning is still everywhere it is used — this same slot while something
-      // is in hand, the object's own action sheet, the tool wheel, and the 3 key.
-      this.toolBtn("store", "button_storage.png", "Store", "6", () => {
-        if (this.isHoldingObject?.()) this.onRotateTool?.();
-        else this.setMode("store");
-      }),
-      this.toolBtn("till", "button_plow.png", "Plow", "4", () => this.setMode("till")),
-      this.toolBtn("remove", "button_sell.png", "Remove", "5", () => this.setMode("remove"))
-    );
-    this.el.appendChild(bar);
-    this.refreshTools();
-  }
-
-  // While a time-taking boost tool (Insta-Grow) is equipped, the collapsed fab
-  // shows that boost's remaining-uses badge; every other mode hides it. Called on
-  // mode changes (refreshTools) and state changes (update) so the count stays live.
-  private refreshBoostBadge() {
-    if (!this.fabCt) return;
-    const b = this.mode === "instagrow" ? (this.getSpeedGrowBoost?.() ?? null) : null;
-    if (!b) { this.fabCt.style.display = "none"; return; }
-    this.fabCt.textContent = `${b.count()}x`;
-    this.fabCt.style.display = "flex";
-  }
-
   /** Re-read isHoldingObject (an object was picked up, dropped or armed). */
-  refreshHeldTool() {
-    this.refreshTools();
-  }
-
-  private refreshTools() {
-    for (const [id, btn] of Object.entries(this.tools)) {
-      const active = (id === "select" && this.mode === "walk") || id === this.mode;
-      btn.classList.toggle("sel", active);
-    }
-    const slot = this.tools["store"];
-    if (slot) {
-      const turn = !!this.isHoldingObject?.();
-      const img = slot.querySelector("img");
-      const lbl = slot.querySelector(".lbl");
-      const icon = UI(turn ? "button_rotate.png" : "button_storage.png");
-      if (img && img.getAttribute("src") !== icon) img.src = icon;
-      if (lbl) lbl.textContent = turn ? "Turn" : "Store";
-      slot.title = turn ? "Turn (3)" : "Store (6)";
-    }
-    if (this.fabImg) this.fabImg.src = this.fabIconSrc();
-    this.refreshTouchCancel();
-    this.refreshBoostBadge();
-  }
-
-  private refreshTouchCancel() {
-    if (this.touchCancel)
-      this.touchCancel.classList.toggle("active", this.collapsed && this.mode !== "walk");
-  }
-
-  // Icon that represents the currently-active tool (shown on the collapsed fab).
-  private toolIcon(m: Mode): string {
-    return m === "till" ? "button_plow.png"
-      : m === "plant" ? "button_plant.png"
-      : m === "remove" ? "button_sell.png"
-      : m === "rotate" ? "button_rotate.png"
-      : m === "store" ? "button_storage.png"
-      : m === "move" || m === "place" ? "button_move.png"
-      : "button_multitool.png";
-  }
-
-  // Full src for the fab icon. Insta-Grow uses the boost's own art (already a full
-  // path); every other tool uses a UI-atlas button icon.
-  private fabIconSrc(): string {
-    if (this.mode === "instagrow") {
-      const b = this.getSpeedGrowBoost?.();
-      if (b) return b.icon;
-    }
-    return UI(this.toolIcon(this.mode));
-  }
-
-  // Collapsed-HUD button in the bottom-right: tap to bring the bars back.
-  private buildFab() {
-    const b = document.createElement("button");
-    b.className = "fab";
-    const img = document.createElement("img");
-    img.src = this.fabIconSrc();
-    const ct = document.createElement("span");
-    ct.className = "fab-ct";
-    b.append(img, ct);
-    b.onclick = () => this.expand();
-    this.fab = b;
-    this.fabImg = img;
-    this.fabCt = ct;
-    this.el.appendChild(b);
-  }
-
-  /** Phones have no right-click, so expose an always-reachable way to abandon any
-   * edit/carry mode and return to the Multi-tool. CSS keeps it off desktop. */
-  private buildTouchCancel() {
-    const b = document.createElement("button");
-    b.className = "touch-cancel";
-    b.type = "button";
-    b.setAttribute("aria-label", "Cancel current tool and select the Multi-tool");
-    b.title = "Cancel tool";
-    b.textContent = "×";
-    b.onclick = () => { this.audio.play("menuClick"); this.setMode("walk"); };
-    this.touchCancel = b;
-    this.el.appendChild(b);
-    this.refreshTools();
-  }
-
+  refreshHeldTool() { return refreshHeldTool(this); }
   // Hide the right menu + bottom tools into the single bottom-right fab.
   // `chrome-expanded` on #hud lets the stylesheet move the remaining corner chrome
   // out of the way of the two bars — on a portrait phone the bottom-left invasion
   // shortcut sits underneath the tool bar, so it steps aside while they are out.
-  collapse() {
-    if (this.collapsed) return;
-    this.collapsed = true;
-    this.menuCol.style.display = "none";
-    this.toolsBar.style.display = "none";
-    this.fabImg.src = this.fabIconSrc();
-    this.refreshBoostBadge(); // sync the fab's uses badge for the current mode
-    this.fab.style.display = "block";
-    this.el.classList.remove("chrome-expanded");
-    this.refreshTouchCancel();
-  }
-
-  expand() {
-    if (!this.collapsed) return;
-    this.collapsed = false;
-    this.menuCol.style.display = "grid";
-    this.toolsBar.style.display = "flex";
-    this.fab.style.display = "none";
-    this.el.classList.add("chrome-expanded");
-    this.refreshTouchCancel();
-  }
+  collapse() { return collapse(this); }
+  expand() { return expand(this); }
 
   /** Close the topmost closeable overlay (a panel, picker or dialog). Returns whether
    *  one was open; a mandatory screen (no close button) counts as open and stays. */
@@ -1241,7 +505,7 @@ export class Hud {
     if (this.closeTopOverlay()) return true;
     if (this.el.classList.contains("raiding")) return true;
     if (!this.collapsed) {
-      this.collapse();
+      collapse(this);
       return true;
     }
     if (this.mode !== "walk") {
@@ -1821,7 +1085,7 @@ export class Hud {
       // collapse it again (the fab is pointer-events-gated). Return mobile to its
       // collapsed baseline so the player is not left with the tool bar out and — on
       // portrait — the invade shortcut the tutorial just taught hidden beneath it.
-      if (isMobile()) this.collapse();
+      if (isMobile()) collapse(this);
     }
   }
   /** Select the sole menu control allowed by the current tutorial beat. Invade
@@ -1891,8 +1155,8 @@ export class Hud {
 
   // Settings + Developer menus live in ui/panels/settings.ts; these forward the
   // Hud instance. buildAccountBlock/buildDevicesBlock are called by openProfiles.
-  private openSettings() { openSettingsPanel(this); }
-  private openDevMenu() { openDevMenuPanel(this); }
+  openSettings() { openSettingsPanel(this); }
+  openDevMenu() { openDevMenuPanel(this); }
   openProfiles() { return accountPanel.openProfiles(this); }
   private openSocial() { return friendsPanel.openSocial(this); }
   openBlackMarket(initialKind: BlackMarketOrderKind = "BUY_ZOMBIE", selectedUnitId?: string) { return blackMarketPanel.openBlackMarket(this, initialKind, selectedUnitId); }
@@ -2011,58 +1275,14 @@ export class Hud {
     btn.onclick = () => this.openRaids();
     this.el.appendChild(btn);
   }
-
-  private buildCropHover() {
-    this.cropHover = document.createElement("div");
-    this.cropHover.className = "crop-hover";
-    this.el.appendChild(this.cropHover);
-  }
-
-  showCropHover(
-    info: { name: string; ripe: boolean; remainingMs: number; fertilized: boolean } | null,
-    x = 0, y = 0,
-  ) {
-    if (!info) {
-      this.cropHoverInfo = null;
-      this.cropHover.style.display = "none";
-      return;
-    }
-    this.cropHoverInfo = info;
-    this.cropHoverShownAt = Date.now();
-    this.cropHoverX = x;
-    this.cropHoverY = y;
-    this.renderCropHover();
-  }
-
-  private renderCropHover() {
-    const info = this.cropHoverInfo;
-    if (!info) return;
-    const remainingMs = Math.max(0, info.remainingMs - (Date.now() - this.cropHoverShownAt));
-    const ripe = info.ripe || remainingMs <= 0;
-    const time = ripe ? "Ready to harvest" : `Time remaining: ${fmtCooldown(remainingMs)}`;
-    this.cropHover.replaceChildren();
-    const name = document.createElement("strong");
-    name.textContent = info.name;
-    const remaining = document.createElement("span");
-    remaining.textContent = time;
-    this.cropHover.append(name, remaining);
-    if (info.fertilized) {
-      const fertilized = document.createElement("span");
-      fertilized.className = "fertilized";
-      fertilized.textContent = "🍃 Fertilized";
-      this.cropHover.append(fertilized);
-    }
-    this.cropHover.style.left = `${Math.min(window.innerWidth - 170, this.cropHoverX + 16)}px`;
-    this.cropHover.style.top = `${Math.min(window.innerHeight - 92, this.cropHoverY + 16)}px`;
-    this.cropHover.style.display = "flex";
-  }
+  showCropHover(info: { name: string; ripe: boolean; remainingMs: number; fertilized: boolean } | null, x = 0, y = 0) { return showCropHover(this, info, x, y); }
 
   setMode(m: Mode) {
     this.plantingCrop = null; // switching tools exits crop-planting mode
     this.placingObj = null; // ...and object-placement mode
     this.plantLabel.style.display = "none";
     this.mode = this.mode === m ? "walk" : m;
-    this.refreshTools();
+    refreshTools(this);
     if (this.onModeChange) this.onModeChange();
   }
 
@@ -2085,7 +1305,7 @@ export class Hud {
       if (this.mode === "place") this.mode = "walk";
       this.plantLabel.style.display = "none";
     }
-    this.refreshTools();
+    refreshTools(this);
     if (this.onModeChange) this.onModeChange();
   }
 
@@ -2105,7 +1325,7 @@ export class Hud {
       if (this.mode === "plant") this.mode = "walk";
       this.plantLabel.style.display = "none";
     }
-    this.refreshTools();
+    refreshTools(this);
     if (this.onModeChange) this.onModeChange();
   }
 
@@ -2116,46 +1336,23 @@ export class Hud {
     this.brainsEl.textContent = String(this.state.brains);
     this.zombiesEl.textContent = `${this.state.zombieCount}/${this.state.zombieMax}`;
     this.levelEl.textContent = String(this.state.level);
-    this.fitTopBar();
+    fitTopBar(this);
     this.xpFill.style.width = `${Math.round(this.state.levelProgress * 100)}%`;
     this.levelChip.style.setProperty("--xp", `${Math.round(this.state.levelProgress * 100)}%`);
-    this.refreshLifeForceChip();
+    refreshLifeForceChip(this);
     const levelXp = this.state.levelXp;
     const xpText = levelXp
       ? `${levelXp.current.toLocaleString()} / ${levelXp.required.toLocaleString()} XP`
       : "Max level";
     this.xpDetails.textContent = xpText;
     this.levelChip.setAttribute("aria-label", `Level ${this.state.level}: ${xpText}`);
-    this.refreshBoostBadge(); // keep the equipped-boost uses badge in sync
-    this.refreshName();
+    refreshBoostBadge(this); // keep the equipped-boost uses badge in sync
+    refreshName(this);
   }
-
-  /** Re-fit the top-bar text. update() runs often, so skip unless the text or the bar
-   *  width changed; the ResizeObserver forces a pass when the width does. */
-  private fitTopBar(force = false) {
-    if (!this.fitChips) return;
-    const key = [...this.fitVals, this.nameEl].map((el) => el.textContent).join("|") + "@" + Math.round(this.el.clientWidth);
-    if (!force && key === this.fitKey) return;
-    this.fitKey = key;
-    fitRow(this.fitChips, this.fitVals);
-    fitTexts([this.nameEl]);
-  }
-
   /** Re-read the signed-in account name into the nameplate. Called by main once the
    *  account wiring (myAccount) is in place, since the nameplate is otherwise only
    *  refreshed on the next HUD update tick — so right after sign-in it would briefly
    *  show the default name. The nameplate is the entry point to the Profile menu, so
    *  it should show the real name immediately. */
-  refreshAccount() {
-    this.refreshName();
-  }
-
-  // The top-right nameplate shows the signed-in account name (falling back to the
-  // default "Zombie Farmer" when offline / signed out).
-  private refreshName() {
-    if (!this.nameEl) return;
-    const acct = this.myAccount?.();
-    this.nameEl.textContent = acct?.name || "Zombie Farmer";
-    this.fitTopBar();
-  }
+  refreshAccount() { return refreshAccount(this); }
 }

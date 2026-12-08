@@ -4,8 +4,7 @@
 import type { Hud } from "../../hud";
 import { UI, cropUnlockHtml, resultLootHtml } from "../hudHelpers";
 import { visibleMutations } from "../../zombie/mutationVisibility";
-import type { RaidResultView, LootDrop } from "../../raid/RaidManager";
-import { lootDropLabel } from "../../raid/RaidManager";
+import { lootDropLabel, type RaidResultView, type LootDrop } from "../../raid/RaidManager";
 import { onFirstVisible } from "../onFirstVisible";
 
 export function openRaidResult(hud: Hud, view: RaidResultView, onClose?: () => void) {

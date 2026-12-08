@@ -51,7 +51,7 @@ describe("the pixel zombie turnZombie stands up", () => {
     // Caught exactly that way during development. Every per-fight config the launch
     // resolves has the same shape, so guard them together.
     // The story-invasion launch (launchRaid, the last RaidScene.create in the file).
-    const launch = readFileSync(new URL("../game/battleLaunch.ts", import.meta.url), "utf8");
+    const launch = readFileSync(new URL("../game/battle/raidLaunch.ts", import.meta.url), "utf8");
     const call = launch.slice(launch.lastIndexOf("RaidScene.create(deps.app, {"));
     const body = call.slice(0, call.indexOf("onFinish:"));
     for (const field of [

@@ -666,11 +666,11 @@ anything the buttons do not cover. Dev page only — `vite build` ships `index.h
 
 | Path | Role |
 |---|---|
-| `src/main.ts` | App boot, auth gate, and the wiring between systems; debug hooks. Large features it used to hold inline are in `src/game/` |
-| `src/game/` | Feature modules split out of `main()`, each a `createX(deps)` factory with a `Deps` interface listing what it touches: `farmScenery`, `onlineEconomy`, `touchStrokes`, `battleLaunch`, `farmObjects`, `pointerInput` (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
-| `src/hud.ts` | DOM HUD shell: top bar, toolbar, menus, quest column, and the hooks `main.ts` fills in. Panels live in `src/ui/panels/` |
+| `src/main.ts` | App boot, auth gate, and the order the game is built in. Each feature is a `src/game/` module it calls |
+| `src/game/` | Feature modules split out of `main()`, each a `createX(deps)` factory with a `Deps` interface listing what it touches: catalogs, camera, night lighting, quests, boosts, the Market, roster and Pot hooks, invasions, social, the game loop and more; `battle/` holds each battle launch mode, `farm/` the object sales, Received items and saved layouts (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
+| `src/hud.ts` | DOM HUD shell: its fields, the hooks `main.ts` fills in, and forwarders. Its top bar, toolbar, quest tracker, badges and input wiring are in `src/ui/hud/`; panels live in `src/ui/panels/` |
 | `src/ui/` | HUD pieces: `hud.css`, `Modal.ts`, `hudTypes.ts`, `hudHelpers.ts` (helpers shared by panels), `uiAsset.ts`, `toolWheel.ts`, `viewState.ts`, `TimNotice.ts`, `onFirstVisible.ts`, `storageBoosts.ts`, `tintedSprite.ts`, and `panels/`: one file per panel or dialog, each `openX(hud, …)` (market, plantMenu, raids, raidResult, endless, friends, blackMarket, zombies, combiner, mausoleum, storage, settings, account, questLog, prompts, invasions, leaderboard and more) |
-| `src/Field.ts` | Terrain, plots, crops, objects, climate skins, occupancy, persistence |
+| `src/Field.ts` | The farm grid's state: terrain, plots, objects, climate skins, occupancy. Its parts (crops, pathing, object sprites, cursors, persistence) are in `src/field/` |
 | `src/GameState.ts` | Currencies, XP/level, storage, boosts, raid progress, friends |
 | `src/JobSystem.ts` | Growth/harvest timers, offline catch-up, fertilize |
 | `src/assets.ts` | Runtime asset catalog and loader paths |

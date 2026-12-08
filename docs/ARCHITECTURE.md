@@ -9,8 +9,10 @@ the old ones back.
 ```
 index.html ─► src/main.ts            boot: build the world, wire every system together
                  ├─ src/game/*        feature modules split out of main() (createX(deps))
-                 ├─ src/hud.ts        the HUD shell: top bar, tools, menus, hooks
+                 ├─ src/hud.ts        the HUD shell: fields, hooks, menus
+                 │    ├─ src/ui/hud/*      top bar, toolbar, quest tracker, input wiring
                  │    └─ src/ui/panels/*   every dialog and panel (openX(hud, …))
+                 ├─ src/Field.ts      the farm grid's state (src/field/* holds its parts)
                  ├─ src/raid/*        battle simulation, live scene, deterministic replay
                  ├─ src/net/*         online layer: API client, economy client, protocol
                  └─ everything else   self-contained systems (Field, GameState, JobSystem, …)
@@ -20,21 +22,40 @@ server/          Cloudflare Worker + D1. It imports the battle sim and shared ru
 
 ### `src/main.ts`: the wiring, and only the wiring
 
-`main()` builds the app, world, state, HUD and managers, connects their hooks, and starts the
-ticker. It is one long function on purpose: the systems it connects share a lot of live state
+`main()` builds the app, world, state, HUD and managers, then hands each feature module the
+slice of them it needs, and starts the ticker. Read it top to bottom as the boot order: each
+`createX({ … })` call sits where that code used to run. The systems share a lot of live state
 (the current raid scene, the gesture in progress, the online economy client), and those
-variables live in `main()`.
+variables still live in `main()`. It went from 4,157 lines to about 1,600 in December 2026;
+what is left is the boot sequence, the farm load, and the getter blocks.
 
-The big features that used to be written inline are now modules under `src/game/`:
+The features are modules under `src/game/`:
 
 | Module | What it owns |
 |---|---|
+| `catalogs.ts` | Crop, zombie, object and boost catalogs by key; the quest subject aliases a unit counts as |
+| `levelUps.ts` | The level-up popup, held back while a raid or dialog is up |
 | `farmScenery.ts` | Road, springs, paths, skyline, the foliage ring and the far-scenery strip |
+| `farmerActors.ts` | The farmer's look and speed, the following pet, the Pet Pen pets |
+| `nightLighting.ts` | The night mask, the farmer's lantern, the day/night mode |
+| `camera.ts` | Zoom, fitting the backdrop to the farm, clamping, keyboard panning, wheel zoom |
+| `floatingPopups.ts` | Pooled "+31g" texts, purchase XP, harvest icons, boss token pops |
+| `questWiring.ts` | Story and periodic quests, the quest-complete queue, zombie rewards |
+| `boosts.ts` | Buying and using boosts, insta-grow, gift limits |
+| `diagnosticsReport.ts` | Storage-error toasts and the online state in the diagnostics report |
+| `farmerWardrobe.ts` | Buying and equipping farmer heads, bodies and pets |
 | `onlineEconomy.ts` | Starting the server economy client and adopting server truth (Online Farm only) |
 | `touchStrokes.ts` | Gesture state and drag-paint strokes (harvest, plant, plow, insta-grow, cancel), pinch, tile lookup |
-| `battleLaunch.ts` | Launching and settling live battles: story invasions, Halloween nights, Epic Boss, PvP, Endless |
-| `farmObjects.ts` | Placed objects: carry/move/rotate, placement, selling, the shed, farm layouts, taps on objects |
+| `marketHooks.ts` | Market purchases, the shed's look, building upgrades, Farm Size, climates |
+| `zombieRosterHooks.ts` / `zombiePotHooks.ts` | The Zombies menu, both Almanacs, Zombie Teams / the Zombie Pot |
+| `invasionHooks.ts` | The RaidManager, raid cards and status, Epic Boss events |
+| `profileHooks.ts` / `socialHooks.ts` / `settingsHooks.ts` | Save profiles and export / friends, gifts, Black Market, account / live Settings options |
+| `battleLaunch.ts` + `battle/` | Launching and settling live battles. `battleLaunch.ts` keeps what every mode shares (the launch gate, the load timeout, the live PvP session, abandoning a battle); `battle/raidLaunch` (story invasions and Halloween nights), `battle/endlessLaunch`, `battle/pvpLaunch`, `battle/pvpReplay`, `battle/epicBossLaunch` |
+| `farmObjects.ts` + `farm/` | Placed objects: carry/move/rotate, placement, taps on objects; `farm/objectSales`, `farm/receivedItems`, `farm/layoutHooks` (saved farm layouts) |
 | `pointerInput.ts` | The stage's pointer handlers and the lost-pointer-up recovery paths |
+| `toolWheel.ts` | The right-click tool wheel |
+| `gameLoop.ts` | The per-frame ticker and the hidden-tab catch-up |
+| `devHandle.ts` | `window.ZF` in dev builds only |
 
 **The pattern.** Each module exports `createX(deps: XDeps)`. `XDeps` is an interface listing
 exactly the `main()` variables the module reads, and the ones it assigns, which are not marked
@@ -57,6 +78,13 @@ State that only one module uses lives inside that module. State shared between m
 gesture variables that both `touchStrokes` and `pointerInput` read, `raidScene`, `economy`)
 stays declared in `main()` and is passed in.
 
+A module that grew too big is split again the same way, one level down: `battle/raidLaunch.ts`
+exports `createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShared)`. It gets its
+parent's `deps` unchanged, plus getters for the few things the parent itself declares
+(`launchGate`, `abandonBattle`). The panels in `src/ui/panels/` use the same shape for their
+big tabs (`blackMarketOrders.ts`, `friendsList.ts`, `invasionsDefense.ts`, `marketEntries.ts`
+and so on take `(hud, shared)`).
+
 ### `src/hud.ts` and `src/ui/`
 
 `Hud` is the DOM shell: top bar, toolbar, menus, the quest column, and about 80 `on*`/`get*`
@@ -66,6 +94,10 @@ function that takes the `Hud`:
 ```ts
 export function openMarket(hud: Hud, initialTab?: string) { … }
 ```
+
+The HUD's own chrome is split the way the battle classes are (below): `src/ui/hud/` holds
+`topBar`, `toolbar`, `quests` (the quest tracker), `socialBadges`, `cropHover` and
+`inputWiring` (hotkeys, toggles, right-click cancel), each a set of functions taking the `Hud`.
 
 `Hud` keeps a one-line forwarder (`openMarket(tab) { return marketPanel.openMarket(this, tab); }`)
 only where something outside the panel calls it. Fields that panels read are public on `Hud`.
@@ -102,6 +134,17 @@ there because tests replace them on the instance to spy on a fight (`tryAttack`,
 instance method for those four only, so the tests can see them. Members the folder reads are
 public on the class. Treat them as internal to `src/raid/`.
 
+### The farm grid: `src/Field.ts` + `src/field/`
+
+`Field` was split the same way in December 2026 (2,614 lines to about 1,200). The class keeps
+its state, the constructor, `update()`, object placement and the occupancy queries; its parts
+are in `src/field/`: `model` (the data shapes, constants and small pure helpers such as
+`objectFootprint`), `crops` (tilling, planting, growth, harvest), `pathing` (walking costs,
+paths and wormholes), `objectSprites` (fitting sprites, animations, Memorial rigs, lights),
+`cursors` (plot cursor, till selection, placement ghost), `persistence` (save and restore,
+plot reconcile) and `sakuraPetals`. `Field.ts` re-exports the names other files import from
+it, so `import { … } from "./Field"` keeps working.
+
 The split moved code without changing it. It was checked by replaying 648 fights (every
 raid, three dual-invasion tiers, three pilot skill levels, hazards on and off) before and
 after, and comparing a hash of each fight's final sim state: every one was identical. If you
@@ -130,7 +173,11 @@ and no ruleset bump is needed when it doesn't.
   for the army screens), `src/ui/Modal.ts` (`openModal` for any dialog), `clamp` in
   `src/raid/sim/constants.ts`, `DAY_MS` in `src/quest/periodic/periods.ts` (`server/src/logic.ts`
   on the Worker).
-- **Do not grow `main.ts`, `hud.ts`, `BattleSim.ts`, `RaidScene.ts` or the Worker's `index.ts`.**
+- **A new gameplay command on the Worker** → a handler in the matching
+  `server/src/v3/commands/` module, and one `case` line in `engine.ts`'s `applyOne` that calls
+  it (see "The Worker" below).
+- **Do not grow `main.ts`, `hud.ts`, `Field.ts`, `BattleSim.ts`, `RaidScene.ts`, or the
+  Worker's `index.ts` and `v3/engine.ts`.**
   `src/fileSizeBudget.test.ts` holds each of the largest files, in `src/` and `server/src/`
   alike, to a line ceiling, and every other source file to 1,500 lines, and fails when one
   grows past it. If you hit the ceiling, move code out. Don't raise the number.
@@ -166,6 +213,30 @@ it imports. And a few tests pin rules about the route code's text (`devRoutes.te
 
 The split moved code without changing it: the old and new app were checked to register the
 same 210 middleware and route handlers, in the same order, with the same handler bodies.
+
+### The command engine: `server/src/v3/engine.ts` + `engineRules.ts` + `commands/`
+
+`engine.ts` applies a batch of gameplay commands: it clones the state, runs each command
+through `applyOne`, then applies quest events and checks the result. `applyOne` is a switch
+whose cases are one line each, calling a handler:
+
+```ts
+// server/src/v3/commands/farm.ts
+export function applyFarmPlant(
+  state: MutableGameplayState,
+  command: Extract<GameplayCommand, { type: "farm.plant" }>,
+  cx: CommandContext,
+): CommandResult { … }
+```
+
+`commands/` holds `farm`, `powers` (boosts), `objects` (buy, refund, upgrade, Memorial,
+trees), `roster` (sell, store, deploy, combine), `shop` (Farm Size, climates, farmer heads,
+pets), `storage` (shed and Received) and `progress` (periodic quests, Epic Boss tokens, the
+tutorial reward). `cx` (`commands/context.ts`) carries what `applyOne` works out once: the
+sequence number, the level before the command, the options, and the event and created-id
+lists. The checks every command shares (catalog lookups, capacity, ownership, harvest
+rewards, quest events, `reject`) are in `engineRules.ts`; `engine.ts` re-exports the ones
+other files import from it.
 
 ## Code the server shares
 

@@ -2,7 +2,7 @@
 // routing each gesture to the active tool, plus the recovery paths for lost pointer-ups
 // (window pointerup, pointercancel, blur, visibilitychange).
 
-import { Application, Container, FederatedPointerEvent, Point } from "pixi.js";
+import { Application, Container, FederatedPointerEvent, Point, type Renderer, type ContainerChild } from "pixi.js";
 import { PlaceableDef } from "../assets";
 import { Field, CropConfig, OBJECT_WASH_MOVE, OBJECT_WASH_STORE } from "../Field";
 import { WalkController } from "../WalkController";
@@ -16,7 +16,6 @@ import { TutorialController } from "../tutorial/TutorialController";
 import { captureTouchPointer, gestureMoved, isDeferredTouchMode, isOutsideFarmPanGesture, isTouchPointer, isSelectTapGesture, plotOwnsObjectTap, shouldRecoverTouchPointerUp } from "../touchInput";
 import { sampleStrokeSegment, type HarvestTarget } from "../harvestStroke";
 import type { CancelTarget } from "../cancelStroke";
-import type { Renderer, ContainerChild } from "pixi.js";
 import type { ZombieUnit } from "../zombie/ZombieUnit";
 
 /** Everything this module reads from main()'s scope. Getters, so values are read live;
