@@ -254,6 +254,11 @@ function layoutUnit(scene: RaidScene, f: LayoutFrame, u: SimUnit): void {
   drawUnitBars(scene, f, u, tok, windup);
 }
 
+/** Slay Ride drawing (owner, 2026-12-11): how high Zanta sits in the sleigh, as a fraction of
+ *  his height, and how many 4-px depth bands he sorts behind the reindeer while riding. */
+const SLEIGH_SEAT_F = 0.45;
+const SLEIGH_DEPTH_BANDS = 8;
+
 /** Slay Ride: Zanta sits in the sleigh, behind the presents, from the moment he steps out
  *  with a team harnessed until he reaches the line. The sleigh's own size and seat are
  *  fractions of his height, so it fits whichever stage scale the token is drawn at. */
@@ -282,7 +287,7 @@ function layoutSleigh(scene: RaidScene, u: SimUnit, tok: Token): void {
   const bob = u.sleighing ? Math.sin(scene.sim.elapsed / 70) * Math.abs(tok.topY) * 0.025 : 0;
   tok.sleigh.back.visible = tok.sleigh.front.visible = true;
   tok.sleigh.back.y = tok.sleigh.front.y = bob;
-  actor.y = tok.actorBaseY + tok.topY * 0.37 + bob;
+  actor.y = tok.actorBaseY + tok.topY * SLEIGH_SEAT_F + bob;
 }
 
 /** Position a unit's token for this frame (boss perch, knockback, carried/grabbed states) and set its depth. */
@@ -416,7 +421,10 @@ function placeUnit(
   // every write marks the whole render group structurally dirty, forcing Pixi
   // v8 to rebuild its cached instruction set (its main win over v7). A raw
   // interpolated sy would do that on every frame for every moving unit.
-  const depth = u.isBoss ? 100000 : u.state === "grabbed" ? 90000 : u.alive ? Math.round(sy / 4) : 0;
+  // Zanta in his sleigh sorts a few bands back, so the reindeer pulling it draw in front of
+  // the sleigh whichever formation row each one is standing in (owner, 2026-12-11).
+  const sledBack = tok.sleigh?.back.visible ? SLEIGH_DEPTH_BANDS : 0;
+  const depth = u.isBoss ? 100000 : u.state === "grabbed" ? 90000 : u.alive ? Math.round(sy / 4) - sledBack : 0;
   if (tok.root.zIndex !== depth) tok.root.zIndex = depth;
   return { sx, sy, szs, bossLeaving };
 }

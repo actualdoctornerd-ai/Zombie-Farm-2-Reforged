@@ -240,11 +240,14 @@ export const MINI_CARRIER_SPEED_MULT = 4;
 /** Slay Ride (owner, 2026-12-11): how many reindeer one Zanta takes in with him, the pace the
  *  whole team runs at (px/s; a lone Reindeer walks ~140), and the gap between them in line. */
 export const SLAY_RIDE_TEAM = 4;
-export const SLEIGH_SPEED = 320;
-export const SLEIGH_SPACING = 52;
-/** Slay Ride's crash: the sleigh stuns what it runs into (owner, 2026-12-11: "a significant
- *  stun"). Twice Mini Buddy's 2 s. */
-export const SLAY_RIDE_STUN_MS = 4000;
+/** The sleigh's pace grows with its team (owner): base + per reindeer, so one reindeer pulls
+ *  it at 245 px/s and a full team of four at 380. */
+export const SLEIGH_BASE_SPEED = 200;
+export const SLEIGH_SPEED_PER_REINDEER = 45;
+export const SLEIGH_SPACING = 38;
+/** Slay Ride's crash: the sleigh blows up against what it runs into and stuns it for one
+ *  second per reindeer pulling it (owner, 2026-12-11), so a full team holds it 4 s. */
+export const SLAY_RIDE_STUN_MS_PER_REINDEER = 1000;
 /** Naughty List, Stampede and Herd (owner, 2026-12-11). Herd is per OTHER reindeer out on the
  *  field and is deliberately uncapped. */
 export const NAUGHTY_BOSS_MULT = 1.25;

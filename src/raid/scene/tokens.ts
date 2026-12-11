@@ -10,7 +10,7 @@ import { zombieRaidHeightScale } from "../../zombie/displayScale";
 import { visibleMutations } from "../../zombie/mutationVisibility";
 import { newAttackPhase } from "../attackPhase";
 import {
-  ALIEN_BOSS_KEY, BOSS_COLOR, BOSS_H, BOSS_H_SCALE, ENEMY_COLOR, ENEMY_FORWARD_FX, ENEMY_H,
+  ALIEN_BOSS_KEY, BOSS_COLOR, BOSS_H, BOSS_H_SCALE, EPIC_ART_TOP_F, ENEMY_COLOR, ENEMY_FORWARD_FX, ENEMY_H,
   ENEMY_H_SCALE, STUN_PRIMED, UFO_ANCHOR_DY, UFO_BACK_ANCHOR, UFO_FRONT_ANCHOR, UFO_GROUP_H,
   UFO_GROUP_W, UFO_PILOT_BOX, UFO_PILOT_SCALE, UFO_SHIP_BOX, ZOMBIE_H,
 } from "./constants";
@@ -93,7 +93,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
       sp.play();
       root.addChild(sp);
       base = Math.max(16, epicFrames[0].width * sp.scale.x / 2);
-      topY = -targetH;
+      topY = -targetH * (1 - (EPIC_ART_TOP_F[u.sourceKey] ?? 0));
       epicActor = sp;
     } else {
     const strip = scene.enemyStrip.get(u.sourceKey) ?? null;

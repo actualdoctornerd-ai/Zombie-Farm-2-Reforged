@@ -49,7 +49,7 @@ import {
   CIRCUS_BOSS_KEY, COMBAT_ZONE_DEPTH, DEFAULT_ROUND_MS, EMERGE_SPEED, EMPTY_CAST, ENEMY_HOLD_X,
   ENEMY_SPAWN_X, ENGAGE, EPIC_BOSS_FALL_SPEED, EPIC_BOSS_FALL_Y, EPIC_BOSS_HOLD_X,
   EPIC_BOSS_LAND_MS, GRAVITY, LASER_SPEED, MAX_DEPLOY_REDUCTION, MAX_OPENING_ESCORT,
-  MEGA_CHARGE_MS, SLAY_RIDE_STUN_MS, SLEIGH_SPACING, SLEIGH_SPEED, MINI_CARRIER_SPEED_MULT, RAID_MAX_TIME_LIMIT_MS, RAID_TIME_LIMIT_MS,
+  MEGA_CHARGE_MS, SLAY_RIDE_STUN_MS_PER_REINDEER, SLEIGH_BASE_SPEED, SLEIGH_SPACING, SLEIGH_SPEED_PER_REINDEER, MINI_CARRIER_SPEED_MULT, RAID_MAX_TIME_LIMIT_MS, RAID_TIME_LIMIT_MS,
   RESCUE_TAP_CD_MS, SHIELD_REGEN_FRAC_PER_SEC, SOLO_WAVE, STEP_SPEED, TELEPORT_PX, THROW_WINDUP_MS,
   clamp, hash,
 } from "./sim/constants";
@@ -779,7 +779,9 @@ export class BattleSim {
           const md = Math.hypot(mdx, mdy);
           const wasWalking = md > 2;
           // The sleigh team runs at one pace, so it arrives as the line it left as.
-          const walkSpeed = p.sleighing ? Math.max(p.moveSpeed, SLEIGH_SPEED) : p.moveSpeed;
+          const walkSpeed = p.sleighing
+            ? Math.max(p.moveSpeed, SLEIGH_BASE_SPEED + SLEIGH_SPEED_PER_REINDEER * p.sleighTeam)
+            : p.moveSpeed;
           const stepd = (walkSpeed * (p.buddyId ? MINI_CARRIER_SPEED_MULT : 1) * dtMs) / 1000;
           if (md > stepd) {
             p.x += (mdx / md) * stepd;
@@ -818,10 +820,14 @@ export class BattleSim {
           if (!p.inLine && atSlot && !blockingWall) p.inLine = true;
           if (p.sleighing && (atSlot || (foe && enemyArrived && inCombatZone))) {
             p.sleighing = false;
-            // The crash: the first of the team to reach the enemy stuns it (owner, 2026-12-11),
-            // once per ride. The rest of the team and Zanta lose their claim on it.
+            // The crash: the first of the team to reach the enemy blows the sleigh up against it
+            // and stuns it, a second per reindeer (owner, 2026-12-11), once per ride. The rest of
+            // the team and Zanta lose their claim on it. The blast is the Explode fireball with
+            // no fuse and no casualty, drawn on what was hit (the renderer's blast trigger;
+            // nobody dies in it).
             if (p.sleighStun && foe && enemyArrived && inCombatZone) {
-              stunEnemy(this, foe, SLAY_RIDE_STUN_MS, "slayRide", p);
+              stunEnemy(this, foe, SLAY_RIDE_STUN_MS_PER_REINDEER * p.sleighTeam, "slayRide", p);
+              foe.explodeFxSeq++;
               for (const q of this.players) q.sleighStun = false;
             }
             p.sleighStun = false;

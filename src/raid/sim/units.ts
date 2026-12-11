@@ -117,7 +117,7 @@ export interface SimUnit {
   laserTimerMs: number; // automatic walking-laser cadence
   laserFxSeq: number; // increments when a walking laser fires (renderer trigger)
   laserTargetId: string | null; // target of the most recent walking laser
-  explodeFxSeq: number; // increments on the tick this unit blows itself up (renderer trigger)
+  explodeFxSeq: number; // increments on the tick this unit blows itself up, or a sleigh blows up on it (renderer trigger)
   abilityRollSeq: number; // replay-safe proc sequence (Block/Stun/Double Strike)
   usedAbilities: string[]; // one-use activated abilities already consumed
   resurrectUsed: boolean; // automatic Resurrect latch: every banked revive is spent
@@ -136,6 +136,7 @@ export interface SimUnit {
   sleighSlot: number; // Slay Ride: 1..4 = place in the team ahead of him; on Zanta, 0
   sleighing: boolean; // Slay Ride: riding in right now (the sleigh is drawn, and it is fast)
   sleighStun: boolean; // Slay Ride: this ride's crash stun has not landed yet (whoever hits first spends it)
+  sleighTeam: number; // Slay Ride: reindeer pulling this ride (sets its pace and the crash stun)
   stunMs: number; // ms of stun left — can't act while > 0 (enemies AND zombies)
   /** Live knockback slide (`ActorFightData knockBackPoint` / `knockBackSpeed`). While
    *  `knockBackMs > 0` the zombie is being shoved and is NOT in melee — it can't attack,
@@ -632,6 +633,7 @@ export function toSim(u: CombatUnit, i: number): SimUnit {
     sleighSlot: 0,
     sleighing: false,
     sleighStun: false,
+    sleighTeam: 0,
     stunMs: 0,
     knockBackToX: 0,
     knockBackSpeed: 0,

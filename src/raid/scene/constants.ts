@@ -471,6 +471,16 @@ export const BOSS_H_SCALE: Record<string, number> = {
   // castle wall, which the sink below finishes.
   VideoGameStageBossActor: 0.85,
   HalloweenStageActorBoss: 0.9, // Count von Uberbiss — owner 2026-10-24: 10% smaller
+  // Both Foul Owls (owner, 2026-12-11): the owl only fills the bottom of its 375x275 cell,
+  // so at the shared size he looked small under a bar floating far above him.
+  "EpicBoss:foul-owl": 1.35,
+  "EpicBoss:festive-foul-owl": 1.35,
+};
+/** An Epic Boss whose animation cells carry empty space ABOVE the art: the fraction of the
+ *  cell height that is blank. Its HP bar and stun stars sit on the art, not on the cell. */
+export const EPIC_ART_TOP_F: Record<string, number> = {
+  "EpicBoss:foul-owl": 0.37, // art spans rows 104-274 of 275
+  "EpicBoss:festive-foul-owl": 0.37,
 };
 // The contain-fit scale at which the *_H heights above render 1:1. Raise this to make
 // all units smaller across the board, lower it to make them bigger.

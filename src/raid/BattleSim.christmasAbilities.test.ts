@@ -4,7 +4,7 @@ import type { ZombieDef } from "../assets";
 import { BattleSim } from "./BattleSim";
 import type { CombatUnit } from "./types";
 import { unitAbilityAt } from "../zombie/traits";
-import { CHARGE_X, SLAY_RIDE_STUN_MS } from "./sim/constants";
+import { CHARGE_X, SLAY_RIDE_STUN_MS_PER_REINDEER } from "./sim/constants";
 import { herdMult } from "./sim/combat";
 import {
   CHRISTMAS_ZOMBIE_KEYS, REINDEER_KEYS, REINDEER_ZOMBIE_KEY, RUDOLPH_ZOMBIE_KEY, ZANTA_KEYS, ZANTA_ZOMBIE_KEY,
@@ -117,26 +117,44 @@ describe("Slay Ride", () => {
     expect(sim.players.every((p) => !p.sleighLeadId)).toBe(true);
   });
 
-  it("the sleigh stuns what it crashes into, once per ride", () => {
-    const stuns = (sled: boolean) => {
-      const sim = new BattleSim([zanta(), ...[1, 2, 3, 4].map((n) => deer(`d${n}`))], [foe()]);
+  it("the sleigh blows up on what it crashes into, a second of stun per reindeer, once per ride", () => {
+    const ride = (reindeer: number, sled = true) => {
+      const sim = new BattleSim([zanta(), ...Array.from({ length: reindeer }, (_, n) => deer(`d${n}`))], [foe()]);
       if (sled) sim.activate("slayRide");
-      const seen: number[] = [];
-      let prev = 0;
+      const stuns: number[] = [];
+      let prev = 0, topSpeed = 0;
       for (let i = 0; i < 1200; i++) {
         const b = sim.chargingBubble();
         if (b) sim.popBubble(b.id);
+        const x = at(sim, "zanta").x;
         sim.step(50);
+        if (at(sim, "zanta").sleighing) topSpeed = Math.max(topSpeed, (at(sim, "zanta").x - x) / 0.05);
         const now = sim.enemies[0].stunMs;
-        if (now > prev) seen.push(now); // a stun landed (or was topped up)
+        if (now > prev) stuns.push(now); // a stun landed (or was topped up)
         prev = now;
       }
-      return seen;
+      const blasts = sim.units.reduce((n, p) => n + p.explodeFxSeq, 0);
+      return { stuns, blasts, topSpeed, dead: sim.players.filter((p) => !p.alive).length };
     };
-    const rode = stuns(true);
-    expect(rode).toHaveLength(1);
-    expect(rode[0]).toBeGreaterThan(SLAY_RIDE_STUN_MS - 100);
-    expect(stuns(false)).toEqual([]); // walking in normally stuns nothing
+    const four = ride(4), two = ride(2);
+    expect(four.stuns).toHaveLength(1);
+    expect(four.stuns[0]).toBeGreaterThan(4 * SLAY_RIDE_STUN_MS_PER_REINDEER - 100);
+    expect(two.stuns[0]).toBeGreaterThan(2 * SLAY_RIDE_STUN_MS_PER_REINDEER - 100);
+    expect(two.stuns[0]).toBeLessThanOrEqual(2 * SLAY_RIDE_STUN_MS_PER_REINDEER);
+    expect([four.blasts, four.dead]).toEqual([1, 0]); // one fireball, and nobody goes up with it
+    expect(four.topSpeed).toBeGreaterThan(two.topSpeed); // a bigger team pulls faster
+    expect(ride(4, false)).toMatchObject({ stuns: [], blasts: 0 }); // walking in does nothing
+  });
+
+  it("after the crash the team walks on into its proper places in the line", () => {
+    const sim = new BattleSim([zanta(), ...[1, 2, 3, 4].map((n) => deer(`d${n}`))], [foe()]);
+    sim.activate("slayRide");
+    expect(run(sim, () => sim.enemies[0].stunMs > 0)).toBe(true);
+    for (let i = 0; i < 60; i++) sim.step(50); // three seconds on
+    for (const p of sim.players) {
+      expect(p.sleighing, p.id).toBe(false);
+      expect(Math.hypot(p.x - p.slotX, p.y - p.slotY), p.id).toBeLessThan(3);
+    }
   });
 
   it("survives a checkpoint mid-ride", () => {

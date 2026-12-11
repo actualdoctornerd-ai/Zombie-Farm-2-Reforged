@@ -147,10 +147,12 @@ export function releaseCharger(sim: BattleSim, p: SimUnit) {
   if (team.length) {
     p.sleighing = true;
     p.sleighStun = true;
+    p.sleighTeam = team.length;
     for (const deer of team) {
       deer.sleighLeadId = null;
       deer.sleighing = true;
       deer.sleighStun = true;
+      deer.sleighTeam = team.length;
       releaseCharger(sim, deer);
     }
     p.formOrder = sim.releaseSeq++; // ...and behind every one of them in the line
