@@ -225,7 +225,8 @@ describe("Naughty List, Stampede and Herd", () => {
 
   it("the reindeer hit softer than they started (Stampede carries their opening)", () => {
     expect([REINDEER_ZOMBIE_KEY, RUDOLPH_ZOMBIE_KEY, "ZombieActorRegularBlitzen", "ZombieActorRegularPrancer"]
-      .map((k) => def(k).str)).toEqual([12.8, 14.4, 15.2, 16]);
+      .map((k) => def(k).str)).toEqual([11.5, 13, 13.7, 14.4]);
+    expect(def(ZANTA_ZOMBIE_KEY).str).toBe(49.5);
   });
 
   it("Naughty List adds a quarter against a boss and nothing against its wave", () => {
