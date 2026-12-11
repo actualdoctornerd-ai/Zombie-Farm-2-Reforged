@@ -24,7 +24,7 @@
 import "pixi.js/unsafe-eval";
 import { Application, type Ticker } from "pixi.js";
 import { loadAssets, type GameAssets, type ZombieDef } from "../assets";
-import { EPIC_BOSSES, epicBossHp } from "../epicBoss/catalog";
+import { EPIC_BOSSES, epicBossHp, FESTIVE_FOUL_OWL } from "../epicBoss/catalog";
 import { buildEpicBossSetup, EPIC_BOSS_ENGAGE } from "../epicBoss/combat";
 import { epicAsset } from "../epicBoss/lootImage";
 import type { EpicBossDef, EpicBossRun } from "../epicBoss/types";
@@ -164,9 +164,12 @@ void (async function main() {
 // The fight
 // ---------------------------------------------------------------------------
 
+/** Every shipped Epic Boss, and the Christmas one that keeps off the catalog. */
+const LAB_BOSSES: readonly EpicBossDef[] = [...EPIC_BOSSES, FESTIVE_FOUL_OWL];
+
 const epicDefOf = (): EpicBossDef | null =>
   state.fight.startsWith("epic:")
-    ? EPIC_BOSSES.find((b) => b.id === state.fight.slice(5)) ?? null
+    ? LAB_BOSSES.find((b) => b.id === state.fight.slice(5)) ?? null
     : null;
 
 const raidOf = (): RaidDef | null =>
@@ -608,7 +611,7 @@ function buildRaidList() {
   head("Ladder");
   for (const r of ladder) add(`raid:${r.id}`, r.name, `L${r.recommendedLevel}`);
   head("Epic bosses");
-  for (const b of EPIC_BOSSES) add(`epic:${b.id}`, b.name, `×${b.maxLevel}`);
+  for (const b of LAB_BOSSES) add(`epic:${b.id}`, b.name, `×${b.maxLevel}`);
 }
 
 /** Move the Level slider from code, keeping the input, the label and the state in step.

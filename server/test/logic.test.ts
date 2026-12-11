@@ -1,3 +1,4 @@
+import { ACTIVE_THEMES, CHRISTMAS_ENDS_AT } from "../../src/decorThemes";
 import { describe, it, expect } from "vitest";
 import {
   DAY_MS,
@@ -13,7 +14,9 @@ import {
   normalizeUsername,
   projectFriendSave,
   FIRST_DAILY_GIFT_REWARD,
+  CHRISTMAS_GIFT_REWARD_TABLE,
   GIFT_REWARD_TABLE,
+  activeGiftRewardTable,
   GIFT_REWARD_TOTAL_WEIGHT,
   giftRewardForRoll,
   rollGiftReward,
@@ -296,11 +299,37 @@ describe("gift reward roll — contents decided at SEND time", () => {
 
   it("only ever rolls rewards that are in the table", () => {
     const allowed = new Set(
-      GIFT_REWARD_TABLE.map((entry) => `${entry.reward.kind}:${entry.reward.amount}`)
+      activeGiftRewardTable().map((entry) => `${entry.reward.kind}:${entry.reward.amount}`)
     );
     for (let i = 0; i < 500; i++) {
       const reward = rollGiftReward();
       expect(allowed.has(`${reward.kind}:${reward.amount}`)).toBe(true);
+    }
+  });
+
+  it("pays double gold and double the brain chance on the Christmas table", () => {
+    const total = CHRISTMAS_GIFT_REWARD_TABLE.reduce((sum, entry) => sum + entry.weight, 0);
+    expect(total).toBe(GIFT_REWARD_TOTAL_WEIGHT);
+    expect(CHRISTMAS_GIFT_REWARD_TABLE.map((entry) => entry.reward)).toEqual(
+      GIFT_REWARD_TABLE.map(({ reward }) =>
+        reward.kind === "gold" ? { ...reward, amount: reward.amount * 2 } : reward));
+    expect(CHRISTMAS_GIFT_REWARD_TABLE[0].weight).toBe(GIFT_REWARD_TABLE[0].weight * 2);
+    expect(giftRewardForRoll(19, CHRISTMAS_GIFT_REWARD_TABLE)).toEqual({ kind: "brain", amount: 1 });
+    expect(giftRewardForRoll(20, CHRISTMAS_GIFT_REWARD_TABLE)).toEqual({ kind: "gold", amount: 300 });
+    expect(giftRewardForRoll(99, CHRISTMAS_GIFT_REWARD_TABLE)).toEqual({ kind: "gold", amount: 2000 });
+  });
+
+  it("rolls the Christmas table only while Christmas is on", () => {
+    const themes = ACTIVE_THEMES as string[];
+    const saved = [...themes];
+    try {
+      themes.splice(0, themes.length, "evergreen");
+      expect(activeGiftRewardTable()).toBe(GIFT_REWARD_TABLE);
+      themes.push("christmas");
+      expect(activeGiftRewardTable(CHRISTMAS_ENDS_AT - 1)).toBe(CHRISTMAS_GIFT_REWARD_TABLE);
+      expect(activeGiftRewardTable(CHRISTMAS_ENDS_AT)).toBe(GIFT_REWARD_TABLE);
+    } finally {
+      themes.splice(0, themes.length, ...saved);
     }
   });
 

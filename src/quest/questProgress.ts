@@ -17,7 +17,10 @@
 // A quest with neither is judged exactly as before: every count >= its countTotal.
 
 /** The live readings a gauge requirement can name. */
-export type QuestGauge = "uniqueItemsPlaced" | "almanacZombies";
+export type QuestGauge = "uniqueItemsPlaced" | "almanacZombies"
+  // The Christmas event (src/christmasEvent.ts): Holly harvested, holiday decor standing on the
+  // farm, gifts sent.
+  | "hollyHarvested" | "holidayDecorPlaced" | "giftsSent";
 export type QuestGauges = Partial<Record<QuestGauge, number>>;
 
 /** The never-emitted notification id gauge requirements carry. Nothing posts it, so the

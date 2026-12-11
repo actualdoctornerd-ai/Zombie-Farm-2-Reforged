@@ -564,6 +564,7 @@ async function main() {
    *  Assigned in BOTH modes; only ever CALLED offline. The mode test lives at the call
    *  site (onCropHarvested), because online the lure is the server's roll and a second
    *  one here would be a client minting itself free events. */
+  let startFestiveOwlOffline: (() => void) | null = null;
   let lureEpicBossOffline: ((cropKey: string, growMs: number) => void) | null = null;
 
   /** Roll a harvested crop for a Boss Token and, when it hits, award it HERE — in the
@@ -654,6 +655,7 @@ async function main() {
     get onlineFarm() { return onlineFarm; },
     get questBus() { return questBus; },
     get raidActive() { return raidActive; },
+    get startFestiveOwlOffline() { return startFestiveOwlOffline; },
     get refreshQuestGauges() { return refreshQuestGauges; }, set refreshQuestGauges(v) { refreshQuestGauges = v; },
     get state() { return state; },
     get walk() { return walk; },
@@ -1168,6 +1170,7 @@ async function main() {
     get field() { return field; },
     get grantEarnedZombie() { return grantEarnedZombie; },
     get hud() { return hud; },
+    get startFestiveOwlOffline() { return startFestiveOwlOffline; }, set startFestiveOwlOffline(v) { startFestiveOwlOffline = v; },
     get lureEpicBossOffline() { return lureEpicBossOffline; }, set lureEpicBossOffline(v) { lureEpicBossOffline = v; },
     get onlineFarm() { return onlineFarm; },
     get quests() { return quests; },

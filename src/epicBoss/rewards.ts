@@ -1,3 +1,5 @@
+import { CHRISTMAS_QUEST_ZOMBIES } from "../christmasEvent";
+
 /** Chance that ONE decor roll pays out. This is the authored rate and stays put — it was
  *  calibrated when a ladder was 40 rungs long, so it is the number of ROLLS that has to
  *  move as the ladder shortens, not the odds of each one. */
@@ -60,7 +62,7 @@ export const EPIC_QUEST_ZOMBIE_REWARDS: Readonly<Record<string, string>> = {
 };
 
 export const epicQuestZombieReward = (questId: string): string | null =>
-  EPIC_QUEST_ZOMBIE_REWARDS[questId] ?? null;
+  EPIC_QUEST_ZOMBIE_REWARDS[questId] ?? CHRISTMAS_QUEST_ZOMBIES[questId] ?? null;
 
 /** Activating an event re-opens its own quests, so a boss the player has already
  *  finished can be run — and paid out — again. An epic quest is otherwise complete

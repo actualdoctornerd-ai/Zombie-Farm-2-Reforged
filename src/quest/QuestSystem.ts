@@ -3,14 +3,14 @@
 // requirement dispatches the quest's reward and unlocks any quest gated behind it.
 //
 // Quests activate when their prerequisite is complete AND the player meets the level
-// gate. All 124 shipped quest records load (106 recovered from Quests.plist via quests.json,
-// plus 18 Reforged-original ones from quests_reforged.json — assets.ts merges the two into one
+// gate. All 134 shipped quest records load (106 recovered from Quests.plist via quests.json,
+// plus 28 Reforged-original ones from quests_reforged.json — assets.ts merges the two into one
 // map, ids disjoint by construction); the farm loop, raids/invasions (loot/perfect/success),
 // and the Zombie Pot combiner have live emitters (see LIVE_EVENTS below). Quests
 // gated on still-unsupported categories (social and photo/camera) simply never
 // advance — dormant, not broken. Epic quests are selected per active boss event.
 import { GameState } from "../GameState";
-import { questInSeason } from "../decorThemes";
+import { CHRISTMAS_QUEST_IDS, questInSeason } from "../decorThemes";
 import { QuestBus, QuestEvent } from "./events";
 import { QuestDef, QuestView, RewardType, questBonusRewardInfo, questItemRewardsInfo, questRewardInfo, questUnlockInfo } from "./types";
 import { applyGauges, hasGauges, objectiveLines, requirementsMet, type QuestGauges } from "./questProgress";
@@ -38,6 +38,7 @@ const LIVE_EVENTS = new Set<string>([
   QuestEvent.CombinerCombined, QuestEvent.CombinerHarvested, QuestEvent.CombinerCollected,
   // Epic Boss events are additionally gated by setEpicBossActive().
   QuestEvent.EpicStageEnemyDefeated, QuestEvent.EpicBossEpicItemWon,
+  QuestEvent.FestiveOwlDefeated,
 ]);
 
 // There is NO cap on how many quests are active: every quest whose prerequisite is
@@ -303,7 +304,7 @@ export class QuestSystem {
   /** True if any requirement listens to an event that currently has an emitter. */
   private actionable(id: string): boolean {
     const def = this.defs.get(id);
-    return !!def && def.requirements.some((r) => LIVE_EVENTS.has(r.notificationID));
+    return !!def && def.requirements.some((r) => !!r.gauge || LIVE_EVENTS.has(r.notificationID));
   }
 
   /** Current active quests as HUD views, actionable (playable) ones first. */
@@ -341,6 +342,8 @@ export class QuestSystem {
     // guarantee, not a coincidence of the numbers (quest/reforgedQuests.test.ts).
     out.sort((a, b) =>
       (this.actionable(b.id) ? 1 : 0) - (this.actionable(a.id) ? 1 : 0) ||
+      // A running holiday event leads: it is the one thing on the rail with a deadline.
+      (CHRISTMAS_QUEST_IDS.has(b.id) ? 1 : 0) - (CHRISTMAS_QUEST_IDS.has(a.id) ? 1 : 0) ||
       Number(a.id) - Number(b.id)
     );
     return out;

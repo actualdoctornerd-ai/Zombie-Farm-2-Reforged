@@ -131,6 +131,10 @@ export interface SimUnit {
   phaseFxSeq: number; // increments when Phase saves this unit (renderer trigger)
   teleportPending: boolean; // Teleport: jump to its line slot on its next walking tick
   teleportFxSeq: number; // increments when this unit teleports (renderer trigger)
+  stampedeReady: boolean; // Stampede unspent: its next landed swing is doubled
+  sleighLeadId: string | null; // Slay Ride: the Zanta this queued reindeer is harnessed to
+  sleighSlot: number; // Slay Ride: 1..4 = place in the team ahead of him; on Zanta, 0
+  sleighing: boolean; // Slay Ride: riding in right now (the sleigh is drawn, and it is fast)
   stunMs: number; // ms of stun left — can't act while > 0 (enemies AND zombies)
   /** Live knockback slide (`ActorFightData knockBackPoint` / `knockBackSpeed`). While
    *  `knockBackMs > 0` the zombie is being shoved and is NOT in melee — it can't attack,
@@ -622,6 +626,10 @@ export function toSim(u: CombatUnit, i: number): SimUnit {
     phaseFxSeq: 0,
     teleportPending: false,
     teleportFxSeq: 0,
+    stampedeReady: abilities.includes("stampede"),
+    sleighLeadId: null,
+    sleighSlot: 0,
+    sleighing: false,
     stunMs: 0,
     knockBackToX: 0,
     knockBackSpeed: 0,

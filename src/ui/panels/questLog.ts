@@ -5,6 +5,7 @@ import type { Hud } from "../../hud";
 import { QuestView } from "../../quest/types";
 import type { ObjectiveLine } from "../../quest/questProgress";
 import { UI } from "../hudHelpers";
+import { hollyQuestBoard } from "./hollyBoard";
 
 export function renderQuestLog(hud: Hud, panel: HTMLElement) {
   const heading = panel.querySelector("h2");
@@ -100,6 +101,19 @@ export function renderQuestDetail(hud: Hud, panel: HTMLElement, q: QuestView) {
     panel.append(heading, reward);
     for (const item of q.items ?? []) panel.appendChild(hud.questUnlockLine(item, "qreward", "Also"));
     if (q.unlock) panel.appendChild(hud.questUnlockLine(q.unlock, "qreward"));
+  }
+  // The Holly Jolly Christmas quests carry the event's leaderboard. Built (and fetched) once
+  // per popup: this function runs again on every quest event, and a harvesting player
+  // fires a lot of those, so an existing board is only moved back to the bottom.
+  const board = panel.querySelector<HTMLElement>(".qholly");
+  if (board?.dataset.quest === q.id) panel.appendChild(board);
+  else {
+    board?.remove();
+    const fresh = hollyQuestBoard(hud, q.id);
+    if (fresh) {
+      fresh.dataset.quest = q.id;
+      panel.appendChild(fresh);
+    }
   }
 }
 

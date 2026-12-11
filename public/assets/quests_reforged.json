@@ -453,7 +453,7 @@
     "id": "20015",
     "title": "Going Out With a Bang",
     "messageComplete": "One mini zombie. One boss. One very loud goodbye.",
-    "tip": "Only Explode Ver. 2 can reach a boss \u2014 a Small zombie at Silver rank.",
+    "tip": "Only Explode Ver. 2 can reach a boss — a Small zombie at Silver rank.",
     "sprite": "Icon_Quest_Invasion.png",
     "levelRequired": 38,
     "prerequisiteQuest": 20007,
@@ -798,7 +798,7 @@
     },
     "rewardType": 1,
     "rewardValue": 100000,
-    "rewardUnlock": "the 90\u00d790 farm in the Market",
+    "rewardUnlock": "the 90×90 farm in the Market",
     "rewardItems": [
       {
         "name": "Green Flower Ticket",
@@ -807,6 +807,319 @@
     ],
     "rewardItem": "",
     "rewardItemKey": "",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20100": {
+    "id": "20100",
+    "title": "Reindeer Round-Up",
+    "messageComplete": "Festive Foul Owl had a Reindeer Zombie hidden in his coat.",
+    "tip": "He comes back if you keep harvesting Holly Berries, and drops another every time.",
+    "sprite": "Icon_Quest_Reindeer.png",
+    "levelRequired": 20,
+    "prerequisiteQuest": -1,
+    "requirements": [
+      {
+        "notificationID": "kEpicStageEnemyDefeatedNotification",
+        "notificationObject": "6",
+        "countTotal": 1,
+        "text": "Festive Foul Owl Level 6 Defeated",
+        "type": 3,
+        "sprite": ""
+      }
+    ],
+    "rewardType": 5,
+    "rewardValue": 0,
+    "rewardItem": "Reindeer Zombie",
+    "rewardItemKey": "ZombieActorRegular3Tier5",
+    "tutorialQuest": false,
+    "epicEvent": true,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20101": {
+    "id": "20101",
+    "title": "Rudolph the Red-Nosed Zombie",
+    "messageComplete": "You beat all twelve levels, and Rudolph followed the glow home.",
+    "tip": "He comes back if you keep harvesting Holly Berries, and drops another every time.",
+    "sprite": "Icon_Quest_Rudolph.png",
+    "levelRequired": 20,
+    "prerequisiteQuest": -1,
+    "requirements": [
+      {
+        "notificationID": "kEpicStageEnemyDefeatedNotification",
+        "notificationObject": "12",
+        "countTotal": 1,
+        "text": "Festive Foul Owl Level 12 Defeated",
+        "type": 3,
+        "sprite": ""
+      }
+    ],
+    "rewardType": 5,
+    "rewardValue": 0,
+    "rewardItem": "Rudolph Zombie",
+    "rewardItemKey": "ZombieActorRegularRudolph",
+    "tutorialQuest": false,
+    "epicEvent": true,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20110": {
+    "id": "20110",
+    "title": "Tis the Season",
+    "messageComplete": "The farm looks merry, and somebody hates it. Festive Foul Owl is on his way! If another Epic Boss is visiting, he waits for it to leave.",
+    "tip": "Any Christmas or winter decor counts. Holly Berries grow in an hour.",
+    "sprite": "Icon_Quest_Holly.png",
+    "levelRequired": 20,
+    "prerequisiteQuest": -1,
+    "requirements": [
+      {
+        "notificationID": "kCropHarvestedNotification",
+        "notificationObject": "Holly Berry",
+        "countTotal": 25,
+        "text": "Harvest Holly Berries",
+        "type": 2,
+        "sprite": ""
+      },
+      {
+        "notificationID": "kQuestGaugeReading",
+        "notificationObject": "",
+        "countTotal": 3,
+        "text": "Holiday decor on your farm",
+        "type": 2,
+        "sprite": "Icon_Quest_Decorating.png",
+        "gauge": "holidayDecorPlaced"
+      }
+    ],
+    "rewardType": 2,
+    "rewardValue": 1,
+    "rewardItem": "",
+    "rewardItemKey": "",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20111": {
+    "id": "20111",
+    "title": "Holiday Fear",
+    "messageComplete": "Six levels down. A Reindeer Zombie has defected to your farm.",
+    "tip": "Holly Berries lure him back if he has left.",
+    "sprite": "Icon_Quest_FestiveOwl.png",
+    "levelRequired": 20,
+    "prerequisiteQuest": 20110,
+    "requirements": [
+      {
+        "notificationID": "kFestiveOwlDefeatedNotification",
+        "notificationObject": "6",
+        "countTotal": 1,
+        "text": "Beat Festive Foul Owl Level 6",
+        "type": 3,
+        "sprite": ""
+      }
+    ],
+    "rewardType": 5,
+    "rewardValue": 0,
+    "rewardItem": "Reindeer Zombie",
+    "rewardItemKey": "ZombieActorRegular3Tier5",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20112": {
+    "id": "20112",
+    "title": "Holiday Cheer",
+    "messageComplete": "Zanta Clause heard how generous you are, and he is moving in.",
+    "tip": "Send gifts from the Friends list. You can gift each friend once a day.",
+    "sprite": "Icon_Quest_Zanta.png",
+    "levelRequired": 5,
+    "prerequisiteQuest": -1,
+    "requirements": [
+      {
+        "notificationID": "kCropHarvestedNotification",
+        "notificationObject": "Holly Berry",
+        "countTotal": 50,
+        "text": "Harvest Holly Berries",
+        "type": 2,
+        "sprite": ""
+      },
+      {
+        "notificationID": "kQuestGaugeReading",
+        "notificationObject": "",
+        "countTotal": 5,
+        "text": "Send gifts to friends",
+        "type": 2,
+        "sprite": "",
+        "gauge": "giftsSent"
+      }
+    ],
+    "rewardType": 5,
+    "rewardValue": 0,
+    "rewardItem": "Zanta Clause",
+    "rewardItemKey": "ZombieActorLarge3Tier5",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20113": {
+    "id": "20113",
+    "title": "Holly Jolly Christmas",
+    "messageComplete": "50 Holly Berries. Keep going!",
+    "tip": "Every Holly Berry counts until New Year. The top 50 farmers on the Holly Leaderboard (below) win special Christmas zombies.",
+    "sprite": "Icon_Quest_Holly.png",
+    "levelRequired": 5,
+    "prerequisiteQuest": -1,
+    "requirements": [
+      {
+        "notificationID": "kQuestGaugeReading",
+        "notificationObject": "",
+        "countTotal": 50,
+        "text": "Harvest Holly Berries",
+        "type": 2,
+        "sprite": "",
+        "gauge": "hollyHarvested"
+      }
+    ],
+    "rewardType": 2,
+    "rewardValue": 2,
+    "rewardItem": "",
+    "rewardItemKey": "",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20114": {
+    "id": "20114",
+    "title": "Holly Jolly Christmas",
+    "messageComplete": "150 Holly Berries. Keep going!",
+    "tip": "Every Holly Berry counts until New Year. The top 50 farmers on the Holly Leaderboard (below) win special Christmas zombies.",
+    "sprite": "Icon_Quest_Holly.png",
+    "levelRequired": 5,
+    "prerequisiteQuest": 20113,
+    "requirements": [
+      {
+        "notificationID": "kQuestGaugeReading",
+        "notificationObject": "",
+        "countTotal": 150,
+        "text": "Harvest Holly Berries",
+        "type": 2,
+        "sprite": "",
+        "gauge": "hollyHarvested"
+      }
+    ],
+    "rewardType": 2,
+    "rewardValue": 3,
+    "rewardItem": "",
+    "rewardItemKey": "",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20115": {
+    "id": "20115",
+    "title": "Holly Jolly Christmas",
+    "messageComplete": "500 Holly Berries. Keep going!",
+    "tip": "Every Holly Berry counts until New Year. The top 50 farmers on the Holly Leaderboard (below) win special Christmas zombies.",
+    "sprite": "Icon_Quest_Holly.png",
+    "levelRequired": 5,
+    "prerequisiteQuest": 20114,
+    "requirements": [
+      {
+        "notificationID": "kQuestGaugeReading",
+        "notificationObject": "",
+        "countTotal": 500,
+        "text": "Harvest Holly Berries",
+        "type": 2,
+        "sprite": "",
+        "gauge": "hollyHarvested"
+      }
+    ],
+    "rewardType": 2,
+    "rewardValue": 5,
+    "rewardItem": "",
+    "rewardItemKey": "",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20116": {
+    "id": "20116",
+    "title": "Holly Jolly Christmas",
+    "messageComplete": "1,000 Holly Berries. Keep going!",
+    "tip": "Every Holly Berry counts until New Year. The top 50 farmers on the Holly Leaderboard (below) win special Christmas zombies.",
+    "sprite": "Icon_Quest_Holly.png",
+    "levelRequired": 5,
+    "prerequisiteQuest": 20115,
+    "requirements": [
+      {
+        "notificationID": "kQuestGaugeReading",
+        "notificationObject": "",
+        "countTotal": 1000,
+        "text": "Harvest Holly Berries",
+        "type": 2,
+        "sprite": "",
+        "gauge": "hollyHarvested"
+      }
+    ],
+    "rewardType": 2,
+    "rewardValue": 10,
+    "rewardItem": "",
+    "rewardItemKey": "",
+    "tutorialQuest": false,
+    "epicEvent": false,
+    "seasonal": false,
+    "seasonalDate": "",
+    "removeQuest": false,
+    "ignoreCheckQuest": false
+  },
+  "20117": {
+    "id": "20117",
+    "title": "Holly Jolly Christmas",
+    "messageComplete": "Two and a half thousand Holly Berries! A second Zanta has come to see it for himself.",
+    "tip": "Every Holly Berry counts until New Year. The top 50 farmers on the Holly Leaderboard (below) win special Christmas zombies.",
+    "sprite": "Icon_Quest_Zanta.png",
+    "levelRequired": 5,
+    "prerequisiteQuest": 20116,
+    "requirements": [
+      {
+        "notificationID": "kQuestGaugeReading",
+        "notificationObject": "",
+        "countTotal": 2500,
+        "text": "Harvest Holly Berries",
+        "type": 2,
+        "sprite": "",
+        "gauge": "hollyHarvested"
+      }
+    ],
+    "rewardType": 5,
+    "rewardValue": 0,
+    "rewardItem": "Zanta Clause",
+    "rewardItemKey": "ZombieActorLarge3Tier5",
     "tutorialQuest": false,
     "epicEvent": false,
     "seasonal": false,

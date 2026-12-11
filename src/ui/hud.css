@@ -1723,7 +1723,7 @@
 #hud .epic-start-panel { width: min(430px, 90vw); text-align: center; }
 #hud .epic-start-portrait { width: min(220px, 60%); max-height: 210px; object-fit: contain;
   margin: 4px auto 10px; display: block; image-rendering: pixelated; }
-#hud .epic-start-lede { font-weight: 800; color: #5c286e; margin: 0 0 8px; }
+#hud .epic-start-lede { font-weight: 800; color: #ffd97a; margin: 0 0 8px; }
 
 /* ---- Social hub + asynchronous Black Market ---- */
 #hud .social-hub { width: min(470px, 90vw); text-align: center; }
@@ -1760,6 +1760,10 @@
 #hud .lb-rank.lb-medal { font-size: 19px; }
 #hud .lb-name { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: 15px;
   color: #f4e9cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hud .holly-prizes { flex: 0 0 auto; display: flex; }
+#hud .holly-prizes img { width: 58px; height: 58px; object-fit: contain; margin: -14px 0 -14px -24px; }
+#hud .qholly .lb-status { font-size: 12px; margin-top: 2px; }
+#hud .qholly .holly-quest-list { max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; }
 #hud .lb-value { flex: 0 0 auto; font: 800 14px system-ui, sans-serif; color: #ffd98a; }
 #hud .lb-value.lb-novalue { font: italic 600 12px Georgia, serif; color: #b6a986; }
 #hud .lb-signin { margin: 10px 0 8px; font-size: 14px; color: #e9ffd8; }

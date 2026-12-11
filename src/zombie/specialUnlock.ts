@@ -15,6 +15,7 @@ import raidRows from "../../public/assets/raids/raids.json";
 import { EPIC_BOSSES, epicBossUnlockLevel } from "../epicBoss/catalog";
 import { EPIC_QUEST_ZOMBIE_REWARDS } from "../epicBoss/rewards";
 import { RAID_ZOMBIE_SOURCES } from "../raid/zombieDrops";
+import { CHRISTMAS_ZOMBIE_KEYS } from "./christmasZombies";
 import { COMBINE_SPECIAL_BY_GROUP, COMBINE_SPECIAL_LEVEL } from "./combineSpecies";
 import reforgedQuests from "../../public/assets/quests_reforged.json";
 import { OMNI_FARMER_PRIZE_ZOMBIE, OMNI_FARMER_QUEST_ID } from "../quest/omniFarmer";
@@ -64,6 +65,10 @@ noteSource(
   OMNI_FARMER_PRIZE_ZOMBIE,
   (reforgedQuests as Record<string, { levelRequired: number }>)[OMNI_FARMER_QUEST_ID].levelRequired,
 );
+
+// The Christmas zombies: Festive Foul Owl fights from level 20, and the Holly prizes are
+// traded at the same floor.
+for (const key of CHRISTMAS_ZOMBIE_KEYS) noteSource(key, 20);
 
 /** The player level at which `key`'s own source opens, or null when nothing in the game
  *  currently grants it (the orphaned seasonal specials, which exist only in old saves

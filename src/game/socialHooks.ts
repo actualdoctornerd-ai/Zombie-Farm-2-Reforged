@@ -204,6 +204,7 @@ export function createSocialHooks(deps: SocialHooksDeps) {
   // The friend leaderboard (Social → Leaderboard). A plain passthrough: the panel
   // owns its loading/error states, and the ranking is pure (social/leaderboard.ts).
   deps.hud.getFriendLeaderboard = () => api.getFriendLeaderboard();
+  deps.hud.getHollyBoard = () => api.getHollyBoard();
   deps.hud.getEndlessLeaderboard = (mode, board) => api.getEndlessLeaderboard(mode, board);
   deps.hud.onAddFriendCode = async (code) => {
     try {

@@ -1,5 +1,6 @@
 import type { EpicBossProjection, QuestProjection } from "../../../src/net/protocol";
 import { epicBossAvailableInGame, epicBossById, epicBossDamage, epicBossDamageTiming, epicBossHp, epicBossUnlockLevel } from "../../../src/epicBoss/catalog";
+import { FESTIVE_OWL_ID } from "../../../src/christmasEvent";
 import type { EpicBossDef } from "../../../src/epicBoss/types";
 import { ownedLootCounter } from "../loot";
 import { pickByFrequency } from "../../../src/raid/combatStats";
@@ -542,6 +543,8 @@ export async function finish(
   const loot: Drop | null = drops[0] ?? null;
   const events = defeatedLevel === null ? [] : [
     { type: "kEpicStageEnemyDefeatedNotification", subject: String(defeatedLevel) },
+    ...(def.id === FESTIVE_OWL_ID
+      ? [{ type: "kFestiveOwlDefeatedNotification", subject: String(defeatedLevel) }] : []),
     ...drops.map((d) => ({ type: "kEpicBossEpicItemWonNotification", subject: d.name })),
   ];
   const questChanges = applyQuestEvents(balance, quests, events, {

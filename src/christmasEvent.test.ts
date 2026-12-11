@@ -1,0 +1,74 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import quests from "../public/assets/quests_reforged.json";
+import plants from "../public/assets/plants.json";
+import zombies from "../public/assets/zombies.json";
+import placeables from "../public/assets/placeables.json";
+import { CHRISTMAS_QUEST_ZOMBIES, FESTIVE_OWL_LEVEL, holidayDecorPlaced, HOLLY_CROP_KEY } from "./christmasEvent";
+import { CHRISTMAS_ENDS_AT, CHRISTMAS_QUEST_IDS, questInSeason } from "./decorThemes";
+import { EPIC_BOSSES, epicBossAvailableInGame, epicBossById, epicBossUnlockLevel } from "./epicBoss/catalog";
+import { bossForFavoriteCrop, isFavoriteCrop } from "./epicBoss/favoriteCrops";
+import { hollyTimeLeft } from "./ui/panels/hollyBoard";
+
+type Quest = { rewardType: number; rewardItem: string; rewardItemKey: string; epicEvent: boolean;
+  requirements: { notificationObject: string; notificationID: string; countTotal: number; gauge?: string }[] };
+const quest = (id: string) => (quests as unknown as Record<string, Quest>)[id];
+
+describe("the Christmas event", () => {
+  beforeEach(() => { vi.useFakeTimers({ now: Date.UTC(2026, 11, 15), toFake: ["Date"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("has every quest, and its zombies are the ones the server pays", () => {
+    for (const id of CHRISTMAS_QUEST_IDS) expect(quest(id), id).toBeDefined();
+    for (const [id, key] of Object.entries(CHRISTMAS_QUEST_ZOMBIES)) {
+      expect(quest(id)).toMatchObject({ rewardType: 5, rewardItemKey: key });
+      expect((zombies as { key: string; name: string }[]).find((z) => z.key === key)!.name).toBe(quest(id).rewardItem);
+    }
+  });
+
+  it("names the crop the harvest actually posts", () => {
+    const name = (plants as { key: string; name: string }[]).find((p) => p.key === HOLLY_CROP_KEY)!.name;
+    for (const id of CHRISTMAS_QUEST_IDS) {
+      for (const r of quest(id).requirements) {
+        if (r.notificationID === "kCropHarvestedNotification") expect(r.notificationObject).toBe(name);
+      }
+    }
+  });
+
+  it("climbs 50 / 150 / 500 / 1,000 / 2,500", () => {
+    expect(["20113", "20114", "20115", "20116", "20117"].map((id) => quest(id).requirements[0].countTotal))
+      .toEqual([50, 150, 500, 1000, 2500]);
+  });
+
+  it("puts Festive Foul Owl on Holly alone, never in the shop", () => {
+    const owl = epicBossById("festive-foul-owl")!;
+    expect(EPIC_BOSSES).not.toContain(owl);
+    expect(epicBossAvailableInGame(owl.id)).toBe(false);
+    expect(epicBossUnlockLevel(owl)).toBe(FESTIVE_OWL_LEVEL);
+    expect(bossForFavoriteCrop(HOLLY_CROP_KEY)).toBe(owl.id);
+    expect(isFavoriteCrop(owl.id, HOLLY_CROP_KEY)).toBe(true);
+    expect(isFavoriteCrop("foul-owl", HOLLY_CROP_KEY)).toBe(false);
+  });
+
+  it("counts Christmas decor, winter decor and snowmen that are standing", () => {
+    const themes = new Map((placeables as { key: string; theme?: string }[]).map((p) => [p.key, p.theme]));
+    const at = (key: string, placed = true) => ({ key, placed });
+    expect(holidayDecorPlaced(
+      [at("xmasWreath"), at("xmasWreath"), at("igloo"), at("snowOwl"), at("xmasTree", false), at("storage01")],
+      (key) => themes.get(key),
+    )).toBe(4);
+  });
+
+  it("goes quiet on January 1st", () => {
+    expect(questInSeason("20110")).toBe(true);
+    vi.setSystemTime(CHRISTMAS_ENDS_AT);
+    expect(questInSeason("20110")).toBe(false);
+    expect(bossForFavoriteCrop(HOLLY_CROP_KEY)).toBeNull();
+    expect(questInSeason("20001")).toBe(true);
+  });
+
+  it("words the time left", () => {
+    expect(hollyTimeLeft(20 * 86_400_000)).toBe("20 days left");
+    expect(hollyTimeLeft(3_600_000)).toBe("1 hour left");
+    expect(hollyTimeLeft(0)).toBe("");
+  });
+});

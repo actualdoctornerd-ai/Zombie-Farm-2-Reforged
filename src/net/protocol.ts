@@ -327,6 +327,10 @@ export interface GameplayProjection {
   /** Deepest normal-Endless tier cleared: decides the permanent unlocks (raid/endlessPerks.ts).
    *  Server-owned, written only by Endless boss wins. Absent = none. */
   endlessBestTier?: number;
+  /** Christmas 2026: Holly Berries harvested during the event (the leaderboard's count), and
+   *  whether Tis the Season's Festive Foul Owl is still waiting for a free Epic Boss slot. */
+  hollyHarvested?: number;
+  festiveOwlOwed?: boolean;
   /** Per running Zombie Pot, the parent id that went into SLOT 1 — the slot that decides
    *  the result species. Recorded when the combine starts because the collect command
    *  arrives an hour later from a client that may have rebuilt its job from the roster,

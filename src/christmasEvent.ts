@@ -1,0 +1,83 @@
+// The Christmas 2026 event (owner, 2026-12-11): Holly Berry, Festive Foul Owl, four quests and
+// the Holly leaderboard. Shared by the client and the Worker. The dates live in
+// decorThemes.ts; everything here switches off with them on January 1st.
+import { CHRISTMAS_ENDS_AT, themeAvailable } from "./decorThemes";
+import {
+  BLITZEN_ZOMBIE_KEY, PRANCER_ZOMBIE_KEY, JACK_FROST_KEY, RUDOLPH_ZOMBIE_KEY,
+} from "./zombie/christmasZombies";
+
+export const HOLLY_CROP_KEY = "hollyberry";
+export const FESTIVE_OWL_ID = "festive-foul-owl";
+export const FESTIVE_OWL_LEVEL = 20;
+
+/** Gifts sent from this day on count for Holiday Cheer (a gifts.day_bucket: whole UTC days). */
+export const CHRISTMAS_START_DAY = Math.floor(Date.UTC(2026, 11, 11) / 86_400_000);
+
+/** Tis the Season: finishing it brings Festive Foul Owl. */
+export const TIS_THE_SEASON_QUEST_ID = "20110";
+export const HOLIDAY_FEAR_QUEST_ID = "20111";
+export const HOLIDAY_CHEER_QUEST_ID = "20112";
+
+/** Christmas quests whose prize is a zombie. Festive Foul Owl's own two are re-earned on every
+ *  visit (his catalog's questIds); the rest pay once. */
+export const CHRISTMAS_QUEST_ZOMBIES: Readonly<Record<string, string>> = {
+  "20100": "ZombieActorRegular3Tier5",
+  "20101": "ZombieActorRegularRudolph",
+  [HOLIDAY_FEAR_QUEST_ID]: "ZombieActorRegular3Tier5",
+  [HOLIDAY_CHEER_QUEST_ID]: "ZombieActorLarge3Tier5",
+  "20117": "ZombieActorLarge3Tier5",
+};
+
+export const christmasOn = (): boolean => themeAvailable("christmas");
+
+/** One Holly harvest's chance of bringing Festive Foul Owl when no event is running. Flat per
+ *  harvest, unlike the other bosses' plot-day rate: Holly's one-hour timer IS the event, so
+ *  planting it more often is meant to work. Sixty plants a day is a visit every 2-3 days. */
+export const FESTIVE_OWL_LURE_CHANCE = 1 / 150;
+
+/** An Epic Boss run's end: Festive Foul Owl leaves when Christmas does. */
+export const epicRunEndsAt = (bossId: string, startedAt: number, durationMs: number): number =>
+  bossId === FESTIVE_OWL_ID ? Math.min(startedAt + durationMs, CHRISTMAS_ENDS_AT) : startedAt + durationMs;
+
+/** Foul Owl's own snowmen carry no theme (they are prizes, never sold) but count all the same. */
+const SNOWMEN: ReadonlySet<string> = new Set(
+  ["snowFarmhand", "snowLumberjack", "snowOlMcDonnell", "snowZombie", "snowOwl"]);
+
+/** Pieces of holiday decor standing on the farm (Christmas and winter alike). */
+export function holidayDecorPlaced(
+  objects: Iterable<{ key: string; placed: boolean }>,
+  themeOfKey: (key: string) => string | undefined,
+): number {
+  let n = 0;
+  for (const o of objects) {
+    const theme = o.placed ? themeOfKey(o.key) : undefined;
+    if (theme === "christmas" || theme === "winter" || (o.placed && SNOWMEN.has(o.key))) n++;
+  }
+  return n;
+}
+
+/** The Holly leaderboard's places, and what each wins when the event ends (owner): the top
+ *  fifty get an extra Rudolph, the top ten add Blitzen, the top three add Prancer, and first
+ *  place adds Jack Frost. */
+/** The Holly Jolly Christmas chain (50 → 2,500 Holly). Their quest popups carry the board. */
+export const HOLLY_JOLLY_QUEST_IDS: readonly string[] = ["20113", "20114", "20115", "20116", "20117"];
+export const HOLLY_BOARD_SIZE = 50;
+export function hollyPrizes(rank: number): string[] {
+  if (!(rank >= 1 && rank <= HOLLY_BOARD_SIZE)) return [];
+  return [
+    RUDOLPH_ZOMBIE_KEY,
+    ...(rank <= 10 ? [BLITZEN_ZOMBIE_KEY] : []),
+    ...(rank <= 3 ? [PRANCER_ZOMBIE_KEY] : []),
+    ...(rank === 1 ? [JACK_FROST_KEY] : []),
+  ];
+}
+
+/** Is it worth counting this account's gifts? Only once Holiday Cheer is under way and until
+ *  its five gifts are counted, so an ordinary batch reads nothing extra. */
+export function wantsGiftCount(quests: {
+  completed: readonly string[]; progress: readonly { questId: string; counts: readonly number[] }[];
+}): boolean {
+  if (!christmasOn() || quests.completed.includes(HOLIDAY_CHEER_QUEST_ID)) return false;
+  const counts = quests.progress.find((p) => p.questId === HOLIDAY_CHEER_QUEST_ID)?.counts;
+  return !!counts && (counts[0] ?? 0) > 0 && (counts[1] ?? 0) < 5;
+}

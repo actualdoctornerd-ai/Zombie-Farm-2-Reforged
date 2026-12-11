@@ -4,6 +4,8 @@
 // lives in ui/panels/zombies.ts; discovery increments in ZombieField/GameState.
 import type { ZombieDef } from "../assets";
 import { purchasableZombies } from "../assets";
+import { CHRISTMAS_ZOMBIE_HINTS } from "./christmasZombies";
+import { themeAvailable } from "../decorThemes";
 import { COMBINE_SPECIAL_BY_GROUP, COMBINE_SPECIAL_LEVEL } from "./combineSpecies";
 import { EPIC_QUEST_ZOMBIE_REWARDS } from "../epicBoss/rewards";
 import { RAID_ZOMBIE_SOURCES, type RaidZombieSource } from "../raid/zombieDrops";
@@ -38,6 +40,7 @@ export function isObtainable(def: ZombieDef): boolean {
     !!def.ticket || // planted with a quest ticket (the Green Flower, Omni-Farmer)
     POT_SPECIALS.has(def.key) ||
     def.key in EPIC_QUEST_BY_ZOMBIE ||
+    (def.key in CHRISTMAS_ZOMBIE_HINTS && themeAvailable("christmas")) ||
     def.key in RAID_BY_ZOMBIE
   );
 }
@@ -87,6 +90,7 @@ export function almanacEntries(
 /** One-line "how do I get this?" hint, shown for undiscovered entries. Sources are
  *  checked in specificity order — a raid/epic exclusive names its exact source. */
 export function obtainHint(def: ZombieDef, sources: ObtainSources): string {
+  if (def.key in CHRISTMAS_ZOMBIE_HINTS) return CHRISTMAS_ZOMBIE_HINTS[def.key];
   const source = RAID_BY_ZOMBIE[def.key];
   if (source !== undefined) {
     const raid = sources.raidNameById(source.raidId);

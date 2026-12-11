@@ -22,7 +22,10 @@ import { activeBonusHeadId, farmerGold } from "../../../src/farmer";
 import { resolveCropMutations, plotsTouch } from "../../../src/zombie/cropMutations";
 import { createCombineRandom, selectCombineSpecies } from "../../../src/zombie/combineSpecies";
 import { harvestXp } from "../../../src/farmRewards";
-import { epicBossById, epicBossHp, epicBossUnlockLevel } from "../../../src/epicBoss/catalog";
+import placeableRows from "../../../public/assets/placeables.json";
+import type { EpicBossDef } from "../../../src/epicBoss/types";
+import { christmasOn, epicRunEndsAt, holidayDecorPlaced, HOLLY_CROP_KEY } from "../../../src/christmasEvent";
+import { FESTIVE_FOUL_OWL, epicBossById, epicBossHp, epicBossUnlockLevel } from "../../../src/epicBoss/catalog";
 import { bossForFavoriteCrop, luresEpicBoss } from "../../../src/epicBoss/favoriteCrops";
 import { reopenEpicQuests } from "../../../src/epicBoss/rewards";
 import { questSubjectMatches } from "../../../src/quest/matching";
@@ -124,14 +127,23 @@ const omniAlmanacClass = omniAlmanacClassifier(zombieRules);
  *  the only place the Almanac lives (see server/src/index.ts). Trusting it here is a
  *  deliberate, bounded choice: a forged Almanac can only skip one objective of a quest
  *  whose reward is the RIGHT to buy land at full price, on the forger's own farm. */
-export function questGaugesOf(state: MutableGameplayState, almanacDiscovered: unknown): QuestGauges {
+export function questGaugesOf(
+  state: MutableGameplayState, almanacDiscovered: unknown, giftsSent?: number
+): QuestGauges {
   return {
+    hollyHarvested: state.hollyHarvested ?? 0,
+    giftsSent,
+    holidayDecorPlaced: holidayDecorPlaced(
+      state.objects.objects.map((o) => ({ key: o.catalogKey, placed: o.status === "placed" })),
+      (key) => decorThemes.get(key),
+    ),
     uniqueItemsPlaced: uniquePlacedItems(state.objects.objects.map((o) => ({
       key: o.catalogKey, placed: o.status === "placed",
     }))),
     almanacZombies: almanacZombieCount(almanacDiscovered, omniAlmanacClass),
   };
 }
+const decorThemes = new Map((placeableRows as Array<{ key: string; theme?: string }>).map((p) => [p.key, p.theme]));
 const zombieMutations = new Map(zombieRules.map((r) => [r.key, r.mutation ?? 0]));
 const zombieRuleByKey = new Map(zombieRules.map((r) => [r.key, r]));
 // Mutation bit -> Market mutant species name, so a zombie that grew its mutation in
@@ -288,6 +300,9 @@ export const pets = new Map(petRows.pets.map((pet) => [pet.key, pet]));
 export interface MutableGameplayState extends GameplayProjection {}
 
 export interface EngineOptions {
+  /** Gifts this account has sent during the Christmas event (Holiday Cheer), when the caller
+   *  looked it up. Absent leaves the quest's last count alone. */
+  giftsSent?: number;
   now: number;
   random?: () => number;
   id?: () => string;
@@ -493,11 +508,29 @@ export function maybeLureEpicBoss(
   const def = epicBossById(bossForFavoriteCrop(cropKey));
   if (!def || levelForXp(state.balance.xp) < epicBossUnlockLevel(def)) return false;
   const econ = cropEcon(cropKey);
-  if (!econ || !luresEpicBoss(econ.growMs, options.random)) return false;
+  if (!econ || !luresEpicBoss(econ.growMs, options.random, def.id)) return false;
+  startFreeEpicBoss(state, def, cropKey, options);
+  return true;
+}
+
+/** Tis the Season's Festive Foul Owl, once the Epic Boss slot is free. */
+export function maybeStartOwedFestiveOwl(
+  state: MutableGameplayState, options: Required<EngineOptions>
+): void {
+  if (!state.festiveOwlOwed) return;
+  const run = state.epicBoss;
+  if (run && !run.completedAt && run.expiresAt > options.now) return;
+  delete state.festiveOwlOwed;
+  if (christmasOn()) startFreeEpicBoss(state, FESTIVE_FOUL_OWL, HOLLY_CROP_KEY, options);
+}
+
+function startFreeEpicBoss(
+  state: MutableGameplayState, def: EpicBossDef, cropKey: string, options: Required<EngineOptions>
+): void {
   const hp = epicBossHp(def, 1);
   state.epicBoss = {
     runId: options.id(), bossId: def.id, activatedAt: options.now,
-    expiresAt: options.now + def.durationMs, level: 1, maxHp: hp, currentHp: hp,
+    expiresAt: epicRunEndsAt(def.id, options.now, def.durationMs), level: 1, maxHp: hp, currentHp: hp,
     encounterStartedAt: 0, retryReadyAt: 0, tokenCount: 0, completedAt: 0,
     attackOrder: [],
     // What the client announces on: a run carrying a crop is one the player never
@@ -512,7 +545,6 @@ export function maybeLureEpicBoss(
     state.quests.completed = reopened.completed;
     state.quests.progress = reopened.progress;
   }
-  return true;
 }
 
 export function rewardHarvest(
@@ -579,6 +611,7 @@ export function rewardHarvest(
   const harvestValue = plot.fertilized
     ? fertilizedCropPayout(plot.sell * 2, placedLifeForceLevel(state))
     : plot.sell;
+  if (key === HOLLY_CROP_KEY && christmasOn()) state.hollyHarvested = (state.hollyHarvested ?? 0) + 1;
   state.balance.gold += farmerGold(harvestValue, bonusHeadOf(state));
   state.balance.xp += harvestXp(plot.xp, hasPlowingMonolith(state));
   // Boss Tokens are NOT rolled here. The client rolls them at the moment it harvests

@@ -21,11 +21,13 @@ describe("complete special-zombie roster", () => {
     // source of its own (tools/prep_assets.py DERIVED_SPECIAL_ZOMBIES), plus the
     // Zombozo, CUT from the Circus clown's enemy art (CUT_SPECIAL_ZOMBIES), plus the Boss
     // Zombie's three colour variants (Omega, Mega, Secret), palette swaps like it.
+    // And the six Christmas zombies recoloured from the
+    // Zanta and Reindeer rigs (tools/christmas_zombies.py).
     // The Obsidian tier also draws from the dedicated sheet, but it is six ORDINARY
     // gravestone zombies, not specials; obsidianTier.test.ts holds its rules.
     const named = zombies.filter((zombie) => zombie.specialSprite && zombie.className !== "Obsidian");
-    expect(named).toHaveLength(47);
-    expect(new Set(named.map((zombie) => zombie.key)).size).toBe(47);
+    expect(named).toHaveLength(52);
+    expect(new Set(named.map((zombie) => zombie.key)).size).toBe(52);
     expect(named.every((zombie) => zombie.category === "special")).toBe(true);
     expect(named.every((zombie) => zombie.key in specialModels)).toBe(true);
     for (const zombie of named) {

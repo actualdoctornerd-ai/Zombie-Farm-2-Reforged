@@ -7,6 +7,7 @@ import { EVERGREEN, themeAvailable } from "./decorThemes";
  *  Worker's crop catalog already prices every seed, seasonal or not. */
 export const SEASONAL_CROP_THEMES: Readonly<Record<string, string>> = {
   candy_corn: "halloween",
+  hollyberry: "christmas",
 };
 
 /** Whether a seed is on sale. Seasonal seeds follow their theme (SEASONAL_CROP_THEMES);

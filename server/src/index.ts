@@ -33,6 +33,7 @@ import { devKeyAccepted } from "./auth";
 import * as db from "./db";
 import { readServiceState } from "./serviceState";
 import { readAnnouncements } from "./announcements";
+import { payHollyPrizes } from "./hollyBoard";
 import { runUsageBreaker } from "./usageBreaker";
 import { runOversightReport } from "./oversightReport";
 import { RAID_RULESET_VERSION } from "./raidVerifier";
@@ -249,6 +250,7 @@ app.use("/friends/requests", rateLimit("RL_READ", "friends_reqs", 300, 60_000));
 app.use("/friends/:id/save", rateLimit("RL_READ", "friend_farm", 120, 60_000));
 app.use("/leaderboard/friends", rateLimit("RL_READ", "leaderboard", 120, 60_000));
 app.use("/leaderboard/endless", rateLimit("RL_READ", "endless_leaderboard", 120, 60_000));
+app.use("/leaderboard/holly", rateLimit("RL_READ", "holly_leaderboard", 120, 60_000));
 app.use("/gifts/inbox", rateLimit("RL_READ", "inbox", 300, 60_000));
 app.use("/session/refresh", rateLimit("RL_READ", "refresh", 60, 60_000));
 
@@ -347,6 +349,12 @@ export default {
   scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) => {
     if (event.cron === CLEANUP_CRON) ctx.waitUntil(runCleanup(env, Date.now()));
     else if (event.cron === OVERSIGHT_REPORT_CRON) ctx.waitUntil(runOversightReport(env, Date.now(), slog).then(() => undefined));
-    else ctx.waitUntil(runUsageBreaker(env, Date.now(), slog).then(() => undefined));
+    else {
+      // Holly prizes first paid in the hour after New Year (hollyBoard.ts); a no-op otherwise.
+      ctx.waitUntil(payHollyPrizes(env.DB, Date.now()).then((paid) => {
+        if (paid) slog("holly_prizes_paid", { winners: paid.length }, "info");
+      }));
+      ctx.waitUntil(runUsageBreaker(env, Date.now(), slog).then(() => undefined));
+    }
   },
 };

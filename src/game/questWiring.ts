@@ -1,5 +1,6 @@
 // The quest systems: story quests and periodic (daily/weekly) quests, the
 // quest-complete celebration queue, and the zombie rewards quests and raids grant.
+import { holidayDecorPlaced, HOLLY_CROP_KEY, TIS_THE_SEASON_QUEST_ID } from "../christmasEvent";
 import { ZombieDef, zombiePortrait, type GameAssets } from "../assets";
 import { Field } from "../Field";
 import { WalkController } from "../WalkController";
@@ -31,6 +32,7 @@ export interface QuestWiringDeps {
   readonly questBus: QuestBus;
   readonly raidActive: boolean;
   refreshQuestGauges: (() => void) | null;
+  readonly startFestiveOwlOffline: (() => void) | null;
   readonly state: GameState;
   readonly walk: WalkController;
   readonly zombieDefs: Map<string, ZombieDef>;
@@ -134,6 +136,7 @@ export function createQuestWiring(deps: QuestWiringDeps) {
   // The data-driven quest engine (all 96 quests from quests.json). Rewards route to
   // GameState / the roster; the HUD rail and the completion popup come from `hud`.
   const omniAlmanacClass = omniAlmanacClassifier(deps.assets.zombies);
+  const decorThemeByKey = new Map(deps.assets.placeables.map((p) => [p.key, p.theme]));
   const quests = new QuestSystem(
     new Map(Object.entries(deps.assets.quests)), deps.state, deps.questBus,
     {
@@ -158,7 +161,11 @@ export function createQuestWiring(deps: QuestWiringDeps) {
         else deps.state.receiveItem(key);
       },
       grantZombie: (key) => { grantEarnedZombie(key); },
-      completed: (def) => celebrateQuest(def),
+      completed: (def) => {
+        celebrateQuest(def);
+        // A local farm's Festive Foul Owl arrives here; online the Worker sends him.
+        if (def.id === TIS_THE_SEASON_QUEST_ID && !deps.onlineFarm) deps.startFestiveOwlOffline?.();
+      },
       requestAuthoritativeCompletionCheck: () => {
         // Some effects post their quest notification just before enqueueing their
         // semantic command. The microtask lets that stack finish, then drains both
@@ -172,6 +179,16 @@ export function createQuestWiring(deps: QuestWiringDeps) {
         uniqueItemsPlaced: uniquePlacedItems(
           Array.from(deps.field.placedKeys(), (key) => ({ key, placed: true }))
         ),
+        holidayDecorPlaced: holidayDecorPlaced(
+          Array.from(deps.field.placedKeys(), (key) => ({ key, placed: true })),
+          (key) => decorThemeByKey.get(key)
+        ),
+        // Online the Worker counts these two and its quest counts carry them. A local farm
+        // has no friends to send to, so the gifts are waived there.
+        ...(deps.onlineFarm ? {} : {
+          hollyHarvested: deps.state.stats.harvested[HOLLY_CROP_KEY] ?? 0,
+          giftsSent: 5,
+        }),
         almanacZombies: almanacZombieCount(deps.state.zombieDiscovered, omniAlmanacClass),
       }),
     }

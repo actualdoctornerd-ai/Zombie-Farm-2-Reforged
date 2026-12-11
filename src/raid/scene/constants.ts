@@ -605,6 +605,7 @@ export function parseVec(s: string): [number, number] {
   return m ? [parseFloat(m[1]), parseFloat(m[2])] : [0, 0];
 }
 /** Composited static enemy sprite (from tools/prep_enemies.py), if one exists. */
+export const sleighUrl = (half: string) => `${BASE}assets/raids/sleigh/sleigh_${half}.png`;
 export const enemySprite = (key: string) => `${BASE}assets/raids/enemies/${key}.png`;
 /** Packed part strip for an enemy's animated rig (raids/enemies/parts/<key>.png). */
 export const enemyStripUrl = (key: string) => `${BASE}assets/raids/enemies/parts/${key}.png`;
@@ -699,6 +700,8 @@ export interface Token {
    *  than being left inflated by whichever frame last saw it. */
   chargeSwell: number;
   stoned?: boolean;
+  /** Zanta's sleigh, built the first time he boards it (Slay Ride). */
+  sleigh?: { back: Sprite; front: Sprite };
   /** Endless smoke-bomb wind-up: seconds to the next wisp, and whether the tint is applied. */
   smokeWispS?: number;
   smokeTinted?: boolean;

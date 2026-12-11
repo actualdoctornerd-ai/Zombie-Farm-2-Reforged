@@ -1356,7 +1356,11 @@ import type { RaidOutcome } from "./types";
 // only an enemy within reach). Epic Boss fights put the zone's back edge behind the Garden
 // station, so every attacking Garden fought the boss from 350 px away and never healed. Epic
 // fights with a Garden replay differently; raids, Endless and PvP are unchanged.
-export const RAID_RULESET_VERSION = 94;
+// 95 (owner, 2026-12-11): the Christmas zombies. Slay Ride (a queued Zanta harnesses up to four
+// queued reindeer, and all five deploy on the tick he does), Naughty List (+25% to bosses),
+// Stampede (first swing doubled) and Herd (+10% damage per other reindeer fielded), plus new
+// stat lines. Only a fight fielding a Reindeer or Zanta replays differently.
+export const RAID_RULESET_VERSION = 95;
 export const RAID_TICK_MS = 50;
 /** The ORDINARY fight's clock in ticks (four minutes). A fight carries its own
  *  (`BattleSim.timeLimitMs`, six minutes on the dual invasions); `maxTicksFor` reads it. */

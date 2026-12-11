@@ -1,6 +1,7 @@
 // Attacks and damage: swings, knockback, rage/berserk/shields, dealing damage to either
 // side, last laugh, burns and damage over time. Split out of BattleSim.ts.
 import type { BattleSim } from "../BattleSim";
+import { isReindeer } from "../../zombie/christmasZombies";
 import { ACTIVATED_ABILITY, resurrectCharges } from "../../zombie/abilities";
 import { applyDamage, BURN_MAX_HP_FRACTION_PER_SEC } from "../combatStats";
 import { poiseFor, POISE_THRESHOLD, STAGGER_DAMAGE_MULT } from "../dualInvasion";
@@ -9,7 +10,7 @@ import {
   BERSERK_DAMAGE_MULT, BERSERK_SELF_DRAIN_PER_SEC, CENTER_Y, CHARGE_X, DEATH_BLAST_REACH,
   DO_OR_DIE_DAMAGE, ENEMY_EMERGE_GAP_MS, LAST_LAUGH_HEAL_FRAC, ONE_SHOT_FLOOR, PHASE_INVULN_MS,
   RAGE_DAMAGE_MULT, RAGE_HP_FRAC, SRC_KNOCKBACK_BASE, SRC_KNOCKBACK_FORCE, SRC_MELEE_GAP,
-  SUPPORT_SHARE, UNWRAP_HP_FRAC, endlessFlankDamageScale, hash, stringSeed,
+  STAMPEDE_MULT, HERD_DAMAGE_PER_REINDEER, NAUGHTY_BOSS_MULT, SUPPORT_SHARE, UNWRAP_HP_FRAC, endlessFlankDamageScale, hash, stringSeed,
 } from "./constants";
 import type { SimUnit } from "./units";
 import { deployMiniBuddy, spendResurrect } from "./abilities";
@@ -29,7 +30,7 @@ export function tryAttack(sim: BattleSim, u: SimUnit, foe: SimUnit, dtMs: number
   // enemies always hit at band 1.0. See combatStats.lineupDamageBand (ground truth).
   const dmg =
     u.team === "player"
-      ? Math.max(1, Math.round(u.damage * damageBand(sim, u) * outgoingMult(sim, u)))
+      ? Math.max(1, Math.round(u.damage * damageBand(sim, u) * outgoingMult(sim, u) * bossMult(u, foe) * takeStampede(u)))
       // A circus stack hits for as many midgets as are still standing on each other's
       // shoulders. Multiplied here rather than baked into `damage`, because the height
       // changes every time the tower takes a pool's worth and the swing has to follow it
@@ -45,7 +46,7 @@ export function tryAttack(sim: BattleSim, u: SimUnit, foe: SimUnit, dtMs: number
   if (u.team === "enemy") {
     // A PvP defender's own damage abilities. Raid enemies carry none, so `mult` is exactly
     // 1 and the swing is untouched for every raid.
-    const mult = outgoingMult(sim, u);
+    const mult = outgoingMult(sim, u) * takeStampede(u);
     // A flanking ninja starts soft and ramps to full (endlessFlankDamageScale).
     const flank = u.isFlanker ? endlessFlankDamageScale(u.flankMs) : 1;
     sim.dealEnemyDamage(foe, mult === 1 && flank === 1 ? dmg : Math.max(1, Math.round(dmg * mult * flank)));
@@ -260,7 +261,31 @@ export function outgoingMult(sim: BattleSim, u: SimUnit): number {
   let mult = 1;
   if (u.abilities.includes("berserk")) mult *= BERSERK_DAMAGE_MULT;
   if (raging(sim, u)) mult *= RAGE_DAMAGE_MULT;
+  if (u.abilities.includes("herd")) mult *= herdMult(sim, u);
   return mult;
+}
+
+/** Herd: a tenth more damage for every OTHER reindeer of its own side out on the field. */
+export function herdMult(sim: BattleSim, u: SimUnit): number {
+  let others = 0;
+  for (const q of sim.units) {
+    if (q === u || q.team !== u.team || !q.alive || q.taken || !isReindeer(q.sourceKey)) continue;
+    if (q.state === "advance" || q.state === "fight" || q.state === "hold") others++;
+  }
+  return 1 + HERD_DAMAGE_PER_REINDEER * others;
+}
+
+/** Naughty List: what a hit by `u` on this target is multiplied by. Every boss counts, an
+ *  Epic Boss and a dual invasion's included: they are all flagged `isBoss`. */
+export function bossMult(u: SimUnit, foe: SimUnit): number {
+  return foe.isBoss && u.abilities.includes("naughtyList") ? NAUGHTY_BOSS_MULT : 1;
+}
+
+/** Stampede: the first swing to land after deploying is doubled, and spends it. */
+export function takeStampede(u: SimUnit): number {
+  if (!u.stampedeReady) return 1;
+  u.stampedeReady = false;
+  return STAMPEDE_MULT;
 }
 
 /** Shield Bar soaks a blow before Life; returns what is left of it. The soaked part is
@@ -456,6 +481,7 @@ export function resurrect(sim: BattleSim, healer: SimUnit, defeated: SimUnit): v
   defeated.timerMs = cycleMs(sim, defeated, null);
   defeated.windupKey = null;
   defeated.windupMs = 0;
+  defeated.sleighing = false;
   defeated.stunMs = 0;
   defeated.burnMs = 0; // whatever it died of, it does not come back still alight
   defeated.dotMs = 0;

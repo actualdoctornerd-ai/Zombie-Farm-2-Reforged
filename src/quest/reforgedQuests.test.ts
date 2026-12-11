@@ -7,12 +7,14 @@ import raids from "../../public/assets/raids/raids.json";
 import plants from "../../public/assets/plants.json";
 import { GAUGE_NOTIFICATION } from "./questProgress";
 import { QuestEvent } from "./events";
+import { CHRISTMAS_QUEST_IDS } from "../decorThemes";
 import { questBonusRewardInfo, questRewardInfo } from "./types";
 import { ABILITY_SUBJECT, EXPLODED_MINI_SUBJECT } from "../raid/featQuestEvents";
 import { RARE_INVASION_ZOMBIE_SUBJECT } from "../raid/zombieDrops";
 
 type Quest = (typeof reforged)[keyof typeof reforged];
-const QUESTS = Object.entries(reforged) as [string, Quest][];
+// The Christmas event's quests follow their own rules (src/christmasEvent.test.ts).
+const QUESTS = (Object.entries(reforged) as [string, Quest][]).filter(([id]) => !CHRISTMAS_QUEST_IDS.has(id));
 const LIVE = new Set<string>(Object.values(QuestEvent));
 
 describe("reforged achievement catalog", () => {

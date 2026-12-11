@@ -141,14 +141,45 @@ export function releaseCharger(sim: BattleSim, p: SimUnit) {
   p.formOrder = sim.releaseSeq++; // claim a formation slot on release
   p.distracted = false;
   p.awaitRelease = false;
+  // Slay Ride: his team leaves the queue with him, in harness order, so they hold the line
+  // ahead of him. Their own focus is never asked for: the sleigh is already moving.
+  const team = sleighTeam(sim, p);
+  if (team.length) {
+    p.sleighing = true;
+    for (const deer of team) {
+      deer.sleighLeadId = null;
+      deer.sleighing = true;
+      releaseCharger(sim, deer);
+    }
+    p.formOrder = sim.releaseSeq++; // ...and behind every one of them in the line
+  }
   if (!p.loaned && ownDeployed(sim) >= LOANED_AFTER_DEPLOYS) releaseLoaned(sim);
   if (firstDeploy && sim.openingEscort > 0) {
     // Head Start: the next in line go with it, in queue order. A Mini already riding a
     // Large is "carried", not queued, and goes with its carrier.
     const escort = sim.players
-      .filter((q) => q !== p && q.alive && !q.loaned && (q.state === "waiting" || q.state === "charging"))
+      .filter((q) => q !== p && q.alive && !q.loaned && !q.sleighLeadId && (q.state === "waiting" || q.state === "charging"))
       .slice(0, sim.openingEscort);
-    for (const q of escort) releaseCharger(sim, q);
+    for (const q of escort) if (q.state !== "advance") releaseCharger(sim, q);
+  }
+}
+
+/** The reindeer harnessed to this Zanta and still waiting on him, lead reindeer first. */
+export function sleighTeam(sim: BattleSim, zanta: SimUnit): SimUnit[] {
+  return sim.players
+    .filter((q) => q.sleighLeadId === zanta.id && q.alive && q.state === "waiting")
+    .sort((a, b) => b.sleighSlot - a.sleighSlot);
+}
+
+/** A harnessed reindeer whose Zanta can no longer come for it goes back to the queue. */
+function releaseHarness(sim: BattleSim) {
+  for (const q of sim.players) {
+    if (!q.sleighLeadId) continue;
+    const zanta = sim.players.find((z) => z.id === q.sleighLeadId);
+    if (!zanta || !zanta.alive || (zanta.state !== "waiting" && zanta.state !== "charging")) {
+      q.sleighLeadId = null;
+      q.sleighSlot = 0;
+    }
   }
 }
 
@@ -203,11 +234,12 @@ export function chargingBubble(sim: BattleSim): { id: string; kind: "butterfly" 
 export function promote(sim: BattleSim, dtMs: number) {
   sim.emergeCooldown -= dtMs;
 
+  releaseHarness(sim);
   const charging = sim.players.some((p) => p.alive && p.state === "charging");
   if (!charging) {
     // The loaned Special never queues (releaseLoaned); an army of fewer than three of
     // its own zombies sends it once the last of them is out.
-    const next = sim.players.find((p) => p.alive && p.state === "waiting" && !p.loaned);
+    const next = sim.players.find((p) => p.alive && p.state === "waiting" && !p.loaned && !p.sleighLeadId);
     if (next) next.state = "charging";
     else releaseLoaned(sim);
   }

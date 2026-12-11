@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import plants from "../public/assets/plants.json";
-import { ACTIVE_THEMES } from "./decorThemes";
+import { ACTIVE_THEMES, themeAvailable } from "./decorThemes";
 import {
   compareCropMarketOrder, compareItemMarketOrder, cropAvailableInMarket, SEASONAL_CROP_THEMES,
 } from "./marketOrder";
@@ -29,7 +29,7 @@ describe("crop market ordering", () => {
     const rows = plants as { key: string; seasonal?: boolean; prize?: boolean }[];
     const sold = rows.filter((row) => row.seasonal && cropAvailableInMarket(row)).map((row) => row.key);
     const expected = Object.entries(SEASONAL_CROP_THEMES)
-      .filter(([, theme]) => ACTIVE_THEMES.includes(theme)).map(([key]) => key);
+      .filter(([, theme]) => themeAvailable(theme)).map(([key]) => key);
     expect(sold.sort()).toEqual(expected.sort());
     // Halloween is on: Candy Corn is in the market, the year's other holiday seeds are not.
     expect(sold).toContain("candy_corn");
@@ -75,12 +75,12 @@ describe("in-season goods lead their tab", () => {
   it("puts the Halloween decor before the permanent items, other holidays after", () => {
     const entries = [
       { name: "Gravestone", level: 5 },
-      { name: "Christmas Candle", level: 1, seasonal: true, theme: "christmas" },
+      { name: "Painted Egg", level: 1, seasonal: true, theme: "easter" },
       { name: "Sugar Skull", level: -1, seasonal: true, theme: "halloween" },
       { name: "Organ", level: -1, seasonal: true, theme: "halloween" },
     ];
     expect(entries.sort(compareItemMarketOrder).map((entry) => entry.name))
-      .toEqual(["Sugar Skull", "Organ", "Gravestone", "Christmas Candle"]);
+      .toEqual(["Sugar Skull", "Organ", "Gravestone", "Painted Egg"]);
   });
 });
 

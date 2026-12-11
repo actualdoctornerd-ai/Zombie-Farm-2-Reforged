@@ -9,6 +9,8 @@ import { FRIEND_SORTS, isFriendSort } from "../../social/friendSort";
 import { getFriendSort, setFriendSort } from "../../prefs";
 import { PVP_MIN_LEVEL, PVP_UI_ENABLED } from "../../raid/pvp";
 import { openInvasionsPanel } from "./invasions";
+import { openHollyBoardPanel } from "./hollyBoard";
+import { ACTIVE_THEMES, CHRISTMAS_ENDS_AT } from "../../decorThemes";
 import { openLeaderboardPanel } from "./leaderboard";
 import { FREE_DAILY_GIFTS, GIFT_GOLD_COST, GIFT_XP_REWARD } from "../../net/protocol";
 import { BLACK_MARKET_MIN_LEVEL } from "../../blackMarketRules";
@@ -176,6 +178,14 @@ export function openSocial(hud: Hud) {
     "Leaderboard", "See how you rank among your friends", 0,
     () => openLeaderboardPanel(hud),
   ));
+  // The Christmas event's board, up until a week after New Year so the result can be seen.
+  if ((hud.socialOnline?.() ?? false) && ACTIVE_THEMES.includes("christmas") &&
+      Date.now() < CHRISTMAS_ENDS_AT + 7 * 86_400_000) {
+    choices.appendChild(choice(
+      "Holly Leaderboard", "The top 50 win special Christmas zombies", 0,
+      () => openHollyBoardPanel(hud),
+    ));
+  }
   panel.append(choices);
   hud.refreshSocialBadges();
 }

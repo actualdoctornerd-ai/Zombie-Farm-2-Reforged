@@ -39,6 +39,7 @@ import type {
   GrabberConfig, MegaBotConfig, RaidFeats, RaidOutcome, SummonConfig, WaveCadence,
 } from "./types";
 import { emptyRaidFeats } from "./types";
+import { isReindeer } from "../zombie/christmasZombies";
 import { ACTIVATED_ABILITY, activatedGroupsOf, teamAbilitiesIn } from "../zombie/abilities";
 import type {
   DuelConfig, BubbleAction, BubbleConfig, BigTopConfig, Ruling, SignConfig, SignOffer,
@@ -48,7 +49,7 @@ import {
   CIRCUS_BOSS_KEY, COMBAT_ZONE_DEPTH, DEFAULT_ROUND_MS, EMERGE_SPEED, EMPTY_CAST, ENEMY_HOLD_X,
   ENEMY_SPAWN_X, ENGAGE, EPIC_BOSS_FALL_SPEED, EPIC_BOSS_FALL_Y, EPIC_BOSS_HOLD_X,
   EPIC_BOSS_LAND_MS, GRAVITY, LASER_SPEED, MAX_DEPLOY_REDUCTION, MAX_OPENING_ESCORT,
-  MEGA_CHARGE_MS, MINI_CARRIER_SPEED_MULT, RAID_MAX_TIME_LIMIT_MS, RAID_TIME_LIMIT_MS,
+  MEGA_CHARGE_MS, SLEIGH_SPACING, SLEIGH_SPEED, MINI_CARRIER_SPEED_MULT, RAID_MAX_TIME_LIMIT_MS, RAID_TIME_LIMIT_MS,
   RESCUE_TAP_CD_MS, SHIELD_REGEN_FRAC_PER_SEC, SOLO_WAVE, STEP_SPEED, TELEPORT_PX, THROW_WINDUP_MS,
   clamp, hash,
 } from "./sim/constants";
@@ -566,6 +567,20 @@ export class BattleSim {
     );
   }
 
+  /** Slay Ride's window: an un-deployed Zanta with a free reindeer still in the queue. */
+  canSlayRide(p: SimUnit): boolean {
+    return p.alive && p.abilities.includes("slayRide") && !p.usedAbilities.includes("slayRide") &&
+      (p.state === "waiting" || p.state === "charging") && this.availableReindeer().length > 0;
+  }
+
+  /** Every reindeer still in the queue and not yet harnessed, in deploy order. */
+  availableReindeer(): SimUnit[] {
+    return this.players
+      .filter((p) => p.alive && !p.loaned && !p.sleighLeadId && isReindeer(p.sourceKey) &&
+        (p.state === "waiting" || p.state === "charging"))
+      .sort((a, b) => this.deployRank(a) - this.deployRank(b));
+  }
+
   /** Advance the sim by `dtMs`. Returns false once the battle is over. */
   step(dtMs: number): boolean {
     if (this.finished) return false;
@@ -635,6 +650,18 @@ export class BattleSim {
       if (p.abilityCdMs > 0) p.abilityCdMs -= dtMs; // activated-move recharge
       switch (p.state) {
         case "waiting": {
+          // Harnessed for Slay Ride: step out and line up ahead of where Zanta will charge.
+          if (p.sleighLeadId) {
+            const hx = CHARGE_X + SLEIGH_SPACING * p.sleighSlot - p.x;
+            const hy = CENTER_Y - p.y;
+            const hd = Math.hypot(hx, hy);
+            const hstep = Math.min(hd, (STEP_SPEED * dtMs) / 1000);
+            if (hd > 0) {
+              p.x += (hx / hd) * hstep;
+              p.y += (hy / hd) * hstep;
+            }
+            break;
+          }
           // Idle in the back group: stand STILL most of the time, with only an
           // occasional brief shuffle to a nearby spot — so the crowd looks alive
           // without the old constant pacing. Deterministic (cycle-indexed hash, no
@@ -687,7 +714,7 @@ export class BattleSim {
           // knockBackPoint makes `isInMeleeRange` false). Checked BEFORE the stun so a
           // knockback attack that also stuns still travels — the source parks the point on
           // fightData and slides it regardless of what else the hit applied.
-          if (stepKnockBack(this, p, dtMs)) break;
+          if (stepKnockBack(this, p, dtMs)) { p.sleighing = false; break; }
           // Stunned by an enemy hit — can't move or attack until it wears off.
           if (p.stunMs > 0) {
             p.stunMs -= dtMs;
@@ -751,7 +778,9 @@ export class BattleSim {
           const mdy = p.slotY - p.y;
           const md = Math.hypot(mdx, mdy);
           const wasWalking = md > 2;
-          const stepd = (p.moveSpeed * (p.buddyId ? MINI_CARRIER_SPEED_MULT : 1) * dtMs) / 1000;
+          // The sleigh team runs at one pace, so it arrives as the line it left as.
+          const walkSpeed = p.sleighing ? Math.max(p.moveSpeed, SLEIGH_SPEED) : p.moveSpeed;
+          const stepd = (walkSpeed * (p.buddyId ? MINI_CARRIER_SPEED_MULT : 1) * dtMs) / 1000;
           if (md > stepd) {
             p.x += (mdx / md) * stepd;
             p.y += (mdy / md) * stepd;
@@ -787,6 +816,7 @@ export class BattleSim {
           // Headless stuck behind a wall must not pull the row back to make room for it
           // at the front.
           if (!p.inLine && atSlot && !blockingWall) p.inLine = true;
+          if (p.sleighing && (atSlot || (foe && enemyArrived && inCombatZone))) p.sleighing = false;
           // Knockback and carry/drop effects send a Headless zombie to the rear long
           // enough for another row to fill the open front slot. Once it reaches that
           // recovery slot, restore its defining behavior: it pushes forward again.

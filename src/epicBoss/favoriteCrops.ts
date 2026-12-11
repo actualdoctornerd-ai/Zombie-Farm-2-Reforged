@@ -1,3 +1,5 @@
+import { christmasOn, FESTIVE_OWL_ID, FESTIVE_OWL_LURE_CHANCE, HOLLY_CROP_KEY } from "../christmasEvent";
+
 /** Every Epic Boss has a FAVOURITE CROP: the one thing growing on this farm it cannot
  *  leave alone. Harvesting it does two things, both of them for that boss and no other:
  *
@@ -56,11 +58,13 @@ const BOSS_BY_CROP = new Map(
 
 /** The crop this boss cannot resist, or null for a future event with no pairing yet. */
 export function favoriteCropOf(bossId: string | null | undefined): string | null {
+  if (bossId === FESTIVE_OWL_ID) return HOLLY_CROP_KEY;
   return bossId ? EPIC_BOSS_FAVORITE_CROPS[bossId] ?? null : null;
 }
 
 /** The boss a harvested crop belongs to, or null if it is nobody's favourite. */
 export function bossForFavoriteCrop(cropKey: string | null | undefined): string | null {
+  if (cropKey === HOLLY_CROP_KEY) return christmasOn() ? FESTIVE_OWL_ID : null;
   return cropKey ? BOSS_BY_CROP.get(cropKey) ?? null : null;
 }
 
@@ -69,7 +73,7 @@ export function bossForFavoriteCrop(cropKey: string | null | undefined): string 
 export function isFavoriteCrop(
   bossId: string | null | undefined, cropKey: string | null | undefined
 ): boolean {
-  return !!bossId && !!cropKey && EPIC_BOSS_FAVORITE_CROPS[bossId] === cropKey;
+  return !!bossId && !!cropKey && favoriteCropOf(bossId) === cropKey;
 }
 
 /** Base rate at which a favourite crop lures its boss onto the farm, in events per
@@ -153,6 +157,9 @@ export function epicBossStartChance(growMs: number): number {
 
 /** Did this harvest lure its boss? Caller has already checked that the crop IS a
  *  favourite, that no event is running, and that the boss is unlocked. */
-export function luresEpicBoss(growMs: number, random: () => number = Math.random): boolean {
+export function luresEpicBoss(
+  growMs: number, random: () => number = Math.random, bossId?: string | null
+): boolean {
+  if (bossId === FESTIVE_OWL_ID) return random() < FESTIVE_OWL_LURE_CHANCE;
   return random() < epicBossStartChance(growMs);
 }

@@ -2,7 +2,8 @@ import type { CommandResult, GameplayCommand, QuestProjection, RosterUnitProject
 import { levelForXp, levelUpBrains } from "../levels";
 import { TUTORIAL_GROW_BOOST, TUTORIAL_GROW_USES, TUTORIAL_PLOTS } from "../../../src/tutorial/freshFarm";
 import { applyPeriodicEvents } from "../../../src/quest/periodic/generate";
-import { applyQuestEvents, clone, freeFarmerHeads, periodicStateOf, plotKey, questGaugesOf, refreshPeriodic, reject } from "./engineRules";
+import { CHRISTMAS_QUEST_ZOMBIES, TIS_THE_SEASON_QUEST_ID } from "../../../src/christmasEvent";
+import { addAwardedZombie, maybeStartOwedFestiveOwl, applyQuestEvents, clone, freeFarmerHeads, periodicStateOf, plotKey, questGaugesOf, refreshPeriodic, reject } from "./engineRules";
 import type { EngineOptions, EngineResult, MutableGameplayState, QuestEvent } from "./engineRules";
 export { MAX_FUNCTIONAL_OBJECTS, MEMORIAL_GRAVEYARD_CAP, CONFIG_SPENT, PLOT_SIZE, MAX_FARM_PLOTS, GROW_GRACE_MS_V3, PLOW_COST_V3, questGaugesOf, zombieDefaultMutation, applyQuestEvents, periodicStateOf, refreshPeriodic } from "./engineRules";
 export type { MutableGameplayState, EngineOptions, EngineResult, QuestEvent } from "./engineRules";
@@ -152,6 +153,7 @@ export function applyCommandBatch(
     id: options.id ?? (() => crypto.randomUUID()),
     accountId: options.accountId ?? "",
     almanacDiscovered: options.almanacDiscovered ?? (() => undefined),
+    giftsSent: options.giftsSent ?? 0,
   };
   // Roll the daily/weekly sets over BEFORE anything is applied, so this batch counts
   // against today's quests and a claim naming yesterday's finds nothing to pay.
@@ -201,8 +203,19 @@ export function applyCommandBatch(
     inventory: state.inventory,
     storage: state.storage,
     // Read at the END of the batch, so items placed/stored by it are what is judged.
-    gauges: () => questGaugesOf(state, required.almanacDiscovered()),
+    gauges: () => questGaugesOf(state, required.almanacDiscovered(), options.giftsSent),
   });
+  // The Christmas quests that pay a zombie or bring the owl (src/christmasEvent.ts). Every other
+  // zombie quest is an Epic Boss's, settled in v3/epicBoss.ts.
+  for (const change of questChanges) {
+    if (!change.completed) continue;
+    if (change.questId === TIS_THE_SEASON_QUEST_ID) state.festiveOwlOwed = true;
+    const prize = CHRISTMAS_QUEST_ZOMBIES[change.questId];
+    if (!prize) continue;
+    const id = required.id();
+    if (addAwardedZombie(state, prize, id)) createdZombieIds.push(id);
+  }
+  maybeStartOwedFestiveOwl(state, required);
   // Roll the sets forward a SECOND time, at the level this batch LEFT the player on
   // (quest rewards included). The pre-loop call ran at the level they arrived with,
   // so the batch that crossed level 5 generated nothing and the board waited for the

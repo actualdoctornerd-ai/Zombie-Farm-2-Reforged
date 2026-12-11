@@ -1,5 +1,6 @@
 // The per-frame layout pass: places and animates every token, bar and overlay from the
 // sim's state. Split out of RaidScene.ts.
+import { Sprite, type Texture } from "pixi.js";
 import type { RaidScene } from "../RaidScene";
 import {
   BOSS_STRUCT_X, BOSS_STRUCT_Y, CHARGE_X, ENEMY_HOLD_X, ENEMY_SPAWN_X, SimUnit, TELEPORT_PX,
@@ -249,7 +250,39 @@ function layoutUnit(scene: RaidScene, f: LayoutFrame, u: SimUnit): void {
   animateFrameActor(scene, f, u, tok, visualAttackMs, szs);
 
   animateEpicBoss(scene, u, tok, bossLeaving, visualAttackMs);
+  layoutSleigh(scene, u, tok);
   drawUnitBars(scene, f, u, tok, windup);
+}
+
+/** Slay Ride: Zanta sits in the sleigh, behind the presents, from the moment he steps out
+ *  with a team harnessed until he reaches the line. The sleigh's own size and seat are
+ *  fractions of his height, so it fits whichever stage scale the token is drawn at. */
+function layoutSleigh(scene: RaidScene, u: SimUnit, tok: Token): void {
+  const riding = u.alive && u.abilities.includes("slayRide") && (u.sleighing ||
+    (u.state === "charging" && scene.sim.players.some((p) => p.sleighLeadId === u.id && p.alive)));
+  if (!riding || !tok.actor || !scene.sleighTex) {
+    if (tok.sleigh?.back.visible) {
+      tok.sleigh.back.visible = tok.sleigh.front.visible = false;
+      if (tok.actor) tok.actor.container.y = tok.actorBaseY;
+    }
+    return;
+  }
+  const actor = tok.actor.container;
+  if (!tok.sleigh) {
+    const part = (tex: Texture) => {
+      const sp = new Sprite(tex);
+      sp.anchor.set(0.46, 1);
+      sp.scale.set((Math.abs(tok.topY) * 1.7) / Math.max(1, tex.width));
+      return sp;
+    };
+    tok.sleigh = { back: part(scene.sleighTex.back), front: part(scene.sleighTex.front) };
+    tok.root.addChildAt(tok.sleigh.back, tok.root.getChildIndex(actor));
+    tok.root.addChildAt(tok.sleigh.front, tok.root.getChildIndex(actor) + 1);
+  }
+  const bob = u.sleighing ? Math.sin(scene.sim.elapsed / 70) * Math.abs(tok.topY) * 0.025 : 0;
+  tok.sleigh.back.visible = tok.sleigh.front.visible = true;
+  tok.sleigh.back.y = tok.sleigh.front.y = bob;
+  actor.y = tok.actorBaseY + tok.topY * 0.37 + bob;
 }
 
 /** Position a unit's token for this frame (boss perch, knockback, carried/grabbed states) and set its depth. */

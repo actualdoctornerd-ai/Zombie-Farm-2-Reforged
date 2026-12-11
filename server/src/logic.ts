@@ -3,6 +3,7 @@
 import type { SaveGame } from "./env";
 import { refuseName, type NameRefusal } from "./nameFilter";
 import { normalizePenSlots } from "../../src/petPens";
+import { themeAvailable } from "../../src/decorThemes";
 
 /** Milliseconds in a day — the gift cooldown window. Server owns this clock. */
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -122,6 +123,23 @@ export const GIFT_REWARD_TABLE: readonly { weight: number; reward: GiftReward }[
   { weight: 15, reward: { kind: "gold", amount: 1000 } },
 ];
 
+/** The table while Christmas is on (owner, 2026-12-11): double the gold in every gold gift
+ *  and double the chance of a brain, the gold bands giving up the difference evenly. Like
+ *  the ordinary table it is rolled when the gift is SENT, so a gift sent during the event
+ *  pays event contents whenever it is opened. Same total weight (asserted by logic.test). */
+export const CHRISTMAS_GIFT_REWARD_TABLE: typeof GIFT_REWARD_TABLE = [
+  { weight: 20, reward: { kind: "brain", amount: 1 } },
+  { weight: 22, reward: { kind: "gold", amount: 300 } },
+  { weight: 22, reward: { kind: "gold", amount: 600 } },
+  { weight: 22, reward: { kind: "gold", amount: 1000 } },
+  { weight: 14, reward: { kind: "gold", amount: 2000 } },
+];
+
+/** The table a gift sent right now rolls on. */
+export function activeGiftRewardTable(now = Date.now()): typeof GIFT_REWARD_TABLE {
+  return themeAvailable("christmas", now) ? CHRISTMAS_GIFT_REWARD_TABLE : GIFT_REWARD_TABLE;
+}
+
 /** Sum of GIFT_REWARD_TABLE weights — the exclusive upper bound for a roll. */
 export const GIFT_REWARD_TOTAL_WEIGHT = GIFT_REWARD_TABLE.reduce(
   (total, entry) => total + entry.weight,
@@ -136,13 +154,13 @@ export const FIRST_DAILY_GIFT_REWARD: GiftReward = { kind: "brain", amount: 1 };
 /** Map a roll in [0, GIFT_REWARD_TOTAL_WEIGHT) onto the reward table. Pure and
  *  deterministic in `roll` so the distribution is unit-testable; the caller
  *  supplies crypto randomness (rollGiftReward below). */
-export function giftRewardForRoll(roll: number): GiftReward {
+export function giftRewardForRoll(roll: number, table = GIFT_REWARD_TABLE): GiftReward {
   let cursor = Math.min(Math.max(Math.floor(roll), 0), GIFT_REWARD_TOTAL_WEIGHT - 1);
-  for (const entry of GIFT_REWARD_TABLE) {
+  for (const entry of table) {
     if (cursor < entry.weight) return { ...entry.reward };
     cursor -= entry.weight;
   }
-  return { ...GIFT_REWARD_TABLE[GIFT_REWARD_TABLE.length - 1].reward };
+  return { ...table[table.length - 1].reward };
 }
 
 /** Roll a gift's contents with crypto randomness. Rejection-samples the 32-bit
@@ -155,7 +173,7 @@ export function rollGiftReward(): GiftReward {
     crypto.getRandomValues(buffer);
     draw = buffer[0];
   } while (draw >= limit);
-  return giftRewardForRoll(draw % GIFT_REWARD_TOTAL_WEIGHT);
+  return giftRewardForRoll(draw % GIFT_REWARD_TOTAL_WEIGHT, activeGiftRewardTable());
 }
 
 /** Optimistic-concurrency check: a PUT /save is stale if its baseRev no longer

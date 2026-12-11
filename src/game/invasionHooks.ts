@@ -1,5 +1,7 @@
 // The invasion and Epic Boss wiring: the RaidManager, the HUD's raid cards and status,
 // and starting, ending and syncing an Epic Boss event.
+import type { EpicBossDef } from "../epicBoss/types";
+import { epicRunEndsAt, HOLLY_CROP_KEY } from "../christmasEvent";
 import { ZombieDef, type GameAssets } from "../assets";
 import { Field } from "../Field";
 import { ZombieField } from "../zombie/ZombieField";
@@ -17,6 +19,7 @@ import { RAID_COOLDOWN_MS } from "../raid/RaidCatalog";
 import {
   DR_GROUNDHOG,
   EPIC_BOSSES,
+  FESTIVE_FOUL_OWL,
   epicBossById,
   epicBossUnlockLevel,
 } from "../epicBoss/catalog";
@@ -37,6 +40,7 @@ export interface InvasionHooksDeps {
   readonly field: Field;
   readonly grantEarnedZombie: (key: string) => OwnedZombie | null;
   readonly hud: Hud;
+  startFestiveOwlOffline: (() => void) | null;
   lureEpicBossOffline: ((cropKey: string, growMs: number) => void) | null;
   readonly onlineFarm: boolean;
   readonly quests: QuestSystem;
@@ -95,7 +99,7 @@ export function createInvasionHooks(deps: InvasionHooksDeps) {
     const run = epicRun();
     const now = Date.now();
     const active = deps.epicBoss.isActive(run);
-    const shownBosses = visibleEpicBosses(EPIC_BOSSES, active && run ? run.bossId : null);
+    const shownBosses = visibleEpicBosses([...EPIC_BOSSES, FESTIVE_FOUL_OWL].filter((b) => b !== FESTIVE_FOUL_OWL || (active && run?.bossId === b.id)), active && run ? run.bossId : null);
     return shownBosses.map((def) => {
       const ownRun = run?.bossId === def.id ? run : null;
       const ownActive = active && ownRun !== null;
@@ -138,7 +142,7 @@ export function createInvasionHooks(deps: InvasionHooksDeps) {
       name: def.name,
       portrait: epicAsset(def, def.portrait),
       maxLevel: def.maxLevel,
-      days: Math.max(1, Math.round(def.durationMs / 86_400_000)),
+      days: Math.max(1, Math.round((run.expiresAt - Date.now()) / 86_400_000)),
       // A lure with an unrecognised crop key still announces — as a plain start, not a
       // sentence with a hole in it.
       luredBy: crop?.name ?? null,
@@ -176,9 +180,17 @@ export function createInvasionHooks(deps: InvasionHooksDeps) {
     if (deps.epicBoss.isActive(deps.state.epicBossRun)) return;
     const bossId = bossForFavoriteCrop(cropKey);
     const def = bossId ? epicBossById(bossId) : null;
-    if (!def || deps.state.level < epicBossUnlockLevel(def) || !luresEpicBoss(growMs)) return;
+    if (!def || deps.state.level < epicBossUnlockLevel(def) || !luresEpicBoss(growMs, Math.random, def.id)) return;
+    startLured(def, cropKey);
+  };
+  deps.startFestiveOwlOffline = () => {
+    if (deps.epicBoss.isActive(deps.state.epicBossRun)) return; // Holly still lures him later
+    startLured(FESTIVE_FOUL_OWL, HOLLY_CROP_KEY);
+  };
+  const startLured = (def: EpicBossDef, cropKey: string) => {
     selectEpicBoss(def.id); // point the manager at THIS boss before it activates one
     const run = { ...deps.epicBoss.activate(crypto.randomUUID()), startedCrop: cropKey };
+    run.expiresAt = epicRunEndsAt(def.id, run.activatedAt, def.durationMs);
     deps.state.setEpicBossRun(run);
     announcedEpicRuns.add(run.runId);
     // Same order as the bought activation below: the run is live before syncEpicBossUi

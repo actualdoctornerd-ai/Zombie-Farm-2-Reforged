@@ -14,7 +14,7 @@ import { BASE } from "../../base";
 import {
   ALIEN_BOSS_KEY, BUBBLE_BRAIN, BUBBLE_BUTTERFLY, BUBBLE_HMM, DESIGN_H, DESIGN_W, DROP_BRAIN,
   ENEMY_FRAME_COUNTS, GROUND_FY, PERCH_BIAS_FX, PERCH_SINK_F, PERCH_TWEAK, RULING_ART,
-  condensedSmoke, enemyFrameUrl, enemyGroundFrameUrl, enemySprite, enemyStripUrl, loadParticle,
+  condensedSmoke, enemyFrameUrl, enemyGroundFrameUrl, enemySprite, enemyStripUrl, loadParticle, sleighUrl,
   loadTex, parseVec,
 } from "./constants";
 import type { EnemyFrameSet } from "./constants";
@@ -125,6 +125,11 @@ export async function build(scene: RaidScene) {
       }
     })
   );
+  // Zanta's sleigh (Slay Ride), only for an army that can board it.
+  if (scene.sim.players.some((p) => p.abilities.includes("slayRide"))) {
+    const [back, front] = await Promise.all(["back", "front"].map((half) => loadTex(sleighUrl(half))));
+    if (back && front) scene.sleighTex = { back, front };
+  }
   // A boss with combat art but no animation strips — the three reconstructed Epic
   // Bosses, whose atlases shipped without the frame metadata needed to cut strips —
   // is registered under its own source key so the token below builds it as a

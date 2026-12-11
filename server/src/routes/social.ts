@@ -1,5 +1,6 @@
 // Friends, the friend and Endless leaderboards, and gifts.
 
+import { hollyBoard } from "../hollyBoard";
 import type { SaveGame } from "../env";
 import * as db from "../db";
 import {
@@ -116,6 +117,9 @@ export function registerSocialRoutes(app: App): void {
       })),
     });
   });
+  // ---- GET /leaderboard/holly: the Christmas event's top 50 ---------------
+  app.get("/leaderboard/holly", async (c) =>
+    c.json(await hollyBoard(c.env.DB, c.get("accountId"), Date.now())));
   // ---- GET /friends/requests: pending incoming friend requests ------------
   app.get("/friends/requests", async (c) => {
     const reqs = await db.incomingRequests(c.env.DB, c.get("accountId"), MAX_PENDING_REQUESTS);

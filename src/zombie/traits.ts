@@ -1,4 +1,5 @@
 import { BASE } from "../base";
+import { REINDEER_KEYS, ZANTA_KEYS } from "./christmasZombies";
 import { accountEndlessPerks } from "../raid/endlessPerks";
 // Presentation metadata for the zombie detail card, using the AUTHENTIC game art
 // (tools/prep_zombie_detail.py) and the AUTHENTIC text pulled from the game binary.
@@ -145,6 +146,11 @@ export const ABILITY_POOL: Record<string, AbilityMeta> = {
   // can never be lost. Settled AFTER the fight (BattleSim.outcome, endless.ts), so it
   // still falls in battle — it just never stays down.
   boundlessVitality: { label: "Boundless Vitality", effect: "If it falls, it gets back up when the fight is over, between Endless floors too; it is never lost", desc: "Can't stay dead", icon: `${AB}ability_ressurect.png` },
+  // The Christmas zombies (owner, 2026-12-11).
+  slayRide: { label: "Slay Ride", effect: "Once per fight: rides in on his sleigh with up to 4 waiting Reindeer zombies, all deployed together", desc: "Harness the reindeer (use before sending zombie)", icon: `${AB}ability_slayRide.png` },
+  naughtyList: { label: "Naughty List", effect: "+25% Damage to bosses, Epic Bosses included", desc: "He knows which bosses have been bad", icon: `${AB}ability_naughtyList.png` },
+  stampede: { label: "Stampede", effect: "The first hit after deploying does double damage", desc: "Charges in antlers first", icon: `${AB}ability_stampede.png` },
+  herd: { label: "Herd", effect: "+10% Damage for each other Reindeer zombie deployed", desc: "Stronger together", icon: `${AB}ability_herd.png` },
   petrify: { label: "Petrify", effect: "On deploy, turns a boss on its perch to stone for 5 seconds; a boss can't be frozen again for 20 seconds", desc: "Stops the boss in its tracks", icon: `${AB}ability_block.png` },
 };
 
@@ -172,9 +178,9 @@ export const MAX_ABILITY_TIER = 4;
 /** ABILITY_POOL keys grouped by tier. Every pool key appears exactly once. */
 export const ABILITY_TIER: Record<number, string[]> = {
   1: ["buffAllStats", "attackSpeedBuff", "powerBuff", "hitPointsBuff", "heal"],
-  2: ["chivalry", "grace", "attachMini", "protect", "tankHitPointsBuff", "boundlessVitality"],
-  3: ["laserBeam", "stun", "explode", "bash", "turboSpeed", "ressurect", "unwrapped", "rage", "shieldBar", "teleport"],
-  4: ["zomBeam", "doubleStrike", "explodeV2", "bashV2", "block", "healAOE", "lastLaugh", "berserk", "support", "phase", "ressurectV2"],
+  2: ["chivalry", "grace", "attachMini", "protect", "tankHitPointsBuff", "boundlessVitality", "slayRide"],
+  3: ["laserBeam", "stun", "explode", "bash", "turboSpeed", "ressurect", "unwrapped", "rage", "shieldBar", "teleport", "stampede"],
+  4: ["zomBeam", "doubleStrike", "explodeV2", "bashV2", "block", "healAOE", "lastLaugh", "berserk", "support", "phase", "ressurectV2", "naughtyList", "herd"],
 };
 
 /** The tier an ability belongs to (0 if it isn't assigned to any tier). */
@@ -312,6 +318,13 @@ export const SPECIAL_ABILITIES: Record<string, (string | null)[]> = {
   // Stone Gaze takes Random Stun's slot (it is her stun, sure instead of 4%) and Petrify
   // takes Double Strike's, so the boss freeze is her capstone at Life Force 4.
   ZombieActorMedusa:            ["attackSpeedBuff", "grace",          "stoneGaze",  "petrify"],
+  // ---- Christmas (owner, 2026-12-11) ------------------------------------------------
+  // Zanta is the one you bring ONE of: he carries the Reindeer in (Slay Ride takes Mini
+  // Buddy's slot) and hunts the boss. The Reindeer family trades both lasers for a charge
+  // (Stampede) and a reason to field several (Herd). The recolours share their kit exactly;
+  // only their stats differ.
+  ...Object.fromEntries(ZANTA_KEYS.map((key) => [key, ["powerBuff", "slayRide", "bash", "naughtyList"]])),
+  ...Object.fromEntries(REINDEER_KEYS.map((key) => [key, ["buffAllStats", "chivalry", "stampede", "herd"]])),
 };
 
 /** The ability a specific unit has at `tier`: a named-unique override if any,

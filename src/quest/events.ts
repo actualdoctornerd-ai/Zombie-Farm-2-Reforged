@@ -39,6 +39,8 @@ export const QuestEvent = {
    *  unit was the one that had just blown itself up. */
   ZombieResurrected: "kZombieResurrectedNotification",
   EpicStageEnemyDefeated: "kEpicStageEnemyDefeatedNotification",
+  /** Posted beside EpicStageEnemyDefeated for Festive Foul Owl alone. Subject: the level. */
+  FestiveOwlDefeated: "kFestiveOwlDefeatedNotification",
   EpicBossEpicItemWon: "kEpicBossEpicItemWonNotification",
   LootItemWon: "kLootItemWonNotification",
   StageActorDefeated: "kStageActorDefeated",

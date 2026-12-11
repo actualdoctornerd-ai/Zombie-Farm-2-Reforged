@@ -49,7 +49,20 @@ const THEME_LABELS: Record<string, string> = {
  */
 // Halloween ended 2026-11-10 (owner): its decor, Candy Corn and its invasion all went off sale
 // with this one line. Put "halloween" back to bring the whole event back.
-export const ACTIVE_THEMES: readonly string[] = [EVERGREEN];
+// Christmas is on (owner, 2026-12-11) until the event ends on January 1st: its decor, the
+// winter decor and Holly Berry are on sale, and gifts pay double (server logic.ts).
+export const ACTIVE_THEMES: readonly string[] = [EVERGREEN, "christmas", "winter"];
+
+/** When the Christmas event ends on its own: midnight Pacific as 2027 begins, so it is
+ *  already January 1st for everyone in the Americas and Europe. */
+export const CHRISTMAS_ENDS_AT = Date.UTC(2027, 0, 1, 8);
+
+/** Themes that go off sale by themselves, with no deploy. A theme with no entry runs until
+ *  it is taken off ACTIVE_THEMES. */
+export const THEME_ENDS_AT: Readonly<Record<string, number>> = {
+  christmas: CHRISTMAS_ENDS_AT,
+  winter: CHRISTMAS_ENDS_AT,
+};
 
 /** Invasions that belong to a holiday, by raid id: playable only while their theme is on
  *  ACTIVE_THEMES, on both the client and the server, and left off the invasion list
@@ -69,8 +82,15 @@ export function invasionInSeason(raidId: number): boolean {
  *  48 Down for the Count, 49 Six Feet Under (its coffins), 50 Uber Loser: all raid 16. */
 export const SEASONAL_QUEST_INVASIONS: Readonly<Record<string, number>> = { 48: 16, 49: 16, 50: 16 };
 
+/** The Christmas event's quests (quests_reforged.json): Festive Foul Owl's two prizes, Tis the
+ *  Season, Holiday Fear, Holiday Cheer and the five rungs of Holly Jolly Christmas. */
+export const CHRISTMAS_QUEST_IDS: ReadonlySet<string> = new Set([
+  "20100", "20101", "20110", "20111", "20112", "20113", "20114", "20115", "20116", "20117",
+]);
+
 /** Is this quest in season? Every quest not tied to a holiday invasion always is. */
 export function questInSeason(questId: string): boolean {
+  if (CHRISTMAS_QUEST_IDS.has(questId)) return themeAvailable("christmas");
   const raidId = SEASONAL_QUEST_INVASIONS[questId];
   return raidId === undefined || invasionInSeason(raidId);
 }
@@ -80,9 +100,10 @@ export function themeOf(def: { theme?: string } | undefined | null): string {
   return def?.theme || EVERGREEN;
 }
 
-/** Is this theme currently buyable? */
-export function themeAvailable(theme: string): boolean {
-  return ACTIVE_THEMES.includes(theme || EVERGREEN);
+/** Is this theme currently buyable? On ACTIVE_THEMES, and not past its end date. */
+export function themeAvailable(theme: string, now = Date.now()): boolean {
+  const key = theme || EVERGREEN;
+  return ACTIVE_THEMES.includes(key) && now < (THEME_ENDS_AT[key] ?? Infinity);
 }
 
 /** Can this catalog row be bought right now? */

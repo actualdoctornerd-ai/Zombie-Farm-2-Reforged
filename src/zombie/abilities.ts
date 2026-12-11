@@ -37,11 +37,12 @@ export const ABILITY_KIND: Record<string, AbilityKind> = {
   laserBeam: "self", zomBeam: "self", stun: "self", doubleStrike: "self", unwrapped: "self",
   rage: "self", berserk: "self", shieldBar: "self", teleport: "self", phase: "self",
   stoneGaze: "self", petrify: "self", boundlessVitality: "self",
+  naughtyList: "self", stampede: "self", herd: "self",
   // team (shown, automatic)
   heal: "team", healAOE: "team", protect: "team", tankHitPointsBuff: "team", ressurect: "team", ressurectV2: "team",
   chivalry: "team", grace: "team", lastLaugh: "team", support: "team",
   // activated (shown, tappable — one zombie per tap)
-  attachMini: "activated", bash: "activated", bashV2: "activated", block: "activated",
+  slayRide: "activated", attachMini: "activated", bash: "activated", bashV2: "activated", block: "activated",
   explode: "activated", explodeV2: "activated",
 };
 
@@ -109,6 +110,12 @@ export const ACTIVATED_ABILITY: Record<string, ActivatedAbility> = {
     speedMultiplier: 1, damageTiming: 0, damageFactor: 0,
     cooldownMs: 0, useOnce: true,
   },
+  // Slay Ride is state-driven too: the reindeer are harnessed before deployment and leave
+  // the queue with their Zanta (see BattleSim.canSlayRide).
+  slayRide: {
+    speedMultiplier: 1, damageTiming: 0, damageFactor: 0,
+    cooldownMs: 0, useOnce: true,
+  },
 };
 
 /** How one ability modifies its owner (and, for sustain/support, the whole army).
@@ -172,6 +179,12 @@ export const ABILITY_COMBAT: Record<string, AbilityCombatEffect> = {
   support: {},
   phase: {},
   teleport: {},
+
+  // ---- The Christmas zombies: BattleSim performs every one of these ----
+  slayRide: {},
+  naughtyList: {},
+  stampede: {},
+  herd: {},
 };
 
 /** Does ability slot `slot` (1..4: a zombie's colour-class tiers) work? Decided by the

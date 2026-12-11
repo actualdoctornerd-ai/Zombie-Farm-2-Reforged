@@ -7,12 +7,12 @@ import {
 } from "../combatStats";
 import {
   CENTER_Y, COMBAT_ZONE_DEPTH, ENEMY_SPAWN_X, HEAL_AOE_MS, HEAL_POWER_MULT, MINI_CARRIER_STUN_MS,
-  MINI_ENEMY_STUN_MS, MINI_MOUNT_MS, advanceSpeed,
+  MINI_ENEMY_STUN_MS, MINI_MOUNT_MS, SLAY_RIDE_TEAM, advanceSpeed,
 } from "./constants";
 import type { SimUnit } from "./units";
 import { isSigned } from "./dualMechanics";
 import { targetEnemy, wallInWay, blockerGap, cycleMs } from "./targeting";
-import { dealDamage, resurrect, stunEnemy } from "./combat";
+import { bossMult, dealDamage, resurrect, stunEnemy } from "./combat";
 
 /** Whether a move has any carrier inside its DISPLAY window — the span over which
  *  the battle strip keeps its button on screen. Wider than `readyToActivate`
@@ -25,6 +25,7 @@ import { dealDamage, resurrect, stunEnemy } from "./combat";
  *  `readyToActivate`, deliberately. */
 export function abilityPresent(sim: BattleSim, key: string): boolean {
   if (key === "attachMini") return sim.players.some((p) => sim.canTakeMini(p));
+  if (key === "slayRide") return sim.players.some((p) => sim.canSlayRide(p));
   return sim.players.some(
     (p) => inAttackPosition(sim, p) &&
       p.abilities.includes(key) && !p.usedAbilities.includes(key)
@@ -138,7 +139,7 @@ export function refreshTeamAuras(sim: BattleSim): void {
  *  brute going out next gets the mini going out next, which is the pairing the player
  *  is looking at when they tap. */
 export function outranks(sim: BattleSim, candidate: SimUnit, current: SimUnit, key: string): boolean {
-  if (key === "attachMini") return sim.deployRank(candidate) < sim.deployRank(current);
+  if (key === "attachMini" || key === "slayRide") return sim.deployRank(candidate) < sim.deployRank(current);
   return candidate.x > current.x;
 }
 
@@ -161,6 +162,21 @@ export function activate(sim: BattleSim, key: string): boolean {
     mini.state = "carried";
     mini.distracted = false;
     mini.awaitRelease = false;
+    pick.usedAbilities.push(key);
+    return true;
+  }
+  if (key === "slayRide") {
+    const team = sim.availableReindeer().slice(0, SLAY_RIDE_TEAM);
+    team.forEach((deer, i) => {
+      deer.sleighLeadId = pick.id;
+      deer.sleighSlot = i + 1;
+      // One pulled out of the charge slot starts its focus over; Zanta's is the one that counts.
+      deer.state = "waiting";
+      deer.charge = 0;
+      deer.distractStep = 0;
+      deer.distracted = false;
+      deer.awaitRelease = false;
+    });
     pick.usedAbilities.push(key);
     return true;
   }
@@ -208,14 +224,16 @@ export function stepWindup(sim: BattleSim, p: SimUnit, foe: SimUnit | null, dtMs
       // kills and `playerDamage` against a unit the army is not supposed to be fighting.
       if (e.isTurned) continue;
       if (e.isBoss && !ab.hitBoss && (key === "explode" || key === "explodeV2")) continue;
-      recordAbilityKill(sim, key, e, () => dealDamage(sim, e, dmg, true));
+      const hit = Math.max(1, Math.round(dmg * bossMult(p, e)));
+      recordAbilityKill(sim, key, e, () => dealDamage(sim, e, hit, true));
       if (ab.stunMs) stunEnemy(sim, e, ab.stunMs, key, p);
-      sim.playerDamage += dmg;
+      sim.playerDamage += hit;
     }
   } else if (foe) {
-    recordAbilityKill(sim, key, foe, () => dealDamage(sim, foe, dmg, true));
+    const hit = Math.max(1, Math.round(dmg * bossMult(p, foe)));
+    recordAbilityKill(sim, key, foe, () => dealDamage(sim, foe, hit, true));
     if (ab.stunMs) stunEnemy(sim, foe, ab.stunMs, key, p);
-    sim.playerDamage += dmg;
+    sim.playerDamage += hit;
   }
   p.struckThisTick = true;
   sim.attacksLanded++;
@@ -478,6 +496,7 @@ export function readyToActivate(sim: BattleSim, p: SimUnit, key: string): boolea
   // the in-position test below at all — see `canTakeMini` for its window (any
   // time before the carrier has deployed).
   if (key === "attachMini") return sim.canTakeMini(p);
+  if (key === "slayRide") return sim.canSlayRide(p);
   // Strictly a WIDENING for suicide moves: everything that could be lit before still
   // can, plus the standing-in-position-with-nothing-to-hit case.
   const engaged = p.state === "fight" ||

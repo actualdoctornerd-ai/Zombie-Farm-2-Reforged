@@ -690,6 +690,13 @@ export const getEndlessLeaderboard = (mode: "endless" | "nightmare", board: "all
   req<{ mode: "endless" | "nightmare"; entries: EndlessLeaderboardEntry[] }>(
     "GET", `/leaderboard/endless?mode=${mode}&board=${board}`,
   ).then((r) => r.entries);
+/** The Christmas event's Holly leaderboard (server hollyBoard.ts). */
+export interface HollyBoard {
+  endsAt: number;
+  entries: { rank: number; name: string; holly: number; self?: true }[];
+  me: { rank: number; holly: number } | null;
+}
+export const getHollyBoard = () => req<HollyBoard>("GET", "/leaderboard/holly");
 export const getFriendLeaderboard = () =>
   req<{ entries: FriendLeaderboardEntry[] }>("GET", "/leaderboard/friends")
     .then((r) => r.entries);

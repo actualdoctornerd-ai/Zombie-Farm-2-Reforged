@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import imported from "../../public/assets/quests.json";
 import reforged from "../../public/assets/quests_reforged.json";
 import { EPIC_QUEST_ZOMBIE_REWARDS, epicQuestZombieReward } from "../epicBoss/rewards";
+import { CHRISTMAS_QUEST_ZOMBIES } from "../christmasEvent";
 import { RewardType } from "./types";
 
 const CATALOGS: [string, Record<string, { rewardType?: number; rewardItemKey?: string; epicEvent?: boolean }>][] = [
@@ -30,6 +31,7 @@ describe("every zombie-reward quest is actually paid by something", () => {
     expect(rows.length).toBeGreaterThan(0); // the check is worthless if it matches nothing
 
     for (const { catalog, id, def } of rows) {
+      if (id in CHRISTMAS_QUEST_ZOMBIES) continue; // paid by v3/engine.ts and v3/epicBoss.ts
       expect(def.epicEvent, `${catalog}:${id} pays a zombie but is not an epic quest`).toBe(true);
       expect(epicQuestZombieReward(id), `${catalog}:${id} has no entry in EPIC_QUEST_ZOMBIE_REWARDS`)
         .not.toBeNull();

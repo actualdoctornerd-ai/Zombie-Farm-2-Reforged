@@ -237,6 +237,16 @@ export const ONE_SHOT_FLOOR = 0.1; // hit is capped if it would leave HP fractio
 // stuns the enemy for 2 seconds and the carrier for 1 second.
 export const MINI_MOUNT_MS = 500;
 export const MINI_CARRIER_SPEED_MULT = 4;
+/** Slay Ride (owner, 2026-12-11): how many reindeer one Zanta takes in with him, the pace the
+ *  whole team runs at (px/s; a lone Reindeer walks ~140), and the gap between them in line. */
+export const SLAY_RIDE_TEAM = 4;
+export const SLEIGH_SPEED = 320;
+export const SLEIGH_SPACING = 52;
+/** Naughty List, Stampede and Herd (owner, 2026-12-11). Herd is per OTHER reindeer out on the
+ *  field and is deliberately uncapped. */
+export const NAUGHTY_BOSS_MULT = 1.25;
+export const STAMPEDE_MULT = 2;
+export const HERD_DAMAGE_PER_REINDEER = 0.1;
 export const MINI_ENEMY_STUN_MS = 2000;
 export const MINI_CARRIER_STUN_MS = 1000;
 

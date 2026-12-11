@@ -91,6 +91,7 @@ export class RaidScene {
   enemyStrip = new Map<string, Texture | null>(); // packed part strips (animated rigs)
   enemyFrames = new Map<string, EnemyFrameSet>();
   ufoBackTex: Texture | null = null; // alien boss UFO (back dome)
+  sleighTex: { back: Texture; front: Texture } | null = null; // Zanta's Slay Ride
   ufoFrontTex: Texture | null = null; // alien boss UFO (saucer + glass dome)
   hoverClock = 0; // seconds, drives the alien saucer's idle bob
 

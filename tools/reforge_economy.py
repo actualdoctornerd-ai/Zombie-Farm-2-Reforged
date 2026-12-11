@@ -78,6 +78,10 @@ CROP_REBALANCE = {
     # a level-25 crop's harvest (Garlic's 28 after the plow) every two hours, the best
     # gold per hour in the Market, and 3 XP, one over the curve for a 2-hour crop.
     "candy_corn":    (13, 124, 162, 3),
+    # Holly Berry (sold while Christmas is) is the Christmas event's crop (owner,
+    # 2026-12-11): it nets 120 after the plow every hour, by far the best gold per hour in
+    # the Market, and keeps its level-5 unlock so every farm can join in.
+    "hollyberry":    (5, 30, 160, 3),
 }
 
 # ---- Prize crops (late-game rewards; docs/PRIZE_CROPS.md) -----------------------------

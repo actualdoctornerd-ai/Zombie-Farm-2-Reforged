@@ -1,3 +1,4 @@
+import { CHRISTMAS_START_DAY, wantsGiftCount } from "../../../src/christmasEvent";
 import type {
   BootstrapResponse,
   CommandBatchRequest,
@@ -107,6 +108,8 @@ const coreFrom = (state: GameplayProjection) => ({
   tutorialMutation: state.tutorialMutation ?? false,
   // Written by Endless boss wins (v3/endless.ts), carried through every engine save here.
   endlessBestTier: state.endlessBestTier ?? 0,
+  ...(state.hollyHarvested ? { hollyHarvested: state.hollyHarvested } : {}),
+  ...(state.festiveOwlOwed ? { festiveOwlOwed: true } : {}),
   // Which parent is in slot 1 of each running Pot. It has to outlive the request that
   // started the combine — the collect arrives an hour later — and it deliberately lives
   // HERE rather than in the roster's reservation marker: the marker is projected to
@@ -313,6 +316,8 @@ function project(rows: Awaited<ReturnType<typeof loadRows>>): GameplayProjection
     // one-time guaranteed crop mutation.
     tutorialMutation: core.tutorialMutation ?? false,
     endlessBestTier: endlessBestTierOf(core),
+    ...(core.hollyHarvested ? { hollyHarvested: core.hollyHarvested } : {}),
+    ...(core.festiveOwlOwed ? { festiveOwlOwed: true } : {}),
     potSlots: core.potSlots ?? {},
     roster,
     fallen,
@@ -484,8 +489,13 @@ export async function applyBatch(
   const before = project(rows);
   // The presentation row is already in hand (readAll); parse it only if the engine asks,
   // which it does only while a quest with an Almanac gauge is open (Omni-Farmer).
+  // Holiday Cheer's gifts, read only while that quest is under way.
+  const giftsSent = wantsGiftCount(before.quests)
+    ? (await db.prepare("SELECT COUNT(*) AS n FROM gifts WHERE from_id = ? AND day_bucket >= ?")
+      .bind(accountId, CHRISTMAS_START_DAY).first<{ n: number }>())?.n ?? 0
+    : undefined;
   const engine = applyCommandBatch(before, body.commands, {
-    now, accountId,
+    now, accountId, giftsSent,
     almanacDiscovered: () =>
       parse<{ almanac?: { discovered?: unknown } }>(rows.presentation.current_json, {}).almanac?.discovered,
   });

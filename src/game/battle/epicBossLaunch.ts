@@ -1,4 +1,5 @@
 // Launching an Epic Boss fight and settling it, online or offline.
+import { FESTIVE_OWL_ID } from "../../christmasEvent";
 import { abilitySlotUnlocked } from "../../lifeForce";
 import { Hud } from "../../hud";
 import * as api from "../../net/api";
@@ -206,6 +207,9 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
           deps.state.addBrains(currency.brains, "epic_boss_victory");
           deps.state.addGold(currency.gold, "epic_boss_victory");
           deps.questBus.post(QuestEvent.EpicStageEnemyDefeated, String(result.defeatedLevel), 1);
+          if (def.id === FESTIVE_OWL_ID) {
+            deps.questBus.post(QuestEvent.FestiveOwlDefeated, String(result.defeatedLevel), 1);
+          }
           // Collected spans every place a prize can end up — unclaimed, in the shed, or
           // already standing on the farm — plus tamed pets. Received alone would treat a
           // claimed prize as never-won and keep re-offering it ahead of unseen ones.

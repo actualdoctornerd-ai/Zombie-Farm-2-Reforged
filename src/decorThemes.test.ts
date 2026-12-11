@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import placeables from "../public/assets/placeables.json";
 import type { PlaceableDef } from "./assets";
 import {
-  ACTIVE_THEMES, DECOR_THEMES, EVERGREEN, decorAvailable, themeAvailable,
+  ACTIVE_THEMES, CHRISTMAS_ENDS_AT, DECOR_THEMES, EVERGREEN, decorAvailable, themeAvailable,
   themeLabel, themeOf,
 } from "./decorThemes";
 
@@ -32,9 +32,19 @@ describe("the market allow-list", () => {
 
   it("sells a theme the moment it joins the list", () => {
     // The gating action is editing ACTIVE_THEMES; nothing else has to change.
-    expect(themeAvailable("christmas")).toBe(ACTIVE_THEMES.includes("christmas"));
+    expect(themeAvailable("christmas", CHRISTMAS_ENDS_AT - 1)).toBe(ACTIVE_THEMES.includes("christmas"));
     const pretend = [...ACTIVE_THEMES, "christmas"];
     expect(pretend.includes("christmas")).toBe(true);
+  });
+});
+
+describe("the Christmas event", () => {
+  it("is on until the new year and then ends by itself", () => {
+    for (const theme of ["christmas", "winter"]) {
+      expect(themeAvailable(theme, CHRISTMAS_ENDS_AT - 1)).toBe(true);
+      expect(themeAvailable(theme, CHRISTMAS_ENDS_AT)).toBe(false);
+    }
+    expect(themeAvailable(EVERGREEN, CHRISTMAS_ENDS_AT)).toBe(true);
   });
 });
 

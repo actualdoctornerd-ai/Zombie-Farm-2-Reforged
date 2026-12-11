@@ -17,6 +17,7 @@ Run:  python tools/prep_assets.py
 import colorsys, os, re, io, json, plistlib, random, shutil
 from PIL import Image
 from atlas_stamp import stamp_frames
+import christmas_zombies
 import obsidian_zombies
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1449,7 +1450,9 @@ def pack_special_zombies():
               # Packed LAST so no existing atlas frame moves (tools/obsidian_zombies.py).
               + [(t["stem"], t["key"]) for t in obsidian_zombies.TIER]
               # ...and the Boss Zombie's colour variants after them, for the same reason.
-              + [(d["stem"], d["key"]) for d in DERIVED_FLIPBOOK_ZOMBIES if d.get("late")])
+              + [(d["stem"], d["key"]) for d in DERIVED_FLIPBOOK_ZOMBIES if d.get("late")]
+              # The Christmas zombies last of all (tools/christmas_zombies.py).
+              + [(t["stem"], t["key"]) for t in christmas_zombies.TIER])
     for stem, catalog_key in packed:
         folder = os.path.join(OUT, "zombie", stem)
         manifest = json.load(open(os.path.join(folder, "manifest.json")))
@@ -1554,6 +1557,7 @@ if __name__ == "__main__":
     derive_special_zombies()
     cut_special_zombies()
     obsidian_zombies.derive()
+    christmas_zombies.derive()
     pack_special_zombies()
     export_rig()
     make_field(idx)
