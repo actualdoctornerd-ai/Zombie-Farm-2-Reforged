@@ -135,6 +135,7 @@ export interface SimUnit {
   sleighLeadId: string | null; // Slay Ride: the Zanta this queued reindeer is harnessed to
   sleighSlot: number; // Slay Ride: 1..4 = place in the team ahead of him; on Zanta, 0
   sleighing: boolean; // Slay Ride: riding in right now (the sleigh is drawn, and it is fast)
+  sleighStun: boolean; // Slay Ride: this ride's crash stun has not landed yet (whoever hits first spends it)
   stunMs: number; // ms of stun left — can't act while > 0 (enemies AND zombies)
   /** Live knockback slide (`ActorFightData knockBackPoint` / `knockBackSpeed`). While
    *  `knockBackMs > 0` the zombie is being shoved and is NOT in melee — it can't attack,
@@ -630,6 +631,7 @@ export function toSim(u: CombatUnit, i: number): SimUnit {
     sleighLeadId: null,
     sleighSlot: 0,
     sleighing: false,
+    sleighStun: false,
     stunMs: 0,
     knockBackToX: 0,
     knockBackSpeed: 0,

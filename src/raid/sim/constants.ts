@@ -242,6 +242,9 @@ export const MINI_CARRIER_SPEED_MULT = 4;
 export const SLAY_RIDE_TEAM = 4;
 export const SLEIGH_SPEED = 320;
 export const SLEIGH_SPACING = 52;
+/** Slay Ride's crash: the sleigh stuns what it runs into (owner, 2026-12-11: "a significant
+ *  stun"). Twice Mini Buddy's 2 s. */
+export const SLAY_RIDE_STUN_MS = 4000;
 /** Naughty List, Stampede and Herd (owner, 2026-12-11). Herd is per OTHER reindeer out on the
  *  field and is deliberately uncapped. */
 export const NAUGHTY_BOSS_MULT = 1.25;

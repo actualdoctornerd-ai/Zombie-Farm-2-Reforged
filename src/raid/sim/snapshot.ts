@@ -111,6 +111,7 @@ export function restore(sim: BattleSim, snapshot: BattleSimSnapshot): void {
     sleighLeadId: u.sleighLeadId ?? null,
     sleighSlot: u.sleighSlot ?? 0,
     sleighing: u.sleighing ?? false,
+    sleighStun: u.sleighStun ?? false,
     power: u.power ?? u.damage,
     // An old checkpoint parked at the 1-HP floor has necessarily consumed
     // its protection. New checkpoints persist the explicit latch.

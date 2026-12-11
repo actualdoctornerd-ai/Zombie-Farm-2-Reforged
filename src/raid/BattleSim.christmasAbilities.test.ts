@@ -4,7 +4,7 @@ import type { ZombieDef } from "../assets";
 import { BattleSim } from "./BattleSim";
 import type { CombatUnit } from "./types";
 import { unitAbilityAt } from "../zombie/traits";
-import { CHARGE_X } from "./sim/constants";
+import { CHARGE_X, SLAY_RIDE_STUN_MS } from "./sim/constants";
 import { herdMult } from "./sim/combat";
 import {
   CHRISTMAS_ZOMBIE_KEYS, REINDEER_KEYS, REINDEER_ZOMBIE_KEY, RUDOLPH_ZOMBIE_KEY, ZANTA_KEYS, ZANTA_ZOMBIE_KEY,
@@ -115,6 +115,28 @@ describe("Slay Ride", () => {
     expect([led("z1"), led("z2")]).toEqual([4, 2]);
     expect(run(sim, () => at(sim, "z2").state === "advance")).toBe(true);
     expect(sim.players.every((p) => !p.sleighLeadId)).toBe(true);
+  });
+
+  it("the sleigh stuns what it crashes into, once per ride", () => {
+    const stuns = (sled: boolean) => {
+      const sim = new BattleSim([zanta(), ...[1, 2, 3, 4].map((n) => deer(`d${n}`))], [foe()]);
+      if (sled) sim.activate("slayRide");
+      const seen: number[] = [];
+      let prev = 0;
+      for (let i = 0; i < 1200; i++) {
+        const b = sim.chargingBubble();
+        if (b) sim.popBubble(b.id);
+        sim.step(50);
+        const now = sim.enemies[0].stunMs;
+        if (now > prev) seen.push(now); // a stun landed (or was topped up)
+        prev = now;
+      }
+      return seen;
+    };
+    const rode = stuns(true);
+    expect(rode).toHaveLength(1);
+    expect(rode[0]).toBeGreaterThan(SLAY_RIDE_STUN_MS - 100);
+    expect(stuns(false)).toEqual([]); // walking in normally stuns nothing
   });
 
   it("survives a checkpoint mid-ride", () => {

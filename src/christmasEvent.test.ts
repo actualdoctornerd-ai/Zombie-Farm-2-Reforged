@@ -5,7 +5,7 @@ import zombies from "../public/assets/zombies.json";
 import placeables from "../public/assets/placeables.json";
 import { CHRISTMAS_QUEST_ZOMBIES, FESTIVE_OWL_LEVEL, holidayDecorPlaced, HOLLY_CROP_KEY } from "./christmasEvent";
 import { CHRISTMAS_ENDS_AT, CHRISTMAS_QUEST_IDS, questInSeason } from "./decorThemes";
-import { EPIC_BOSSES, epicBossAvailableInGame, epicBossById, epicBossUnlockLevel } from "./epicBoss/catalog";
+import { EPIC_BOSSES, epicBossAvailableInGame, epicBossById, epicBossDamage, epicBossUnlockLevel } from "./epicBoss/catalog";
 import { bossForFavoriteCrop, isFavoriteCrop } from "./epicBoss/favoriteCrops";
 import { hollyTimeLeft } from "./ui/panels/hollyBoard";
 
@@ -37,6 +37,14 @@ describe("the Christmas event", () => {
   it("climbs 50 / 150 / 500 / 1,000 / 2,500", () => {
     expect(["20113", "20114", "20115", "20116", "20117"].map((id) => quest(id).requirements[0].countTotal))
       .toEqual([50, 150, 500, 1000, 2500]);
+  });
+
+  it("Festive Foul Owl hits much harder from stage 7 (owner, 2026-12-11)", () => {
+    const owl = epicBossById("festive-foul-owl")!;
+    const plain = { ...owl, damageMultipliers: undefined };
+    const ratio = (rung: number) => Math.round(epicBossDamage(owl, rung) / epicBossDamage(plain, rung) * 100) / 100;
+    expect([1, 6, 7, 12].map(ratio)).toEqual([1, 1, 1.5, 4]);
+    expect(epicBossDamage(owl, 12)).toBeGreaterThan(epicBossDamage(epicBossById("foul-owl")!, 10));
   });
 
   it("puts Festive Foul Owl on Holly alone, never in the shop", () => {

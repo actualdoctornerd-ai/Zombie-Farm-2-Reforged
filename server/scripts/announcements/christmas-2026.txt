@@ -1,6 +1,6 @@
 Christmas has come to the farm! The event runs until New Year.
 
-- Holly Berry is in the Market from level 5. It grows in 1 hour and sells for 160 gold.
+- Holly Berry is enabled for the season, with a significant buff.
 - Gifts pay double this season: double gold and twice the chance of a brain.
 - New Christmas quests: grow Holly and place holiday decor to earn brains and Zanta Clause.
 - From level 20, harvesting Holly can bring Festive Foul Owl to your farm. Beat stage 6 for a Reindeer Zombie and stage 12 for Rudolph.
@@ -11,4 +11,4 @@ Holly Leaderboard: every Holly Berry you harvest counts. You can see it in the H
 - Top 10: Blitzen Zombie
 - Top 50: Rudolph Zombie
 
-Merry Christmas from the farm!
+Merry Christmas all!

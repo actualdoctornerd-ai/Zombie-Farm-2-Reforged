@@ -36,6 +36,10 @@ export interface EpicBossDef {
    *  however far you overkill it — so pairs were merged (20 -> 10), which deletes those
    *  without touching the rungs where HP genuinely gates progress. */
   maxLevel: number;
+  /** Extra damage per rung (index 0 = rung 1), on top of the 5% compounding. Only Festive Foul
+   *  Owl has one: its rungs 7-12 hit harder (owner, 2026-12-11) so a low-level army has a rough
+   *  time up there. Absent = 1 everywhere. */
+  damageMultipliers?: number[];
   introText: string;
   successText: string;
   failedText: string;

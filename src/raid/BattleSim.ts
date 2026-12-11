@@ -49,7 +49,7 @@ import {
   CIRCUS_BOSS_KEY, COMBAT_ZONE_DEPTH, DEFAULT_ROUND_MS, EMERGE_SPEED, EMPTY_CAST, ENEMY_HOLD_X,
   ENEMY_SPAWN_X, ENGAGE, EPIC_BOSS_FALL_SPEED, EPIC_BOSS_FALL_Y, EPIC_BOSS_HOLD_X,
   EPIC_BOSS_LAND_MS, GRAVITY, LASER_SPEED, MAX_DEPLOY_REDUCTION, MAX_OPENING_ESCORT,
-  MEGA_CHARGE_MS, SLEIGH_SPACING, SLEIGH_SPEED, MINI_CARRIER_SPEED_MULT, RAID_MAX_TIME_LIMIT_MS, RAID_TIME_LIMIT_MS,
+  MEGA_CHARGE_MS, SLAY_RIDE_STUN_MS, SLEIGH_SPACING, SLEIGH_SPEED, MINI_CARRIER_SPEED_MULT, RAID_MAX_TIME_LIMIT_MS, RAID_TIME_LIMIT_MS,
   RESCUE_TAP_CD_MS, SHIELD_REGEN_FRAC_PER_SEC, SOLO_WAVE, STEP_SPEED, TELEPORT_PX, THROW_WINDUP_MS,
   clamp, hash,
 } from "./sim/constants";
@@ -816,7 +816,16 @@ export class BattleSim {
           // Headless stuck behind a wall must not pull the row back to make room for it
           // at the front.
           if (!p.inLine && atSlot && !blockingWall) p.inLine = true;
-          if (p.sleighing && (atSlot || (foe && enemyArrived && inCombatZone))) p.sleighing = false;
+          if (p.sleighing && (atSlot || (foe && enemyArrived && inCombatZone))) {
+            p.sleighing = false;
+            // The crash: the first of the team to reach the enemy stuns it (owner, 2026-12-11),
+            // once per ride. The rest of the team and Zanta lose their claim on it.
+            if (p.sleighStun && foe && enemyArrived && inCombatZone) {
+              stunEnemy(this, foe, SLAY_RIDE_STUN_MS, "slayRide", p);
+              for (const q of this.players) q.sleighStun = false;
+            }
+            p.sleighStun = false;
+          }
           // Knockback and carry/drop effects send a Headless zombie to the rear long
           // enough for another row to fill the open front slot. Once it reaches that
           // recovery slot, restore its defining behavior: it pushes forward again.

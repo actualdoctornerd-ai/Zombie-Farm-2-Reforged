@@ -23,6 +23,7 @@
     170
   ],
   "maxLevel": 12,
+  "damageMultipliers": [1, 1, 1, 1, 1, 1, 1.5, 2, 2.5, 3, 3.5, 4],
   "music": "../foul-owl/music.wav",
   "punchSfx": "../foul-owl/punch.wav",
   "introText": "Festive Foul Owl is here",

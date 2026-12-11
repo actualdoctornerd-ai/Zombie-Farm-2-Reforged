@@ -127,5 +127,6 @@ export function epicBossDamage(def: EpicBossDef, level: number): number {
   const rung = Math.max(1, Math.min(def.maxLevel, Math.floor(level)));
   let scale = 1;
   for (let step = 1; step < rung; step++) scale *= 1 + EPIC_BOSS_DAMAGE_RUNG_STEP;
+  scale *= def.damageMultipliers?.[rung - 1] ?? 1;
   return Math.round(def.unitStats.str * scale * 10_000) / 10_000;
 }
