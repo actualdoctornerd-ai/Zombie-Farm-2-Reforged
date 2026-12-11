@@ -7,7 +7,7 @@ import type {
 import { deriveHitDamage, POWER_PER_STR } from "../combatStats";
 import type { ChargeConfig } from "../dualInvasion";
 import {
-  CENTER_Y, EMERGE_SPEED, ENEMY_SPAWN_X, advanceSpeed, clusterHome, hash, laserInterval,
+  CENTER_Y, EMERGE_SPEED, ENEMY_SPAWN_X, STAMPEDE_HITS, advanceSpeed, clusterHome, hash, laserInterval,
 } from "./constants";
 
 export type UnitState =
@@ -131,7 +131,7 @@ export interface SimUnit {
   phaseFxSeq: number; // increments when Phase saves this unit (renderer trigger)
   teleportPending: boolean; // Teleport: jump to its line slot on its next walking tick
   teleportFxSeq: number; // increments when this unit teleports (renderer trigger)
-  stampedeReady: boolean; // Stampede unspent: its next landed swing is doubled
+  stampedeHits: number; // Stampede swings left to land at STAMPEDE_MULT
   sleighLeadId: string | null; // Slay Ride: the Zanta this queued reindeer is harnessed to
   sleighSlot: number; // Slay Ride: 1..4 = place in the team ahead of him; on Zanta, 0
   sleighing: boolean; // Slay Ride: riding in right now (the sleigh is drawn, and it is fast)
@@ -628,7 +628,7 @@ export function toSim(u: CombatUnit, i: number): SimUnit {
     phaseFxSeq: 0,
     teleportPending: false,
     teleportFxSeq: 0,
-    stampedeReady: abilities.includes("stampede"),
+    stampedeHits: abilities.includes("stampede") ? STAMPEDE_HITS : 0,
     sleighLeadId: null,
     sleighSlot: 0,
     sleighing: false,

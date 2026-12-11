@@ -1358,7 +1358,7 @@ import type { RaidOutcome } from "./types";
 // fights with a Garden replay differently; raids, Endless and PvP are unchanged.
 // 95 (owner, 2026-12-11): the Christmas zombies. Slay Ride (a queued Zanta harnesses up to four
 // queued reindeer, and all five deploy on the tick he does), Naughty List (+25% to bosses),
-// Stampede (first swing doubled) and Herd (+10% damage per other reindeer fielded), plus new
+// Stampede (first five swings tripled) and Herd (+10% damage per other reindeer fielded), plus new
 // stat lines. Only a fight fielding a Reindeer or Zanta replays differently.
 export const RAID_RULESET_VERSION = 95;
 export const RAID_TICK_MS = 50;

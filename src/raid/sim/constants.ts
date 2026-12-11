@@ -253,7 +253,11 @@ export const SLAY_RIDE_STUN_MS_PER_REINDEER = 1000;
 /** Naughty List, Stampede and Herd (owner, 2026-12-11). Herd is per OTHER reindeer out on the
  *  field and is deliberately uncapped. */
 export const NAUGHTY_BOSS_MULT = 1.25;
-export const STAMPEDE_MULT = 2;
+/** Stampede is front-loaded on purpose (owner, 2026-12-11): the first STAMPEDE_HITS swings
+ *  after deploying land at STAMPEDE_MULT, and the reindeer's own stats sit below a top
+ *  ordinary's, so a herd wins the opening and falls behind in a long fight. */
+export const STAMPEDE_MULT = 3;
+export const STAMPEDE_HITS = 5;
 export const HERD_DAMAGE_PER_REINDEER = 0.1;
 export const MINI_ENEMY_STUN_MS = 2000;
 export const MINI_CARRIER_STUN_MS = 1000;

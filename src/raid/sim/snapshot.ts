@@ -2,7 +2,7 @@
 // a battle and by the replay tests. Split out of BattleSim.ts.
 import type { BattleSim } from "../BattleSim";
 import { activatedGroupsOf } from "../../zombie/abilities";
-import { GRABBER_CONTACT_DEG, HEAL_AOE_MS, laserInterval } from "./constants";
+import { GRABBER_CONTACT_DEG, HEAL_AOE_MS, STAMPEDE_HITS, laserInterval } from "./constants";
 import type { BattleSimSnapshot } from "./units";
 import { refreshRulings } from "./dualMechanics";
 
@@ -107,7 +107,7 @@ export function restore(sim: BattleSim, snapshot: BattleSimSnapshot): void {
     phaseFxSeq: u.phaseFxSeq ?? 0,
     teleportPending: u.teleportPending ?? false,
     teleportFxSeq: u.teleportFxSeq ?? 0,
-    stampedeReady: u.stampedeReady ?? u.abilities.includes("stampede"),
+    stampedeHits: u.stampedeHits ?? (u.abilities.includes("stampede") ? STAMPEDE_HITS : 0),
     sleighLeadId: u.sleighLeadId ?? null,
     sleighSlot: u.sleighSlot ?? 0,
     sleighing: u.sleighing ?? false,

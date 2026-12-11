@@ -149,7 +149,7 @@ export const ABILITY_POOL: Record<string, AbilityMeta> = {
   // The Christmas zombies (owner, 2026-12-11).
   slayRide: { label: "Slay Ride", effect: "Once per fight: rides in on his sleigh with up to 4 waiting Reindeer zombies, all deployed together", desc: "Harness the reindeer (use before sending zombie)", icon: `${AB}ability_slayRide.png` },
   naughtyList: { label: "Naughty List", effect: "+25% Damage to bosses, Epic Bosses included", desc: "He knows which bosses have been bad", icon: `${AB}ability_naughtyList.png` },
-  stampede: { label: "Stampede", effect: "The first hit after deploying does double damage", desc: "Charges in antlers first", icon: `${AB}ability_stampede.png` },
+  stampede: { label: "Stampede", effect: "The first 5 hits after deploying do triple damage", desc: "Charges in antlers first", icon: `${AB}ability_stampede.png` },
   herd: { label: "Herd", effect: "+10% Damage for each other Reindeer zombie deployed", desc: "Stronger together", icon: `${AB}ability_herd.png` },
   petrify: { label: "Petrify", effect: "On deploy, turns a boss on its perch to stone for 5 seconds; a boss can't be frozen again for 20 seconds", desc: "Stops the boss in its tracks", icon: `${AB}ability_block.png` },
 };

@@ -281,10 +281,10 @@ export function bossMult(u: SimUnit, foe: SimUnit): number {
   return foe.isBoss && u.abilities.includes("naughtyList") ? NAUGHTY_BOSS_MULT : 1;
 }
 
-/** Stampede: the first swing to land after deploying is doubled, and spends it. */
+/** Stampede: each of the first STAMPEDE_HITS swings to land after deploying is tripled. */
 export function takeStampede(u: SimUnit): number {
-  if (!u.stampedeReady) return 1;
-  u.stampedeReady = false;
+  if (u.stampedeHits <= 0) return 1;
+  u.stampedeHits--;
   return STAMPEDE_MULT;
 }
 

@@ -4,7 +4,7 @@ import type { ZombieDef } from "../assets";
 import { BattleSim } from "./BattleSim";
 import type { CombatUnit } from "./types";
 import { unitAbilityAt } from "../zombie/traits";
-import { CHARGE_X, SLAY_RIDE_STUN_MS_PER_REINDEER, SLEIGH_FOCUS_MULT } from "./sim/constants";
+import { CHARGE_X, SLAY_RIDE_STUN_MS_PER_REINDEER, SLEIGH_FOCUS_MULT, STAMPEDE_HITS, STAMPEDE_MULT } from "./sim/constants";
 import { herdMult } from "./sim/combat";
 import {
   CHRISTMAS_ZOMBIE_KEYS, REINDEER_KEYS, REINDEER_ZOMBIE_KEY, RUDOLPH_ZOMBIE_KEY, ZANTA_KEYS, ZANTA_ZOMBIE_KEY,
@@ -216,10 +216,16 @@ describe("Naughty List, Stampede and Herd", () => {
     return out;
   };
 
-  it("Stampede doubles the first hit only", () => {
-    const [first, second, third] = hits([deer("d", { abilities: ["stampede"] })], foe());
-    expect(first).toBe(second * 2);
-    expect(third).toBe(second);
+  it("Stampede triples the first five hits, then stops", () => {
+    const plain = hits([deer("d")], foe(), 1)[0];
+    const out = hits([deer("d", { abilities: ["stampede"] })], foe(), STAMPEDE_HITS + 2);
+    expect(out.slice(0, STAMPEDE_HITS)).toEqual(Array(STAMPEDE_HITS).fill(plain * STAMPEDE_MULT));
+    expect(out.slice(STAMPEDE_HITS)).toEqual([plain, plain]);
+  });
+
+  it("the reindeer hit softer than they started (Stampede carries their opening)", () => {
+    expect([REINDEER_ZOMBIE_KEY, RUDOLPH_ZOMBIE_KEY, "ZombieActorRegularBlitzen", "ZombieActorRegularPrancer"]
+      .map((k) => def(k).str)).toEqual([12.8, 14.4, 15.2, 16]);
   });
 
   it("Naughty List adds a quarter against a boss and nothing against its wave", () => {
