@@ -146,6 +146,19 @@ describe("Slay Ride", () => {
     expect(ride(4, false)).toMatchObject({ stuns: [], blasts: 0 }); // walking in does nothing
   });
 
+  it("the blast is every rider's Explode at once: 10x each one's hit, Naughty List too, bosses included", () => {
+    const sim = new BattleSim([zanta("zanta", { abilities: ["slayRide", "naughtyList"] }), deer("d1", { str: 20 }), deer("d2")], [foe({ isBoss: true })]);
+    sim.activate("slayRide");
+    const before = sim.enemies.map((e) => e.hp);
+    expect(run(sim, () => sim.enemies[0].stunMs > 0)).toBe(true);
+    const lost = sim.enemies.map((e, i) => before[i] - e.hp);
+    const blast = 10 * (at(sim, "d1").damage + at(sim, "d2").damage + at(sim, "zanta").damage * 1.25);
+    for (const l of lost) {
+      expect(l).toBeGreaterThanOrEqual(blast - 1);
+      expect(l).toBeLessThan(blast * 1.5); // the blast, plus at most a swing or two
+    }
+  });
+
   it("after the crash the team walks on into its proper places in the line", () => {
     const sim = new BattleSim([zanta(), ...[1, 2, 3, 4].map((n) => deer(`d${n}`))], [foe()]);
     sim.activate("slayRide");

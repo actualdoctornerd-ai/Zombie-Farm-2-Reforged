@@ -7,7 +7,7 @@ import {
 } from "../combatStats";
 import {
   CENTER_Y, COMBAT_ZONE_DEPTH, ENEMY_SPAWN_X, HEAL_AOE_MS, HEAL_POWER_MULT, MINI_CARRIER_STUN_MS,
-  MINI_ENEMY_STUN_MS, MINI_MOUNT_MS, SLAY_RIDE_TEAM, advanceSpeed,
+  MINI_ENEMY_STUN_MS, MINI_MOUNT_MS, SLAY_RIDE_STUN_MS_PER_REINDEER, SLAY_RIDE_TEAM, advanceSpeed,
 } from "./constants";
 import type { SimUnit } from "./units";
 import { isSigned } from "./dualMechanics";
@@ -249,6 +249,27 @@ export function stepWindup(sim: BattleSim, p: SimUnit, foe: SimUnit | null, dtMs
     p.explodeFxSeq++;
     dealDamage(sim, p, p.hp, false);
   }
+}
+
+/** Slay Ride's crash (owner, 2026-12-11): "a big burst of damage that deploys a bunch of dudes
+ *  at once". The sleigh blows up on what it hits like a Mini's Explode with no fuse and no
+ *  casualty, and EVERY rider counts: each reindeer pulling it and Zanta add an Explode's 10x
+ *  of their own hit (Zanta's Naughty List included), to every enemy on the field, with
+ *  Explode Ver.2's reach so a boss takes it too. The stun is the sleigh's own, a second per
+ *  reindeer, on the enemy it ran into. Riders = every unit still holding this ride's claim. */
+export function sleighCrash(sim: BattleSim, p: SimUnit, foe: SimUnit): void {
+  const factor = ACTIVATED_ABILITY.explodeV2!.damageFactor;
+  const riders = sim.players.filter((q) => q.alive && q.sleighStun);
+  for (const e of sim.enemies) {
+    if (!e.alive || e.state === "queued" || e.state === "structure" || e.state === "descending") continue;
+    if (e.isTurned) continue; // one of YOUR zombies, as for Explode
+    const hit = Math.max(1, Math.round(riders.reduce((sum, q) => sum + q.damage * factor * bossMult(q, e), 0)));
+    recordAbilityKill(sim, "slayRide", e, () => dealDamage(sim, e, hit, true));
+    sim.playerDamage += hit;
+  }
+  stunEnemy(sim, foe, SLAY_RIDE_STUN_MS_PER_REINDEER * p.sleighTeam, "slayRide", p);
+  foe.explodeFxSeq++;
+  p.struckThisTick = true;
 }
 
 /** Run `deal` and note it if it was the blow that finished `target`.
