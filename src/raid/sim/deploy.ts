@@ -4,7 +4,7 @@ import type { BattleSim } from "../BattleSim";
 import { isLineRole } from "../pvp";
 import {
   BRAIN_AUTO_MS, BUTTERFLY_AUTO_MS, CENTER_Y, CHARGE_STEPS, CHARGE_TAP_FLOOR, CHARGE_X,
-  LAUNCH_SPEED, LOANED_AFTER_DEPLOYS, MEDUSA_FREEZE_LOCK_MS, MEDUSA_FREEZE_MS, MEDUSA_GAZE_MS,
+  LAUNCH_SPEED, LOANED_AFTER_DEPLOYS, MEDUSA_FREEZE_LOCK_MS, MEDUSA_FREEZE_MS, MEDUSA_GAZE_MS, SLEIGH_FOCUS_MULT,
   clamp, hash, stringSeed,
 } from "./constants";
 import type { SimUnit } from "./units";
@@ -13,12 +13,19 @@ import { cycleMs } from "./targeting";
 import { stunEnemy } from "./combat";
 import { refreshFrontLine } from "./formation";
 
+/** How long `p`'s focus bar takes to fill. Zanta with a sleigh harnessed takes twice as
+ *  long (owner, 2026-12-11): the sleigh puts five zombies out at once, and that head start
+ *  is paid for in the wait before it. */
+function focusMs(sim: BattleSim, p: SimUnit): number {
+  return sim.focusChargeMs * (sleighTeam(sim, p).length ? SLEIGH_FOCUS_MULT : 1);
+}
+
 /** Advance the charging zombie's focus bar, running the bubble minigame unless
  *  Concentration is active. See CHARGE_STEPS: the fill clamps to the next
  *  threshold so a big frame can't skip a distraction. */
 export function stepCharge(sim: BattleSim, p: SimUnit, dtMs: number) {
   if (sim.concentration) {
-    p.charge = Math.min(1, p.charge + dtMs / sim.focusChargeMs);
+    p.charge = Math.min(1, p.charge + dtMs / focusMs(sim, p));
     if (p.charge >= 1) releaseCharger(sim, p);
     return;
   }
@@ -28,7 +35,7 @@ export function stepCharge(sim: BattleSim, p: SimUnit, dtMs: number) {
       if (p.bubbleMs <= 0) releaseCharger(sim, p);
       return;
     }
-    p.charge = Math.min(1, p.charge + dtMs / sim.focusChargeMs);
+    p.charge = Math.min(1, p.charge + dtMs / focusMs(sim, p));
     if (p.charge >= 1) { p.awaitRelease = true; p.bubbleMs = BRAIN_AUTO_MS; }
     return;
   }
@@ -43,7 +50,7 @@ export function stepCharge(sim: BattleSim, p: SimUnit, dtMs: number) {
     return;
   }
   const next = CHARGE_STEPS[p.distractStep] ?? 1;
-  p.charge = Math.min(next, p.charge + dtMs / sim.focusChargeMs);
+  p.charge = Math.min(next, p.charge + dtMs / focusMs(sim, p));
   if (p.charge >= next) {
     p.distractStep++;
     if (next >= 1) {

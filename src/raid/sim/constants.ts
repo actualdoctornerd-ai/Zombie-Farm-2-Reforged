@@ -245,6 +245,8 @@ export const SLAY_RIDE_TEAM = 4;
 export const SLEIGH_BASE_SPEED = 200;
 export const SLEIGH_SPEED_PER_REINDEER = 45;
 export const SLEIGH_SPACING = 38;
+/** Zanta's focus bar fills this many times slower while a sleigh is harnessed to him. */
+export const SLEIGH_FOCUS_MULT = 2;
 /** Slay Ride's crash: the sleigh blows up against what it runs into and stuns it for one
  *  second per reindeer pulling it (owner, 2026-12-11), so a full team holds it 4 s. */
 export const SLAY_RIDE_STUN_MS_PER_REINDEER = 1000;
