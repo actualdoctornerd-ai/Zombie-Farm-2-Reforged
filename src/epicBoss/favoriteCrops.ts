@@ -1,4 +1,5 @@
-import { christmasOn, FESTIVE_OWL_ID, FESTIVE_OWL_LURE_CHANCE, HOLLY_CROP_KEY } from "../christmasEvent";
+import { christmasOn, FESTIVE_OWL_ID, FESTIVE_OWL_LURE_CHANCE, FESTIVE_OWL_TOKEN_CHANCE, HOLLY_CROP_KEY } from "../christmasEvent";
+import { dropsEpicBossToken } from "./tokens";
 
 /** Every Epic Boss has a FAVOURITE CROP: the one thing growing on this farm it cannot
  *  leave alone. Harvesting it does two things, both of them for that boss and no other:
@@ -162,4 +163,15 @@ export function luresEpicBoss(
 ): boolean {
   if (bossId === FESTIVE_OWL_ID) return random() < FESTIVE_OWL_LURE_CHANCE;
   return random() < epicBossStartChance(growMs);
+}
+
+/** Did this harvest, made while `bossId`'s event is running, yield a Boss Token? The running
+ *  boss's favourite rolls a quarter better on the ordinary curve (tokens.ts); Holly under
+ *  Festive Foul Owl has a flat rate of its own instead (FESTIVE_OWL_TOKEN_CHANCE), since its
+ *  one-hour timer sits at the bottom of that curve. */
+export function harvestDropsEpicBossToken(
+  bossId: string, crop: { key: string; growMs: number; value: number }, random: () => number = Math.random,
+): boolean {
+  if (bossId === FESTIVE_OWL_ID && crop.key === HOLLY_CROP_KEY) return random() < FESTIVE_OWL_TOKEN_CHANCE;
+  return dropsEpicBossToken(crop.growMs, crop.value, random, isFavoriteCrop(bossId, crop.key));
 }

@@ -6,7 +6,8 @@ import placeables from "../public/assets/placeables.json";
 import { CHRISTMAS_QUEST_ZOMBIES, FESTIVE_OWL_LEVEL, holidayDecorPlaced, HOLLY_CROP_KEY } from "./christmasEvent";
 import { CHRISTMAS_ENDS_AT, CHRISTMAS_QUEST_IDS, questInSeason } from "./decorThemes";
 import { EPIC_BOSSES, epicBossAvailableInGame, epicBossById, epicBossDamage, epicBossUnlockLevel } from "./epicBoss/catalog";
-import { bossForFavoriteCrop, isFavoriteCrop } from "./epicBoss/favoriteCrops";
+import { bossForFavoriteCrop, harvestDropsEpicBossToken, isFavoriteCrop, luresEpicBoss } from "./epicBoss/favoriteCrops";
+import { epicBossTokenChance } from "./epicBoss/tokens";
 import { hollyTimeLeft } from "./ui/panels/hollyBoard";
 
 type Quest = { rewardType: number; rewardItem: string; rewardItemKey: string; epicEvent: boolean;
@@ -56,6 +57,21 @@ describe("the Christmas event", () => {
     expect(bossForFavoriteCrop(HOLLY_CROP_KEY)).toBe(owl.id);
     expect(isFavoriteCrop(owl.id, HOLLY_CROP_KEY)).toBe(true);
     expect(isFavoriteCrop("foul-owl", HOLLY_CROP_KEY)).toBe(false);
+  });
+
+  it("brings the owl on 1 Holly harvest in 100, and pays a token on 1 in 10 while he is here", () => {
+    const at = (r: number) => () => r;
+    expect(luresEpicBoss(3_600_000, at(0.0099), "festive-foul-owl")).toBe(true);
+    expect(luresEpicBoss(3_600_000, at(0.0101), "festive-foul-owl")).toBe(false);
+    const holly = { key: HOLLY_CROP_KEY, growMs: 3_600_000, value: 160 };
+    expect(harvestDropsEpicBossToken("festive-foul-owl", holly, at(0.099))).toBe(true);
+    expect(harvestDropsEpicBossToken("festive-foul-owl", holly, at(0.101))).toBe(false);
+    // Any other crop under the owl, and Holly under any other boss, stays on the ordinary curve.
+    const potato = { key: "potato", growMs: 4 * 3_600_000, value: 160 };
+    const curve = epicBossTokenChance(potato.growMs, potato.value);
+    expect(harvestDropsEpicBossToken("festive-foul-owl", potato, at(curve - 1e-6))).toBe(true);
+    expect(harvestDropsEpicBossToken("festive-foul-owl", potato, at(curve + 1e-6))).toBe(false);
+    expect(harvestDropsEpicBossToken("foul-owl", holly, at(0.05))).toBe(false);
   });
 
   it("counts Christmas decor, winter decor and snowmen that are standing", () => {

@@ -32,8 +32,14 @@ export const christmasOn = (): boolean => themeAvailable("christmas");
 
 /** One Holly harvest's chance of bringing Festive Foul Owl when no event is running. Flat per
  *  harvest, unlike the other bosses' plot-day rate: Holly's one-hour timer IS the event, so
- *  planting it more often is meant to work. Sixty plants a day is a visit every 2-3 days. */
-export const FESTIVE_OWL_LURE_CHANCE = 1 / 150;
+ *  planting it more often is meant to work. Raised from 1/150 (owner, 2026-12-12): the owl
+ *  should be easy to farm for anyone growing Holly. A 20-plot patch is a visit in ~5 hours. */
+export const FESTIVE_OWL_LURE_CHANCE = 1 / 100;
+/** One Holly harvest's chance of a Boss Token while Festive Foul Owl is here (owner,
+ *  2026-12-12). Holly's one-hour timer sits at the bottom of the ordinary token curve
+ *  (about 1 in 46 even as his favourite), so it gets its own flat rate: 20 plots of Holly
+ *  pay about 2 tokens an hour. */
+export const FESTIVE_OWL_TOKEN_CHANCE = 1 / 10;
 
 /** An Epic Boss run's end: Festive Foul Owl leaves when Christmas does. */
 export const epicRunEndsAt = (bossId: string, startedAt: number, durationMs: number): number =>

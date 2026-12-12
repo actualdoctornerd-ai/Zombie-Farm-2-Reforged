@@ -51,8 +51,7 @@ import { MutationPortraits } from "./zombie/mutationPortrait";
 import { configureMutationVisibilityScope } from "./zombie/mutationVisibility";
 import { DR_GROUNDHOG, epicBossById } from "./epicBoss/catalog";
 import { EpicBossManager } from "./epicBoss/EpicBossManager";
-import { dropsEpicBossToken } from "./epicBoss/tokens";
-import { isFavoriteCrop } from "./epicBoss/favoriteCrops";
+import { harvestDropsEpicBossToken } from "./epicBoss/favoriteCrops";
 import { offerFullscreenPrompt } from "./ui/panels/fullscreenPrompt";
 import {
   choosePlayMode, getPreferredPlayMode, setPreferredPlayMode, showOnlineUnavailable,
@@ -587,7 +586,7 @@ async function main() {
     const run = state.epicBossRun;
     const def = epicBossById(run?.bossId);
     if (!run || !def || !new EpicBossManager(def).isActive(run)
-      || !dropsEpicBossToken(crop.growMs, crop.value, Math.random, isFavoriteCrop(def.id, crop.key))) return false;
+      || !harvestDropsEpicBossToken(def.id, crop)) return false;
     state.setEpicBossRun({ ...run, tokenCount: (run.tokenCount ?? 0) + 1 });
     // Online, tell the server about it. Grants for THIS run fold into one command, so a
     // field-wide Insta-Harvest that turns up a dozen tokens still costs one command.
