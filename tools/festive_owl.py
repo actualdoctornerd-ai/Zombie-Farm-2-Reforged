@@ -123,7 +123,7 @@ across=lambda p:'../foul-owl/'+p
 for a in cat['levelAssets']: a['sprite']=across(a['sprite'])
 for l in cat['loot']: l['sprite']=across(l['sprite'])
 for k in ('music','punchSfx','lootIcon'): cat[k]=across(cat[k])
-cat.update(id='festive-foul-owl',sourceId=104,name='Festive Foul Owl',availableInGame=False,baseHp=1250,
+cat.update(id='festive-foul-owl',sourceId=104,name='Festive Foul Owl',baseHp=1250,
   multipliers=[2,4,8,13,20,30,42,58,78,104,135,170],maxLevel=12,
   damageMultipliers=[1,1,1,1,1,1,1.5,2,2.5,3,3.5,4],questIds=['20100','20101'],
   introText='Festive Foul Owl is here',successText='You beat Festive Foul Owl! Keep growing Holly and he will be back.',

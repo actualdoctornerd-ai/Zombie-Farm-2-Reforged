@@ -317,6 +317,5 @@
   "portrait": "portrait.png",
   "lootIcon": "../foul-owl/loot-icon.png",
   "questIcon": "quest-icon.png",
-  "bossTexture": "boss.png",
-  "availableInGame": false
+  "bossTexture": "boss.png"
 }

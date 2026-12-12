@@ -96,6 +96,9 @@ describe("Holiday Cheer", () => {
       wantsGiftCount({ completed, progress: [{ questId: "20112", counts }] });
     expect(wantsGiftCount({ completed: [], progress: [] })).toBe(false);
     expect(at([3, 0])).toBe(true);
+    // No Holly harvested yet: the gifts still count (launch day left these players at 0/5).
+    expect(at([0, 0])).toBe(true);
+    expect(at([0, 3])).toBe(true);
     expect(at([50, 5])).toBe(false);
     expect(at([50, 5], ["20112"])).toBe(false);
     vi.setSystemTime(CHRISTMAS_ENDS_AT + 1);
@@ -176,42 +179,48 @@ describe("the Holly leaderboard", () => {
     });
   };
 
-  it("ranks the top fifty and tells the caller their own place", async () => {
+  it("ranks the top 500 and tells the caller their own place", async () => {
     const { db, raw } = openDb();
-    seed(raw, [0, ...Array.from({ length: 51 }, (_, i) => (i + 1) * 10)]); // 51 growers
+    seed(raw, [0, ...Array.from({ length: 501 }, (_, i) => (i + 1) * 10)]); // 501 growers
     const board = await hollyBoard(db, "a1", NOW);
-    expect(board.entries).toHaveLength(50);
-    expect(board.entries[0]).toEqual({ rank: 1, name: "Farmer 51", holly: 510 });
-    expect(board.me).toEqual({ rank: 51, holly: 10 });
+    expect(board.entries).toHaveLength(500);
+    expect(board.entries[0]).toEqual({ rank: 1, name: "Farmer 501", holly: 5010 });
+    expect(board.me).toEqual({ rank: 501, holly: 10 });
     expect((await hollyBoard(db, "a0", NOW)).me).toBeNull(); // grew none, so unranked
-    expect((await hollyBoard(db, "a51", NOW)).entries[0].self).toBe(true);
+    expect((await hollyBoard(db, "a501", NOW)).entries[0].self).toBe(true);
   });
 
-  it("gives each place what the owner asked for", () => {
+  it("gives each place what the owner asked for (tiers widened 10x)", () => {
     const [rudolph, blitzen, prancer, frost] = ["ZombieActorRegularRudolph", "ZombieActorRegularBlitzen",
       "ZombieActorRegularPrancer", "ZombieActorLargeJackFrost"];
     expect(hollyPrizes(1)).toEqual([rudolph, blitzen, prancer, frost]);
-    expect(hollyPrizes(2)).toEqual([rudolph, blitzen, prancer]);
-    expect(hollyPrizes(3)).toEqual([rudolph, blitzen, prancer]);
-    expect(hollyPrizes(4)).toEqual([rudolph, blitzen]);
-    expect(hollyPrizes(10)).toEqual([rudolph, blitzen]);
-    expect(hollyPrizes(11)).toEqual([rudolph]);
-    expect(hollyPrizes(50)).toEqual([rudolph]);
-    expect(hollyPrizes(51)).toEqual([]);
+    expect(hollyPrizes(10)).toEqual([rudolph, blitzen, prancer, frost]);
+    expect(hollyPrizes(11)).toEqual([rudolph, blitzen, prancer]);
+    expect(hollyPrizes(30)).toEqual([rudolph, blitzen, prancer]);
+    expect(hollyPrizes(31)).toEqual([rudolph, blitzen]);
+    expect(hollyPrizes(100)).toEqual([rudolph, blitzen]);
+    expect(hollyPrizes(101)).toEqual([rudolph]);
+    expect(hollyPrizes(500)).toEqual([rudolph]);
+    expect(hollyPrizes(501)).toEqual([]);
   });
 
-  it("pays the prizes once, and only after the event", async () => {
+  it("pays each winner once, best first, a bounded number per run, and only after the event", async () => {
     const { db, raw } = openDb();
-    seed(raw, [1, ...Array.from({ length: 51 }, (_, i) => 200 - i)]); // 52 growers, a0 last
+    seed(raw, [1, ...Array.from({ length: 501 }, (_, i) => 1000 - i)]); // 502 growers, a0 last
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT - 1)).toBeNull();
-    const paid = await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 60_000);
-    expect(paid!.map((w) => w.accountId)).toEqual(Array.from({ length: 50 }, (_, i) => `a${i + 1}`));
-    const won = raw.prepare("SELECT account_id, zombie_key, stored FROM roster_v3").all() as { account_id: string; stored: number }[];
-    expect(won).toHaveLength(50 + 10 + 3 + 1);
+    const ids = (from: number, n: number) => Array.from({ length: n }, (_, i) => `a${from + i}`);
+    const runs: string[][] = [];
+    for (let hour = 0; hour < 6; hour++) {
+      runs.push((await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 60_000 + hour * 3_600_000))?.map((w) => w.accountId) ?? []);
+    }
+    expect(runs.map((r) => r.length)).toEqual([150, 150, 150, 50, 0, 0]);
+    expect(runs.flat()).toEqual(ids(1, 500));
+    const won = raw.prepare("SELECT account_id, stored FROM roster_v3").all() as { account_id: string; stored: number }[];
+    expect(won).toHaveLength(500 + 100 + 30 + 10);
     expect(won.every((u) => u.stored === 1)).toBe(true);
-    expect(won.some((u) => u.account_id === "a0" || u.account_id === "a51")).toBe(false);
-    expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 3_700_000)).toBeNull();
-    expect(raw.prepare("SELECT COUNT(*) AS n FROM roster_v3").get()).toEqual({ n: won.length });
+    expect(won.some((u) => u.account_id === "a0" || u.account_id === "a501")).toBe(false);
+    expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 13 * 86_400_000)).toBeNull();
+    expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 15 * 86_400_000)).toBeNull();
   });
 
   it("stays paid when the winner's account (and its audit rows) goes away", async () => {
@@ -219,9 +228,11 @@ describe("the Holly leaderboard", () => {
     seed(raw, Array.from({ length: 12 }, (_, i) => 200 - i));
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 60_000)).toHaveLength(12);
     const before = (raw.prepare("SELECT COUNT(*) AS n FROM roster_v3").get() as { n: number }).n;
-    // What deleting #1 does to the payout markers: audit rows cascade with the account.
+    // What deleting #1 does to the payout markers: audit rows cascade with the account. The
+    // others keep their own rows, so nobody is paid twice.
     raw.prepare("DELETE FROM audit_events_v3 WHERE account_id = 'a0'").run();
     raw.prepare("DELETE FROM roster_v3 WHERE account_id = 'a0'").run();
+    raw.prepare("DELETE FROM gameplay_documents_v3 WHERE account_id = 'a0'").run();
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 3_700_000)).toBeNull();
     expect((raw.prepare("SELECT COUNT(*) AS n FROM roster_v3").get() as { n: number }).n).toBe(before - 4);
   });

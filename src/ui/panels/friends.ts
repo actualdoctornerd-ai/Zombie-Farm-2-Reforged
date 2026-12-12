@@ -182,7 +182,7 @@ export function openSocial(hud: Hud) {
   if ((hud.socialOnline?.() ?? false) && ACTIVE_THEMES.includes("christmas") &&
       Date.now() < CHRISTMAS_ENDS_AT + 7 * 86_400_000) {
     choices.appendChild(choice(
-      "Holly Leaderboard", "The top 50 win special Christmas zombies", 0,
+      "Holly Leaderboard", "The top 500 win special Christmas zombies", 0,
       () => openHollyBoardPanel(hud),
     ));
   }

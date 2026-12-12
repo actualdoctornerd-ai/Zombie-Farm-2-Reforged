@@ -40,33 +40,44 @@ export async function hollyBoard(db: D1Database, accountId: string, now: number)
   };
 }
 
-/** Once, after the event: put the top fifty's prize zombies in their Mausoleums. Called hourly;
- *  the audit rows below are what make it happen a single time. The first one leads the batch,
- *  so a second run racing this one fails as a whole on its primary key. Every winner gets a row
- *  of their own, not just #1, because audit rows go with a deleted account: a single marker on
- *  #1 would vanish if #1 deleted their account inside the pay window, and everyone would be
- *  paid again. The check reads the whole `holly2026:prizes` id range (primary-key index). */
+/** After the event: put the winners' prize zombies in their Mausoleums. Called hourly.
+ *
+ *  Each winner is paid in a batch of their own that leads with their audit row
+ *  (`holly2026:prizes:<accountId>`), so a winner is paid once: a run that finds the row skips
+ *  them, and a run racing another fails that winner's batch on the primary key. With up to 500
+ *  winners (~1,100 writes) one invocation would overrun the Worker's D1 query budget, so a run
+ *  pays at most PER_RUN of them, best rank first, and the next hourly run carries on. The top
+ *  100 (every tier above Rudolph) are therefore paid in the first run, before anything can
+ *  move the ranking: Holly stops counting at the end, and only an account deletion inside the
+ *  window could shift a later, unpaid place. */
 const PAID_ID = "holly2026:prizes";
 const PAY_WINDOW_MS = 14 * 86_400_000;
+const PER_RUN = 150;
 
 export async function payHollyPrizes(
   db: D1Database, now: number, newId: () => string = () => crypto.randomUUID()
 ): Promise<{ accountId: string; rank: number; holly: number; prizes: string[] }[] | null> {
   if (now < CHRISTMAS_ENDS_AT || now > CHRISTMAS_ENDS_AT + PAY_WINDOW_MS) return null;
-  if (await db.prepare("SELECT 1 FROM audit_events_v3 WHERE id >= ? AND id < ? LIMIT 1")
-    .bind(PAID_ID, `${PAID_ID};`).first()) return null;
+  const paidRows = await db.prepare("SELECT id FROM audit_events_v3 WHERE id >= ? AND id < ?")
+    .bind(PAID_ID, `${PAID_ID};`).all<{ id: string }>();
+  const paid = new Set((paidRows.results ?? []).map((row) => row.id));
   const winners = (await hollyRanking(db)).slice(0, HOLLY_BOARD_SIZE).map((row, i) => ({
     accountId: row.account_id, rank: i + 1, holly: row.holly, prizes: hollyPrizes(i + 1),
-  }));
-  if (!winners.length) return null;
-  await db.batch([
-    db.prepare(`INSERT INTO audit_events_v3(id, account_id, kind, detail_json, created_at)
-      VALUES (?, ?, 'holly_prizes', ?, ?)`).bind(PAID_ID, winners[0].accountId, JSON.stringify(winners), now),
-    ...winners.slice(1).map((w) => db.prepare(`INSERT INTO audit_events_v3(id, account_id, kind, detail_json, created_at)
-      VALUES (?, ?, 'holly_prizes', ?, ?)`).bind(`${PAID_ID}:${w.accountId}`, w.accountId, JSON.stringify(w), now)),
-    ...winners.flatMap((w) => w.prizes.map((key) => db.prepare(`INSERT INTO roster_v3
-      (account_id, unit_id, zombie_key, stored, created_at) VALUES (?, ?, ?, 1, ?)`)
-      .bind(w.accountId, newId(), key, now))),
-  ]);
-  return winners;
+  })).filter((w) => !paid.has(`${PAID_ID}:${w.accountId}`)).slice(0, PER_RUN);
+  const done: typeof winners = [];
+  for (const w of winners) {
+    try {
+      await db.batch([
+        db.prepare(`INSERT INTO audit_events_v3(id, account_id, kind, detail_json, created_at)
+          VALUES (?, ?, 'holly_prizes', ?, ?)`).bind(`${PAID_ID}:${w.accountId}`, w.accountId, JSON.stringify(w), now),
+        ...w.prizes.map((key) => db.prepare(`INSERT INTO roster_v3
+          (account_id, unit_id, zombie_key, stored, created_at) VALUES (?, ?, ?, 1, ?)`)
+          .bind(w.accountId, newId(), key, now)),
+      ]);
+      done.push(w);
+    } catch {
+      // Already paid by a run racing this one (primary key), or the account just went away.
+    }
+  }
+  return done.length ? done : null;
 }

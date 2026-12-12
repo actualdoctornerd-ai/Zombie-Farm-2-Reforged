@@ -20,7 +20,9 @@ export const GENERAL_LARVAELUS = larvaRaw as EpicBossDef;
 export const MYSTICAL_MAMBA = mambaRaw as EpicBossDef;
 export const GALACTIC_GROUNDHOG = galacticGroundhogRaw as EpicBossDef;
 /** Christmas only: lured by Holly Berry or brought by Tis the Season, never bought, so he is
- *  found by id but kept out of EPIC_BOSSES (the shop list). See src/christmasEvent.ts. */
+ *  found by id but kept out of EPIC_BOSSES (the shop list). See src/christmasEvent.ts.
+ *  He is NOT `availableInGame: false`: that flag makes the Worker refuse to start a fight
+ *  with him at all, which is what shut every owl fight out on launch day (2026-12-11). */
 export const FESTIVE_FOUL_OWL = festiveOwlRaw as EpicBossDef;
 export const EPIC_BOSSES: readonly EpicBossDef[] = [
   DR_GROUNDHOG, LOCO_LOCUST, BULLY_FROG, FOUL_OWL, SKUNKARELLA,

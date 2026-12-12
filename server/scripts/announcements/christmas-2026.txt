@@ -5,10 +5,10 @@ Christmas has come to the farm! The event runs until January 1st, when it ends.
 - New Christmas quests: grow Holly and place holiday decor to earn brains and Zanta Clause.
 - From level 20, harvesting Holly can bring Festive Foul Owl to your farm. Beat stage 6 for a Reindeer Zombie and stage 12 for Rudolph.
 
-Holly Leaderboard: every Holly Berry you harvest counts. You can see it in the Holly Jolly Christmas quest or under Social. When the event ends on January 1st, the top 50 win Christmas zombies, and prizes add up (1st place gets all four):
-- 1st place: Jack Frost
-- Top 3: Prancer Zombie
-- Top 10: Blitzen Zombie
-- Top 50: Rudolph Zombie
+Holly Leaderboard: every Holly Berry you harvest counts. You can see it in the Holly Jolly Christmas quest or under Social. When the event ends on January 1st, the top 500 win Christmas zombies, and prizes add up (the top 10 get all four):
+- Top 10: Jack Frost
+- Top 30: Prancer Zombie
+- Top 100: Blitzen Zombie
+- Top 500: Rudolph Zombie
 
 Merry Christmas all!

@@ -50,7 +50,8 @@ describe("the Christmas event", () => {
   it("puts Festive Foul Owl on Holly alone, never in the shop", () => {
     const owl = epicBossById("festive-foul-owl")!;
     expect(EPIC_BOSSES).not.toContain(owl);
-    expect(epicBossAvailableInGame(owl.id)).toBe(false);
+    // Fightable (the Worker refuses a boss that is not available in game), just not for sale.
+    expect(epicBossAvailableInGame(owl.id)).toBe(true);
     expect(epicBossUnlockLevel(owl)).toBe(FESTIVE_OWL_LEVEL);
     expect(bossForFavoriteCrop(HOLLY_CROP_KEY)).toBe(owl.id);
     expect(isFavoriteCrop(owl.id, HOLLY_CROP_KEY)).toBe(true);

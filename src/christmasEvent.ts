@@ -56,28 +56,30 @@ export function holidayDecorPlaced(
   return n;
 }
 
-/** The Holly leaderboard's places, and what each wins when the event ends (owner): the top
- *  fifty get an extra Rudolph, the top ten add Blitzen, the top three add Prancer, and first
- *  place adds Jack Frost. */
+/** The Holly leaderboard's places, and what each wins when the event ends (owner, widened 10x
+ *  on 2026-12-11): the top 500 get a Rudolph, the top 100 add Blitzen, the top 30 add Prancer,
+ *  and the top 10 add Jack Frost. */
 /** The Holly Jolly Christmas chain (50 → 2,500 Holly). Their quest popups carry the board. */
 export const HOLLY_JOLLY_QUEST_IDS: readonly string[] = ["20113", "20114", "20115", "20116", "20117"];
-export const HOLLY_BOARD_SIZE = 50;
+export const HOLLY_BOARD_SIZE = 500;
 export function hollyPrizes(rank: number): string[] {
   if (!(rank >= 1 && rank <= HOLLY_BOARD_SIZE)) return [];
   return [
     RUDOLPH_ZOMBIE_KEY,
-    ...(rank <= 10 ? [BLITZEN_ZOMBIE_KEY] : []),
-    ...(rank <= 3 ? [PRANCER_ZOMBIE_KEY] : []),
-    ...(rank === 1 ? [JACK_FROST_KEY] : []),
+    ...(rank <= 100 ? [BLITZEN_ZOMBIE_KEY] : []),
+    ...(rank <= 30 ? [PRANCER_ZOMBIE_KEY] : []),
+    ...(rank <= 10 ? [JACK_FROST_KEY] : []),
   ];
 }
 
-/** Is it worth counting this account's gifts? Only once Holiday Cheer is under way and until
- *  its five gifts are counted, so an ordinary batch reads nothing extra. */
+/** Is it worth counting this account's gifts? While Holiday Cheer is open and until its five
+ *  gifts are counted, so an ordinary batch reads nothing extra. Gifts count whether or not any
+ *  Holly has been harvested yet: waiting for the first Holly left players who gifted first
+ *  stuck at 0/5 on launch day (2026-12-11). */
 export function wantsGiftCount(quests: {
   completed: readonly string[]; progress: readonly { questId: string; counts: readonly number[] }[];
 }): boolean {
   if (!christmasOn() || quests.completed.includes(HOLIDAY_CHEER_QUEST_ID)) return false;
   const counts = quests.progress.find((p) => p.questId === HOLIDAY_CHEER_QUEST_ID)?.counts;
-  return !!counts && (counts[0] ?? 0) > 0 && (counts[1] ?? 0) < 5;
+  return !!counts && (counts[1] ?? 0) < 5;
 }

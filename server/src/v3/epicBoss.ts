@@ -1,5 +1,5 @@
 import type { EpicBossProjection, QuestProjection } from "../../../src/net/protocol";
-import { epicBossAvailableInGame, epicBossById, epicBossDamage, epicBossDamageTiming, epicBossHp, epicBossUnlockLevel } from "../../../src/epicBoss/catalog";
+import { EPIC_BOSSES, epicBossAvailableInGame, epicBossById, epicBossDamage, epicBossDamageTiming, epicBossHp, epicBossUnlockLevel } from "../../../src/epicBoss/catalog";
 import { FESTIVE_OWL_ID } from "../../../src/christmasEvent";
 import type { EpicBossDef } from "../../../src/epicBoss/types";
 import { ownedLootCounter } from "../loot";
@@ -118,7 +118,11 @@ export async function activate(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const def = bossId === undefined ? DEFAULT_DEF : typeof bossId === "string" ? defFor(bossId) : null;
   if (!def) return { status: 400, body: { error: "unknown_boss" } };
-  if (!epicBossAvailableInGame(def.id)) return { status: 404, body: { error: "boss_unavailable" } };
+  // Only the shop's bosses can be bought. Festive Foul Owl is in the game but never for sale:
+  // he comes from Holly and the Christmas quests, so his fights start but he cannot be activated.
+  if (!epicBossAvailableInGame(def.id) || !EPIC_BOSSES.includes(def)) {
+    return { status: 404, body: { error: "boss_unavailable" } };
+  }
   const [balance, current, questRow] = await Promise.all([
     db.prepare("SELECT gold, brains, xp FROM balances WHERE account_id = ?").bind(accountId)
       .first<{ gold: number; brains: number; xp: number }>(),
