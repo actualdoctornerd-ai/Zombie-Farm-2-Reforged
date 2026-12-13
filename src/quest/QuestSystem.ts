@@ -92,6 +92,12 @@ export class QuestSystem {
    *  a finished quest sat on the rail at 2/2, successor hidden, until the batch
    *  window closed — up to thirty seconds of "did that count?". */
   private previewCompleted = new Set<string>();
+  /** False from construction (and from holdForRestore) until restore() has run. While a
+   *  save is being applied, the state it loads fires onChange and the gauges read the
+   *  loaded farm, but `completed` is still the previous one (empty at boot): judging
+   *  quests then re-completed every finished gauge quest and paid it again on each load
+   *  (Holly Jolly Christmas brains, 2026-12-12). Nothing is judged until restore(). */
+  private restored = false;
 
   constructor(
     private defs: Map<string, QuestDef>,
@@ -103,6 +109,7 @@ export class QuestSystem {
     // Leveling up can satisfy a level gate, so re-check activation on state change.
     // A state change can also move a gauge (an Almanac discovery emits one).
     this.state.onChange(() => {
+      if (!this.restored) return;
       const activated = this.tryActivate();
       if (!this.refreshGauges() && activated) this.hooks.render(this.views());
     });
@@ -119,6 +126,7 @@ export class QuestSystem {
    *  this only redraws the rail and asks for that batch to be sent promptly.
    *  Returns true if it rendered. */
   refreshGauges(): boolean {
+    if (!this.restored) return false;
     let gaugeQuest = false;
     let changed = false;
     let satisfied = false;
@@ -183,6 +191,7 @@ export class QuestSystem {
   }
 
   private onEvent(nid: string, object: string, n: number, aliases: readonly string[] = []) {
+    if (!this.restored) return;
     if (this.hooks.authoritative) {
       const { advanced, completed } = this.previewAuthoritativeEvent(nid, object, n, aliases);
       if (advanced) this.hooks.render(this.views());
@@ -251,7 +260,7 @@ export class QuestSystem {
    *  It terminates: every pass moves at least one id into `completed`, which
    *  `eligible` then permanently excludes. */
   private sweepSatisfied(): boolean {
-    if (this.hooks.authoritative) return false;
+    if (this.hooks.authoritative || !this.restored) return false;
     let closedAny = false;
     for (;;) {
       const finished: string[] = [];
@@ -487,8 +496,14 @@ export class QuestSystem {
     };
   }
 
+  /** A save is about to be applied: judge nothing until restore() installs its quests. */
+  holdForRestore(): void {
+    this.restored = false;
+  }
+
   /** Restore from a save (or start fresh), then activate eligible quests + render. */
   restore(save?: QuestSave) {
+    this.restored = true;
     this.resetAuthoritativePreview();
     if (save) {
       this.completed = new Set(save.completed);
@@ -527,6 +542,7 @@ export class QuestSystem {
     completed: string[];
     progress: { questId: string; counts: number[] }[];
   }): void {
+    this.restored = true;
     this.resetAuthoritativePreview();
     const localCompleted = new Set(this.completed);
     const localActive = new Map([...this.active].map(([id, counts]) => [id, counts.slice()]));

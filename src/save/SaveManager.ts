@@ -783,6 +783,8 @@ export class SaveManager {
   }
 
   private async applySave(data: SaveGame, restoreJobs = true): Promise<void> {
+    // The state loaded below fires onChange long before quests.restore(); see holdForRestore.
+    this.quests.holdForRestore();
     this.loadedFarmBackground = data.farm.background;
     const player = data.player;
     this.state.apply({ name: player.name, gold: player.gold, brains: player.brains, xp: player.xp,

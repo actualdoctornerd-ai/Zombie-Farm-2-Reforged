@@ -253,6 +253,7 @@ describe("QuestSystem client-paced progress", () => {
     const system = new QuestSystem(new Map([[epic.id, epic]]), new GameState(), bus, {
       grantItem: vi.fn(), grantZombie: vi.fn(), completed: vi.fn(), render: vi.fn(),
     });
+    system.restore(); // the game always loads a save (or starts a fresh farm) first
     system.setEpicBossActive(true);
     bus.post(QuestEvent.EpicStageEnemyDefeated, "5");
     const save = system.serialize();
@@ -298,6 +299,7 @@ describe("QuestSystem client-paced progress", () => {
     const system = new QuestSystem(new Map([[epic.id, epic]]), new GameState(), bus, {
       grantItem: vi.fn(), grantZombie, completed: vi.fn(), render: vi.fn(),
     });
+    system.restore(); // the game always loads a save (or starts a fresh farm) first
     system.setEpicBossActive(true, ["1000"]);
     bus.post(QuestEvent.EpicStageEnemyDefeated, "5");
     expect(grantZombie).toHaveBeenCalledTimes(1);
@@ -323,6 +325,7 @@ describe("QuestSystem client-paced progress", () => {
     const system = new QuestSystem(new Map([[epic.id, epic]]), new GameState(), bus, {
       grantItem: vi.fn(), grantZombie: vi.fn(), completed: vi.fn(), render: vi.fn(),
     });
+    system.restore(); // the game always loads a save (or starts a fresh farm) first
     system.setEpicBossActive(true, ["1010"]);
     bus.post(QuestEvent.EpicStageEnemyDefeated, "5");
     system.reopenEpicQuests(["1010"]);
@@ -520,5 +523,53 @@ describe("QuestSystem gauges and sweeps", () => {
     system.applyAuthoritativeChanges([{ questId: "9", counts: [3, 4, 1], completed: true }], true);
     expect(hooks.completed).toHaveBeenCalledTimes(1);
     expect(system.isCompleted("9")).toBe(true);
+  });
+});
+
+describe("QuestSystem loading a save", () => {
+  // A finished gauge quest whose gauge reads full on the farm being loaded: Holly Jolly
+  // Christmas paid its brains again on every reload of a local farm (2026-12-12).
+  const holly = (id: string, prerequisiteQuest: number, countTotal: number): QuestDef => ({
+    ...quest(), id, prerequisiteQuest, rewardType: RewardType.Brains, rewardValue: 5,
+    requirements: [{ notificationID: GAUGE_NOTIFICATION, notificationObject: "", countTotal,
+      text: "Harvest Holly", type: 2, sprite: "", gauge: "hollyHarvested" }],
+  });
+  const defs = () => new Map([["31", holly("31", -1, 50)], ["32", holly("32", 31, 100)]]);
+
+  for (const boot of ["first load", "load over another farm"]) {
+    it(`pays nothing again on a ${boot}`, () => {
+      const state = new GameState();
+      const gauges = { hollyHarvested: 0 };
+      const completed = vi.fn();
+      const system = new QuestSystem(defs(), state, new QuestBus(), {
+        grantItem: vi.fn(), grantZombie: vi.fn(), completed, render: vi.fn(), gauges: () => gauges,
+      });
+      if (boot !== "first load") system.restore(); // a farm with nothing done is already up
+      // What SaveManager.applySave does: hold, load the balance (which fires onChange with
+      // the gauges already reading the new farm), then restore its quests.
+      system.holdForRestore();
+      gauges.hollyHarvested = 500;
+      state.apply({ name: "f", gold: 0, brains: 40, xp: 0, zombieCount: 0, zombieMax: 16 });
+      system.refreshGauges();
+      system.restore({ active: [], completed: ["31", "32"] });
+      expect(state.brains).toBe(40);
+      expect(completed).not.toHaveBeenCalled();
+      expect(system.isCompleted("32")).toBe(true);
+    });
+  }
+
+  it("still pays a gauge quest the loaded farm finished but never claimed", () => {
+    const state = new GameState();
+    const system = new QuestSystem(defs(), state, new QuestBus(), {
+      grantItem: vi.fn(), grantZombie: vi.fn(), completed: vi.fn(), render: vi.fn(),
+      gauges: () => ({ hollyHarvested: 60 }),
+    });
+    system.holdForRestore();
+    state.apply({ name: "f", gold: 0, brains: 40, xp: 0, zombieCount: 0, zombieMax: 16 });
+    system.restore({ active: [], completed: [] });
+    system.refreshGauges();
+    expect(state.brains).toBe(45);
+    expect(system.isCompleted("31")).toBe(true);
+    expect(system.isCompleted("32")).toBe(false);
   });
 });
