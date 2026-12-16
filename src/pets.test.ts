@@ -4,15 +4,16 @@ import { GameState } from "./GameState";
 
 describe("cosmetic pet catalog and client ownership", () => {
   it("contains the complete unique, post-brainflation catalog", () => {
-    expect(catalog.pets).toHaveLength(40);
-    expect(new Set(catalog.pets.map((pet) => pet.key)).size).toBe(40);
+    expect(catalog.pets).toHaveLength(41);
+    expect(new Set(catalog.pets.map((pet) => pet.key)).size).toBe(41);
     expect(catalog.pets.every((pet) => pet.brains && pet.cost > 0)).toBe(true);
     expect(catalog.pets.filter((pet) => pet.cost === 5)).toHaveLength(30);
-    expect(catalog.pets.filter((pet) => pet.cost === 10)).toHaveLength(8);
+    expect(catalog.pets.filter((pet) => pet.cost === 10)).toHaveLength(9);
     expect(catalog.pets.filter((pet) => pet.hidden).map((pet) => pet.key).sort()).toEqual([
       "bullyfrogpetActor",
       "drgroundhogpetActor",
       "foulowlpetActor",
+      "foulowlpetSantaActor",
       "generalLarvaelusPetActor",
       "locolocustpetActor",
       "rockyRhinoPetActor",
@@ -20,6 +21,14 @@ describe("cosmetic pet catalog and client ownership", () => {
       "tameMamba",
     ]);
     expect(catalog.pets.find((pet) => pet.key === "trexActor")?.cost).toBe(25);
+    // Festive Foul Owl's own pet (tools/santa_owl_pet.py): the Tame Foul Owl's rig with a Santa
+    // hat, on a taller cell for the hat.
+    const owl = catalog.pets.find((pet) => pet.key === "foulowlpetActor")!;
+    expect(catalog.pets.find((pet) => pet.key === "foulowlpetSantaActor")).toMatchObject({
+      actorKey: "foulowlpetSantaActor", name: "Tame Festive Foul Owl", hidden: true,
+      animations: owl.animations, states: owl.states,
+      sheet: { ...owl.sheet, file: "foulowlpetSantaActor.png", cellHeight: owl.sheet.cellHeight + 6 },
+    });
     expect(catalog.pets.every((pet) => pet.xp === pet.cost * 100)).toBe(true);
     expect(catalog.pets.find((pet) => pet.key === "brainActor")).toMatchObject({
       cost: 50,

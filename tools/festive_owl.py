@@ -122,6 +122,11 @@ for k in ('reconstructed','copied'): cat.pop(k,None)
 across=lambda p:'../foul-owl/'+p
 for a in cat['levelAssets']: a['sprite']=across(a['sprite'])
 for l in cat['loot']: l['sprite']=across(l['sprite'])
+# His pet is his own: the Tame Foul Owl in a Santa hat (owner, 2026-12-16; tools/santa_owl_pet.py),
+# so it is not the regular Foul Owl's pet and owning one never blocks the other.
+for l in cat['loot']:
+  if l.get('stageActor')=='foulowlpetActor':
+    l.update(name='Tame Festive Foul Owl',stageActor='foulowlpetSantaActor',sprite='../../pets/portraits/foulowlpetSantaActor.png')
 for k in ('music','punchSfx','lootIcon'): cat[k]=across(cat[k])
 cat.update(id='festive-foul-owl',sourceId=104,name='Festive Foul Owl',baseHp=1250,
   multipliers=[2,4,8,13,20,30,42,58,78,104,135,170],maxLevel=12,

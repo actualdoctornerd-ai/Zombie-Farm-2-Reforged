@@ -2762,6 +2762,88 @@
       }
     },
     {
+      "key": "foulowlpetSantaActor",
+      "actorKey": "foulowlpetSantaActor",
+      "name": "Tame Festive Foul Owl",
+      "cost": 10,
+      "xp": 1000,
+      "brains": true,
+      "level": 25,
+      "hidden": true,
+      "description": "A tame foul owl who has decided Christmas is fine, actually.",
+      "color": [
+        255,
+        255,
+        255
+      ],
+      "scale": 1.0,
+      "walkingSpeed": 2.0,
+      "randomDelay": true,
+      "playerOffset": [
+        -50,
+        20
+      ],
+      "portrait": "portraits/foulowlpetSantaActor.png",
+      "sheet": {
+        "file": "foulowlpetSantaActor.png",
+        "cellWidth": 67,
+        "cellHeight": 79,
+        "frameCount": 17
+      },
+      "animations": {
+        "idleAnimation0": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "frameSeconds": 0.15
+        },
+        "idleAnimation1": {
+          "frames": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "frameSeconds": 0.15
+        },
+        "moveAnimation": {
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "frameSeconds": 0.15
+        }
+      },
+      "states": {
+        "idle": [
+          {
+            "animation": "idleAnimation0",
+            "probability": 70
+          },
+          {
+            "animation": "idleAnimation1",
+            "probability": 30
+          }
+        ],
+        "move": [
+          {
+            "animation": "moveAnimation",
+            "probability": 100
+          }
+        ]
+      }
+    },
+    {
       "key": "foulowlpetActor",
       "actorKey": "foulowlpetActor",
       "name": "Tame Foul Owl",

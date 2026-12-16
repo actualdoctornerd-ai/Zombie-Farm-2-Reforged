@@ -67,6 +67,13 @@ describe("the Christmas event", () => {
     expect(isFavoriteCrop("foul-owl", HOLLY_CROP_KEY)).toBe(false);
   });
 
+  it("gives Festive Foul Owl his own pet, not the regular Foul Owl's", () => {
+    const festive = epicBossById("festive-foul-owl")!.loot.filter((l) => l.stageActor).map((l) => l.stageActor);
+    const regular = epicBossById("foul-owl")!.loot.filter((l) => l.stageActor).map((l) => l.stageActor);
+    expect(festive).toEqual(["foulowlpetSantaActor"]);
+    expect(regular).toEqual(["foulowlpetActor"]);
+  });
+
   it("brings the owl on 1 Holly harvest in 100, and pays a token on 1 in 10 while he is here", () => {
     const at = (r: number) => () => r;
     expect(luresEpicBoss(3_600_000, at(0.0099), "festive-foul-owl")).toBe(true);

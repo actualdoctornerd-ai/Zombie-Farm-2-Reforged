@@ -304,10 +304,10 @@
     },
     {
       "level": 10,
-      "name": "Tame Foul Owl",
+      "name": "Tame Festive Foul Owl",
       "scale": 0.35,
-      "sprite": "../foul-owl/foulowlpet.png",
-      "stageActor": "foulowlpetActor"
+      "sprite": "../../pets/portraits/foulowlpetSantaActor.png",
+      "stageActor": "foulowlpetSantaActor"
     }
   ],
   "questIds": [

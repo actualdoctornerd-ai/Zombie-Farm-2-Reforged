@@ -17,6 +17,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import santa_owl_pet
+
 
 HERE = Path(__file__).resolve().parent
 PROJ = HERE.parent
@@ -219,6 +221,13 @@ def export(check_only: bool = False) -> dict:
                 "states": states,
             })
 
+    # Derived pets (not in Pets.plist): Festive Foul Owl's Santa-hat owl, drawn from the owl strip
+    # just exported (tools/santa_owl_pet.py).
+    owl = next(p for p in catalog if p["key"] == santa_owl_pet.SOURCE_KEY)
+    sheet = santa_owl_pet.sheet_for(owl) if check_only else santa_owl_pet.build_art(owl, OUT)
+    catalog.append(santa_owl_pet.santa_owl_row(owl, sheet))
+    rendered[santa_owl_pet.KEY] = sheet
+    portraits.add(santa_owl_pet.KEY)
     catalog.sort(key=lambda pet: (pet["hidden"], pet["level"], pet["cost"], pet["name"], pet["key"]))
     result = {"version": int(source.get("Version", 0)), "pets": catalog}
     if not check_only:
