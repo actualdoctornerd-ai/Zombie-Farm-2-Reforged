@@ -3,15 +3,14 @@ import quests from "../public/assets/quests_reforged.json";
 import plants from "../public/assets/plants.json";
 import zombies from "../public/assets/zombies.json";
 import placeables from "../public/assets/placeables.json";
-import { CHRISTMAS_QUEST_ZOMBIES, FESTIVE_OWL_LEVEL, holidayDecorPlaced, HOLLY_CROP_KEY, HOLLY_JOLLY_QUEST_IDS } from "./christmasEvent";
-import { BLITZEN_ZOMBIE_KEY, JACK_FROST_KEY, PRANCER_ZOMBIE_KEY } from "./zombie/christmasZombies";
+import { CHRISTMAS_QUEST_ZOMBIES, FESTIVE_OWL_LEVEL, holidayDecorPlaced, HOLLY_CROP_KEY } from "./christmasEvent";
 import { CHRISTMAS_ENDS_AT, CHRISTMAS_QUEST_IDS, questInSeason } from "./decorThemes";
 import { EPIC_BOSSES, epicBossAvailableInGame, epicBossById, epicBossDamage, epicBossUnlockLevel } from "./epicBoss/catalog";
 import { bossForFavoriteCrop, harvestDropsEpicBossToken, isFavoriteCrop, luresEpicBoss } from "./epicBoss/favoriteCrops";
 import { epicBossTokenChance } from "./epicBoss/tokens";
 import { hollyTimeLeft } from "./ui/panels/hollyBoard";
 
-type Quest = { rewardType: number; rewardItem: string; rewardItemKey: string; epicEvent: boolean; prerequisiteQuest: number;
+type Quest = { rewardType: number; rewardItem: string; rewardItemKey: string; epicEvent: boolean;
   requirements: { notificationObject: string; notificationID: string; countTotal: number; gauge?: string }[] };
 const quest = (id: string) => (quests as unknown as Record<string, Quest>)[id];
 
@@ -36,16 +35,9 @@ describe("the Christmas event", () => {
     }
   });
 
-  it("climbs 50 / 150 / 500 / 1,000 / 2,500 / 5,000 / 10,000 / 25,000", () => {
-    expect(HOLLY_JOLLY_QUEST_IDS.map((id) => quest(id).requirements[0].countTotal))
-      .toEqual([50, 150, 500, 1000, 2500, 5000, 10000, 25000]);
-    HOLLY_JOLLY_QUEST_IDS.slice(1).forEach((id, i) =>
-      expect(quest(id).prerequisiteQuest).toBe(Number(HOLLY_JOLLY_QUEST_IDS[i])));
-    expect(HOLLY_JOLLY_QUEST_IDS.every((id) => CHRISTMAS_QUEST_IDS.has(id))).toBe(true);
-    // The top three rungs pay the board's three best prizes outright.
-    expect(["20118", "20119", "20120"].map((id) => [quest(id).rewardItemKey, CHRISTMAS_QUEST_ZOMBIES[id]]))
-      .toEqual([[BLITZEN_ZOMBIE_KEY, BLITZEN_ZOMBIE_KEY], [PRANCER_ZOMBIE_KEY, PRANCER_ZOMBIE_KEY],
-        [JACK_FROST_KEY, JACK_FROST_KEY]]);
+  it("climbs 50 / 150 / 500 / 1,000 / 2,500", () => {
+    expect(["20113", "20114", "20115", "20116", "20117"].map((id) => quest(id).requirements[0].countTotal))
+      .toEqual([50, 150, 500, 1000, 2500]);
   });
 
   it("Festive Foul Owl hits much harder from stage 7 (owner, 2026-12-11)", () => {

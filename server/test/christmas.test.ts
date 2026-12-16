@@ -76,19 +76,6 @@ describe("counting Holly", () => {
     expect(state.roster.map((u) => u.key)).toEqual(["ZombieActorLarge3Tier5"]);
     expect(createdZombieIds).toEqual([state.roster[0].id]);
   });
-
-  it("pays Blitzen at 5,000, Prancer at 10,000 and Jack Frost at 25,000", () => {
-    const done = ["20112", "20113", "20114", "20115", "20116", "20117"];
-    let { state } = reap(farm({ hollyHarvested: 4999, quests: { version: 0, completed: done, progress: [] } }));
-    expect(state.roster.map((u) => u.key)).toEqual(["ZombieActorRegularBlitzen"]);
-    ({ state } = reap({ ...state, hollyHarvested: 9999 }));
-    ({ state } = reap({ ...state, hollyHarvested: 24_998 }));
-    expect(state.quests.completed).not.toContain("20120");
-    ({ state } = reap(state));
-    expect(state.quests.completed).toEqual(expect.arrayContaining(["20118", "20119", "20120"]));
-    expect(state.roster.map((u) => u.key)).toEqual(
-      ["ZombieActorRegularBlitzen", "ZombieActorRegularPrancer", "ZombieActorLargeJackFrost"]);
-  });
 });
 
 describe("Holiday Cheer", () => {

@@ -19,18 +19,13 @@ export const HOLIDAY_FEAR_QUEST_ID = "20111";
 export const HOLIDAY_CHEER_QUEST_ID = "20112";
 
 /** Christmas quests whose prize is a zombie. Festive Foul Owl's own two are re-earned on every
- *  visit (his catalog's questIds); the rest pay once. The top three Holly rungs (owner,
- *  2026-12-16) put the board's prizes in reach of anyone who grows enough Holly, a local farm
- *  included, on top of the board's own end-of-event payout. */
+ *  visit (his catalog's questIds); the rest pay once. */
 export const CHRISTMAS_QUEST_ZOMBIES: Readonly<Record<string, string>> = {
   "20100": "ZombieActorRegular3Tier5",
   "20101": "ZombieActorRegularRudolph",
   [HOLIDAY_FEAR_QUEST_ID]: "ZombieActorRegular3Tier5",
   [HOLIDAY_CHEER_QUEST_ID]: "ZombieActorLarge3Tier5",
   "20117": "ZombieActorLarge3Tier5",
-  "20118": BLITZEN_ZOMBIE_KEY, // 5,000 Holly
-  "20119": PRANCER_ZOMBIE_KEY, // 10,000 Holly
-  "20120": JACK_FROST_KEY, // 25,000 Holly
 };
 
 export const christmasOn = (): boolean => themeAvailable("christmas");
@@ -70,10 +65,8 @@ export function holidayDecorPlaced(
 /** The Holly leaderboard's places, and what each wins when the event ends (owner, widened 10x
  *  on 2026-12-11): the top 500 get a Rudolph, the top 100 add Blitzen, the top 30 add Prancer,
  *  and the top 10 add Jack Frost. */
-/** The Holly Jolly Christmas chain (50 → 25,000 Holly). Their quest popups carry the board. */
-export const HOLLY_JOLLY_QUEST_IDS: readonly string[] = [
-  "20113", "20114", "20115", "20116", "20117", "20118", "20119", "20120",
-];
+/** The Holly Jolly Christmas chain (50 → 2,500 Holly). Their quest popups carry the board. */
+export const HOLLY_JOLLY_QUEST_IDS: readonly string[] = ["20113", "20114", "20115", "20116", "20117"];
 export const HOLLY_BOARD_SIZE = 500;
 export function hollyPrizes(rank: number): string[] {
   if (!(rank >= 1 && rank <= HOLLY_BOARD_SIZE)) return [];
