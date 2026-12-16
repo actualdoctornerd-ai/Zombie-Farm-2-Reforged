@@ -5,8 +5,8 @@ Derived art, not cut from the ZF2 atlases: every frame of foulowlpetActor.png ha
 navy top hat swapped for Festive Foul Owl's own Santa hat (Zanta's, as tools/festive_owl.py
 cuts it), scaled down to the pet's size. The top hat is found per frame (the topmost navy
 pixels), so the new hat follows the owl through the idle bob and the flapping take-off frames.
-HEADROOM rows can be added on top for a taller hat (pets anchor bottom-centre in PetActor.ts, so
-that would not move the owl); this hat fits in the original cell, so it is 0.
+HEADROOM rows are added on top for the taller hat (pets anchor bottom-centre in PetActor.ts, so
+they do not move the owl): the hat rises 3 rows above the cell in the highest take-off frame.
 
 prep_pets.py calls santa_owl_row() after cutting the source pets, so a full re-export keeps the
 row; run this file alone to rebuild just this pet into the existing catalog.json.
@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "public" / "assets" / "pets"
 SOURCE_KEY = "foulowlpetActor"
 KEY = "foulowlpetSantaActor"
-HEADROOM = 0
+HEADROOM = 4
 
 ZOMBIE_SHEET = HERE.parent / "public" / "assets" / "zombie" / "ZombieSheet.png"
 # The pet wears Festive Foul Owl's own hat (tools/festive_owl.py): Zanta's, cut from the zombie
@@ -32,7 +32,9 @@ ZOMBIE_SHEET = HERE.parent / "public" / "assets" / "zombie" / "ZombieSheet.png"
 HAT_BOX = (435, 106, 510, 190)
 HAT_BRIM = (2, 56)
 HAT_ANCHOR = (29, 34)
-BRIM_PX = 17  # the pet's hat brim width: a little wider than the top hat it replaces
+# Zanta's hat is drawn tipped about 10 degrees (its brim drops to the right); the pet's sits level.
+HAT_TILT = 10
+BRIM_PX = 26  # the pet's hat brim width: about the owl's whole head
 
 
 def _zanta_hat() -> Image.Image:
@@ -57,10 +59,19 @@ def _small_hat() -> tuple[Image.Image, tuple[int, int]]:
     filter so it comes out as soft as the pet's own low-resolution art, not crisper."""
     global _HAT
     if _HAT is None:
+        import math
         hat = _zanta_hat()
+        # Level it: rotate counter-clockwise about the anchor (expanded so nothing clips), and
+        # carry the anchor through the same turn.
+        cx, cy = hat.width / 2, hat.height / 2
+        level = hat.rotate(HAT_TILT, resample=Image.BICUBIC, expand=True)
+        t = math.radians(HAT_TILT)
+        dx, dy = HAT_ANCHOR[0] - cx, HAT_ANCHOR[1] - cy
+        ax = level.width / 2 + dx * math.cos(t) + dy * math.sin(t)
+        ay = level.height / 2 - dx * math.sin(t) + dy * math.cos(t)
         k = BRIM_PX / (HAT_BRIM[1] - HAT_BRIM[0])
-        small = hat.resize((max(1, round(hat.width * k)), max(1, round(hat.height * k))), Image.BOX)
-        _HAT = small, (round(HAT_ANCHOR[0] * k), round(HAT_ANCHOR[1] * k))
+        small = level.resize((max(1, round(level.width * k)), max(1, round(level.height * k))), Image.BOX)
+        _HAT = small, (round(ax * k), round(ay * k))
     return _HAT
 
 

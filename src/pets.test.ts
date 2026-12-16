@@ -27,7 +27,7 @@ describe("cosmetic pet catalog and client ownership", () => {
     expect(catalog.pets.find((pet) => pet.key === "foulowlpetSantaActor")).toMatchObject({
       actorKey: "foulowlpetSantaActor", name: "Tame Festive Foul Owl", hidden: true,
       animations: owl.animations, states: owl.states,
-      sheet: { ...owl.sheet, file: "foulowlpetSantaActor.png" },
+      sheet: { ...owl.sheet, file: "foulowlpetSantaActor.png", cellHeight: owl.sheet.cellHeight + 4 },
     });
     expect(catalog.pets.every((pet) => pet.xp === pet.cost * 100)).toBe(true);
     expect(catalog.pets.find((pet) => pet.key === "brainActor")).toMatchObject({
