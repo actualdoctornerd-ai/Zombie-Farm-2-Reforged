@@ -21,13 +21,13 @@ describe("cosmetic pet catalog and client ownership", () => {
       "tameMamba",
     ]);
     expect(catalog.pets.find((pet) => pet.key === "trexActor")?.cost).toBe(25);
-    // Festive Foul Owl's own pet (tools/santa_owl_pet.py): the Tame Foul Owl's rig with a Santa
-    // hat, on a taller cell for the hat.
+    // Festive Foul Owl's own pet (tools/santa_owl_pet.py): the Tame Foul Owl's rig and cell with
+    // Festive Foul Owl's Santa hat.
     const owl = catalog.pets.find((pet) => pet.key === "foulowlpetActor")!;
     expect(catalog.pets.find((pet) => pet.key === "foulowlpetSantaActor")).toMatchObject({
       actorKey: "foulowlpetSantaActor", name: "Tame Festive Foul Owl", hidden: true,
       animations: owl.animations, states: owl.states,
-      sheet: { ...owl.sheet, file: "foulowlpetSantaActor.png", cellHeight: owl.sheet.cellHeight + 6 },
+      sheet: { ...owl.sheet, file: "foulowlpetSantaActor.png" },
     });
     expect(catalog.pets.every((pet) => pet.xp === pet.cost * 100)).toBe(true);
     expect(catalog.pets.find((pet) => pet.key === "brainActor")).toMatchObject({

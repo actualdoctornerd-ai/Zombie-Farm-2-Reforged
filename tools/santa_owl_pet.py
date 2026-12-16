@@ -2,10 +2,11 @@
 """Festive Foul Owl's pet: the Tame Foul Owl with a Santa hat (owner, 2026-12-16).
 
 Derived art, not cut from the ZF2 atlases: every frame of foulowlpetActor.png has its little
-navy top hat swapped for a Santa hat (red cone flopping back, white fur band, pompom). The hat
-is found per frame (the topmost navy pixels), so it follows the owl through the idle bob and
-the flapping take-off frames. The strip gains HEADROOM rows on top for the taller hat; the pet
-sprite is anchored bottom-centre (PetActor.ts), so that does not move the owl.
+navy top hat swapped for Festive Foul Owl's own Santa hat (Zanta's, as tools/festive_owl.py
+cuts it), scaled down to the pet's size. The top hat is found per frame (the topmost navy
+pixels), so the new hat follows the owl through the idle bob and the flapping take-off frames.
+HEADROOM rows can be added on top for a taller hat (pets anchor bottom-centre in PetActor.ts, so
+that would not move the owl); this hat fits in the original cell, so it is 0.
 
 prep_pets.py calls santa_owl_row() after cutting the source pets, so a full re-export keeps the
 row; run this file alone to rebuild just this pet into the existing catalog.json.
@@ -16,20 +17,51 @@ import copy
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "public" / "assets" / "pets"
 SOURCE_KEY = "foulowlpetActor"
 KEY = "foulowlpetSantaActor"
-HEADROOM = 6
+HEADROOM = 0
 
-RED = (206, 36, 44, 255)
-RED_LIGHT = (238, 84, 80, 255)
-RED_DARK = (148, 20, 32, 255)
-FUR = (246, 246, 240, 255)
-FUR_SHADE = (204, 210, 214, 255)
-OUTLINE = (52, 14, 22, 255)
+ZOMBIE_SHEET = HERE.parent / "public" / "assets" / "zombie" / "ZombieSheet.png"
+# The pet wears Festive Foul Owl's own hat (tools/festive_owl.py): Zanta's, cut from the zombie
+# sheet below its brim. Its brim runs x 2..56 of that cut, and ANCHOR is the brim's lower edge
+# at its centre, which is set on the top hat's old brim line.
+HAT_BOX = (435, 106, 510, 190)
+HAT_BRIM = (2, 56)
+HAT_ANCHOR = (29, 34)
+BRIM_PX = 17  # the pet's hat brim width: a little wider than the top hat it replaces
+
+
+def _zanta_hat() -> Image.Image:
+    """Zanta's hat, cut exactly as festive_owl.py cuts it (brim and pompom, no strap or beard)."""
+    import numpy as np
+    from scipy import ndimage as nd
+    hat = np.array(Image.open(ZOMBIE_SHEET).convert("RGBA").crop(HAT_BOX))
+    yy, xx = np.mgrid[0:hat.shape[0], 0:hat.shape[1]]
+    cut = (yy > 47) | ((yy > 44) & (xx < 56)) | ((xx > 44) & (xx < 56) & (yy > 47))
+    hat[cut] = 0
+    lab, n = nd.label(hat[..., 3] > 40)
+    sizes = nd.sum(hat[..., 3] > 40, lab, range(1, n + 1))
+    hat[(lab > 0) & (lab != 1 + int(np.argmax(sizes)))] = 0
+    return Image.fromarray(hat)
+
+
+_HAT: tuple[Image.Image, tuple[int, int]] | None = None
+
+
+def _small_hat() -> tuple[Image.Image, tuple[int, int]]:
+    """The hat at the pet's scale, and its brim anchor there. Downsampled with a plain box
+    filter so it comes out as soft as the pet's own low-resolution art, not crisper."""
+    global _HAT
+    if _HAT is None:
+        hat = _zanta_hat()
+        k = BRIM_PX / (HAT_BRIM[1] - HAT_BRIM[0])
+        small = hat.resize((max(1, round(hat.width * k)), max(1, round(hat.height * k))), Image.BOX)
+        _HAT = small, (round(HAT_ANCHOR[0] * k), round(HAT_ANCHOR[1] * k))
+    return _HAT
 
 
 def _navy(p: tuple[int, int, int, int]) -> bool:
@@ -60,26 +92,10 @@ def _santa(cell: Image.Image) -> Image.Image:
             r, g, b, a = px[x, y]
             if a and r + g + b < 480:
                 px[x, y] = (0, 0, 0, 0)
-    draw = ImageDraw.Draw(out)
-    band_top = y1 - 3
-    left, right = x0 - 1, x1 + 1
-    # The cone: from the band up past the old crown, tip flopping back over the right side.
-    cone_l, cone_r = left + 1, right - 1
-    tip = (right + 2, y0 - 3)
-    bend = (right - 2, y0 - 5)
-    cone = [(cone_l, band_top + 1), (cone_l + 3, y0), (bend[0] - 4, bend[1]), bend, tip,
-            (cone_r, y0 + 3), (cone_r, band_top + 1)]
-    draw.polygon(cone, fill=RED, outline=OUTLINE)
-    # Light on the leading (left) face, shade under the fold.
-    draw.line([(cone_l + 2, band_top - 1), (cone_l + 4, y0 - 1), (bend[0] - 4, bend[1] + 1)], fill=RED_LIGHT)
-    draw.line([(cone_r - 1, band_top), (cone_r - 1, y0 + 3)], fill=RED_DARK)
-    # Fur band over the brim, with a soft lower edge.
-    draw.rounded_rectangle([left, band_top, right, y1 + 1], radius=2, fill=FUR, outline=OUTLINE)
-    draw.line([(left + 2, y1), (right - 2, y1)], fill=FUR_SHADE)
-    # Pompom on the tip.
-    cx, cy = tip
-    draw.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=FUR, outline=OUTLINE)
-    draw.point([(cx + 1, cy + 1), (cx, cy + 2)], fill=FUR_SHADE)
+    # Festive Foul Owl's hat, its brim settled where the top hat's brim was.
+    hat, (ax, ay) = _small_hat()
+    brim_x = (x0 + x1 - 3) // 2  # the top hat's brim centre (its band runs right of the crown)
+    out.alpha_composite(hat, (brim_x - ax, y1 + 1 - ay))
     return out
 
 
