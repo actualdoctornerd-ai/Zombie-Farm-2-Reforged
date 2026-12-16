@@ -20,7 +20,7 @@ export function openMausoleum(hud: Hud) {
   const head = document.createElement("div");
   head.className = "zr-head";
   const grid = document.createElement("div");
-  grid.className = "zr-grid";
+  grid.className = "zr-grid zr-grid-detail";
   const foot = document.createElement("div");
   foot.className = "zbtns";
   wrap.append(head, grid, foot);
@@ -63,7 +63,8 @@ export function openMausoleum(hud: Hud) {
     for (let i = 0; i < slots; i++) {
       const z = shown[i];
       if (z) {
-        grid.appendChild(buildRosterCard(hud, z, () => hud.openZombieInfo(rosterInfo(hud, z), render)));
+        grid.appendChild(buildRosterCard(hud, z, () => hud.openZombieInfo(rosterInfo(hud, z), render),
+          { details: true }));
       } else {
         const slot = document.createElement("div");
         slot.className = "zr-card zr-slot-empty";

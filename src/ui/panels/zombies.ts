@@ -9,6 +9,7 @@
 import type { Hud } from "../../hud";
 import { markPrimary, openModal } from "../Modal";
 import { onFirstVisible } from "../onFirstVisible";
+import { hudPx } from "../uiScale";
 import type { AlmanacEntryView, MenuCard, ZombieInfo } from "../hudTypes";
 import { zombieSellValue } from "../../economy";
 import { BLACK_MARKET_MIN_LEVEL } from "../../blackMarketRules";
@@ -30,7 +31,7 @@ import { statEffectText, type MutationAlmanacEntry } from "../../zombie/mutation
 import { SLOTS } from "../../zombie/mutations";
 import { sortZombies } from "../../zombie/rosterSort";
 import {
-  applyRosterView, decodeRosterView, DEFAULT_ROSTER_VIEW, detailPicker, encodeRosterView, isNarrowing,
+  applyRosterView, decodeRosterView, groupLabel, DEFAULT_ROSTER_VIEW, detailPicker, encodeRosterView, isNarrowing,
   rosterModes, settleRosterView, viewFromSort, viewOrdering, type RosterView, type ViewableZombie,
 } from "../../zombie/rosterView";
 import { getZombieSort, setZombieSort } from "../../prefs";
@@ -66,7 +67,8 @@ export function buildZombieCard(hud: Hud, info: ZombieInfo, host: HTMLElement): 
       window.innerWidth - edge - halfWidth,
       Math.max(edge + halfWidth, anchorCenter)
     );
-    tip.style.left = `${left}px`;
+    // Screen coordinates in, HUD pixels out (the UI Scale setting zooms the HUD).
+    tip.style.left = `${hudPx(left)}px`;
 
     // Prefer the familiar above-anchor position, but flip below when needed.
     // If neither side alone is tall enough, detach just enough from the anchor
@@ -76,11 +78,11 @@ export function buildZombieCard(hud: Hud, info: ZombieInfo, host: HTMLElement): 
     const below = roomAbove < tr.height;
     tip.classList.toggle("below", below);
     if (!below) {
-      tip.style.top = `${ar.top - gap}px`;
+      tip.style.top = `${hudPx(ar.top - gap)}px`;
     } else if (roomBelow >= tr.height) {
-      tip.style.top = `${ar.bottom + gap}px`;
+      tip.style.top = `${hudPx(ar.bottom + gap)}px`;
     } else {
-      tip.style.top = `${Math.max(edge, window.innerHeight - edge - tr.height)}px`;
+      tip.style.top = `${hudPx(Math.max(edge, window.innerHeight - edge - tr.height))}px`;
     }
     // The NEXT pointer-down anywhere closes it (this click's down already fired).
     document.addEventListener("pointerdown", closeTip, { capture: true, once: true });
@@ -491,9 +493,11 @@ export function rosterInfo(hud: Hud, z: RosterEntry): ZombieInfo {
 
 /** A compact framed roster tile (portrait + name + class pill). Used by the
  *  Mausoleum grid and the Almanac collection. */
-export function buildRosterCard(hud: Hud, z: RosterEntry, onClick: () => void): HTMLElement {
+export function buildRosterCard(
+  hud: Hud, z: RosterEntry, onClick: () => void, opts: { details?: boolean } = {},
+): HTMLElement {
   const card = document.createElement("div");
-  card.className = "zr-card";
+  card.className = opts.details ? "zr-card zr-card-detail" : "zr-card";
   const por = document.createElement("div");
   por.className = "zr-por"; // framed slot (matches the storage-shed item tiles)
   const portrait = hud.zombiePortraitOf ? hud.zombiePortraitOf(z.key) : "";
@@ -522,7 +526,46 @@ export function buildRosterCard(hud: Hud, z: RosterEntry, onClick: () => void): 
   cls.className = "zr-cls";
   cls.textContent = z.className;
   cls.style.background = z.classColor;
-  card.append(por, name, cls);
+  if (!opts.details) {
+    card.append(por, name, cls);
+    card.onclick = onClick;
+    return card;
+  }
+  // Detailed tile (the Mausoleum): what the inspect card would tell you, at a glance —
+  // species and colour class, the four stats as the card shows them (farmer bonuses
+  // and all, green where a mutation boosts them), and one icon per mutation.
+  const tags = document.createElement("div");
+  tags.className = "zr-tags";
+  const species = document.createElement("span");
+  species.className = "zr-species";
+  species.textContent = groupLabel(z.group);
+  tags.append(species, cls);
+  const info = rosterInfo(hud, z);
+  const stats = document.createElement("div");
+  stats.className = "zr-stats";
+  const boost = mutationBonus(info.mutation, info.key) as Record<string, number>;
+  for (const s of STATS) {
+    const total = statBreakdown(info, s.key, (slot) => hud.state.abilitySlotUnlocked(slot)).total;
+    const stat = document.createElement("span");
+    stat.className = `zr-stat${(boost[s.key] ?? 0) > 0 ? " boosted" : ""}`;
+    stat.title = s.label;
+    stat.innerHTML = `<img src="${s.icon}" alt="${s.label}">${total}`;
+    stats.appendChild(stat);
+  }
+  card.append(por, name, tags, stats);
+  const mutations = mutationEntries(info);
+  if (mutations.length) {
+    const muts = document.createElement("div");
+    muts.className = "zr-muts";
+    for (const m of mutations) {
+      const icon = document.createElement("img");
+      icon.src = m.icon;
+      icon.alt = m.name;
+      icon.title = m.name;
+      muts.appendChild(icon);
+    }
+    card.appendChild(muts);
+  }
   card.onclick = onClick;
   return card;
 }

@@ -101,7 +101,8 @@ function groupRank(group: string): number {
   return i < 0 ? GROUP_ORDER.length : i;
 }
 
-function groupLabel(group: string): string {
+/** A body family's player-facing name (Regular → Normal, Small → Mini, ...). */
+export function groupLabel(group: string): string {
   return GROUP_LABEL.get(group) ?? (group || "Other");
 }
 

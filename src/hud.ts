@@ -8,6 +8,7 @@ import { CropConfig } from "./Field";
 import { PlaceableDef, BoostDef, FarmSizeUpgrade, ClimateUpgrade, type FarmerBodyDef, type FarmerCatalog, type FarmerHeadDef, type PetCatalog, type PetDef } from "./assets";
 import type { EpicBossPayment } from "./epicBoss/tokens";
 import { AudioManager } from "./audio";
+import { applyUiScale } from "./ui/uiScale";
 import type { UsernameRefusal } from "./net/serviceStatus";
 import { RosterEntry } from "./zombie/types";
 import { QuestView, type QuestRewardInfo } from "./quest/types";
@@ -201,6 +202,7 @@ export class Hud {
     // Styles are injected by the `import "./ui/hud.css"` at the top of this module.
     this.el = document.getElementById("hud")!;
     this.el.innerHTML = "";
+    applyUiScale(this.el);
     this.playMode = playMode;
     buildTopBar(this);
     buildQuests(this);

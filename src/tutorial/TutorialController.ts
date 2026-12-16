@@ -16,6 +16,7 @@ import { Hud } from "../hud";
 import { QuestBus, QuestEvent } from "../quest/events";
 import { TutorialSave } from "../save/schema";
 import { TUTORIAL_CARROT_PLOT, TUTORIAL_ZOMBIE_PLOT, type TutorialPlot } from "./freshFarm";
+import { hudPx } from "../ui/uiScale";
 import {
   migrateTutorialSave, nextTutorialStep, recoverTutorialCropStep, STEPS, StepDef, TutStep,
   TUTORIAL_CARROT_KEY, TUTORIAL_FLOWER_KEY, TUTORIAL_LOST_TIP, TUTORIAL_ZOMBIE_KEY,
@@ -463,8 +464,9 @@ export class TutorialController {
   }
 
   private placeArrow(left: number, top: number, degrees: number) {
-    this.arrow.style.left = `${left}px`;
-    this.arrow.style.top = `${top}px`;
+    // Screen coordinates in, HUD pixels out (the UI Scale setting zooms the HUD).
+    this.arrow.style.left = `${hudPx(left)}px`;
+    this.arrow.style.top = `${hudPx(top)}px`;
     this.arrow.style.transform = `rotate(${degrees}deg)`;
   }
 

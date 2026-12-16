@@ -977,6 +977,23 @@
 #hud .zr-stored { position: absolute; top: 3px; right: 3px; font-size: 9px; font-weight: 700;
   background: #2f74bb; color: #fff; padding: 1px 5px; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
 #hud .zr-empty { grid-column: 1 / -1; text-align: center; opacity: .85; font-style: italic; padding: 26px 12px; }
+/* Detailed tiles (the Mausoleum): species + class, the four stats and the mutations
+   on the tile itself, so a stored zombie need not be opened to be compared. */
+#hud .zr-grid-detail { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+#hud .zr-card-detail { padding: 6px 4px 8px; background: #00000026; border-radius: 8px; }
+#hud .zr-card-detail .zr-name { max-width: 120px; font-size: 12px; }
+#hud .zr-tags { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+#hud .zr-species { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 8px;
+  color: #f6ecc8; background: #0000004d; border: 1px solid #c9b98f80; }
+#hud .zr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 12px;
+  font-weight: 800; color: #f6ecc8; }
+#hud .zr-stat { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+#hud .zr-stat img { width: 16px; height: 16px; object-fit: contain; }
+#hud .zr-stat.boosted { color: #9be25a; }
+#hud .zr-muts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+#hud .zr-muts img { width: 20px; height: 20px; object-fit: contain; }
+/* An empty slot beside detailed tiles keeps the same footprint. */
+#hud .zr-grid-detail .zr-slot-empty { padding: 6px 4px 8px; }
 /* Mausoleum empty slots (tap to store a farm zombie) */
 #hud .zr-por-empty { background: url("/assets/ui/storage/storage_frame.png") center/100% 100% no-repeat; }
 #hud .zr-plus { font-size: 30px; font-weight: 900; color: #6f5330; opacity: .55; }

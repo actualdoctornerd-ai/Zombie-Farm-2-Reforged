@@ -7,6 +7,7 @@
 // Select, and everything else is a scroll away. The tool that is actually
 // equipped is marked separately, so the highlight never lies about the state.
 import { UI } from "./uiAsset";
+import { hudPx } from "./uiScale";
 
 export interface ToolWheelItem {
   /** Stable id (the HUD Mode it equips, or "plant" for the picker). */
@@ -149,14 +150,15 @@ export function openToolWheel(host: HTMLElement, opts: ToolWheelOpts): ToolWheel
 
   // Anchor at the cursor, then pull the menu back inside the viewport. Measuring
   // after the append is a forced layout, but it happens once per open.
-  menu.style.left = `${x}px`;
-  menu.style.top = `${y}px`;
+  // Screen coordinates in, HUD pixels out (the UI Scale setting zooms the HUD).
+  menu.style.left = `${hudPx(x)}px`;
+  menu.style.top = `${hudPx(y)}px`;
   const box = menu.getBoundingClientRect();
   const margin = 8;
   const left = Math.max(margin, Math.min(x, window.innerWidth - box.width - margin));
   const top = Math.max(margin, Math.min(y, window.innerHeight - box.height - margin));
-  menu.style.left = `${left}px`;
-  menu.style.top = `${top}px`;
+  menu.style.left = `${hudPx(left)}px`;
+  menu.style.top = `${hudPx(top)}px`;
 
   let index = 0;
   let closed = false;

@@ -14,6 +14,7 @@ import {
   getInstaHarvestZombies, setInstaHarvestZombies,
 } from "../../prefs";
 import { recallOneOf, remember } from "../viewState";
+import { getUiScale, setUiScale, UI_SCALES } from "../uiScale";
 import { otherPlayMode, playModeDestinationLabel } from "../../playMode";
 import { updateCheckMessage, type UpdateCheckResult } from "../../updateCheck";
 import { usernameRefusalMessage } from "../../net/serviceStatus";
@@ -569,6 +570,8 @@ export function openSettings(hud: Hud): void {
       noteEl("Silence the game while its tab or window is in the background."),
     ],
     display: [
+      settingChoiceRow("UI Scale", UI_SCALES, getUiScale(), setUiScale),
+      noteEl("Makes the menus, buttons and panels bigger. The farm itself keeps its own zoom."),
       fullscreenRow,
       noteEl(canFullscreen
         ? "Press F to toggle fullscreen. Escape also exits."

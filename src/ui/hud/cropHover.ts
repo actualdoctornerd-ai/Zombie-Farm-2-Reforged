@@ -2,6 +2,7 @@
 // Split out of hud.ts.
 import type { Hud } from "../../hud";
 import { fmtCooldown } from "../../formatTime";
+import { hudPx, uiZoom } from "../uiScale";
 
 export function buildCropHover(hud: Hud) {
   hud.cropHover = document.createElement("div");
@@ -40,7 +41,10 @@ export function renderCropHover(hud: Hud) {
     fertilized.textContent = "🍃 Fertilized";
     hud.cropHover.append(fertilized);
   }
-  hud.cropHover.style.left = `${Math.min(window.innerWidth - 170, hud.cropHoverX + 16)}px`;
-  hud.cropHover.style.top = `${Math.min(window.innerHeight - 92, hud.cropHoverY + 16)}px`;
+  // Screen coordinates in, HUD pixels out (the UI Scale setting zooms the HUD); the
+  // card's own size grows with the scale, so the edge clamp does too.
+  const zoom = uiZoom();
+  hud.cropHover.style.left = `${hudPx(Math.min(window.innerWidth - 170 * zoom, hud.cropHoverX + 16))}px`;
+  hud.cropHover.style.top = `${hudPx(Math.min(window.innerHeight - 92 * zoom, hud.cropHoverY + 16))}px`;
   hud.cropHover.style.display = "flex";
 }
