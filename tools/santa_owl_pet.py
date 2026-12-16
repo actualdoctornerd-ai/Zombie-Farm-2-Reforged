@@ -34,6 +34,7 @@ HAT_BRIM = (2, 56)
 HAT_ANCHOR = (29, 34)
 # Zanta's hat is drawn tipped about 10 degrees (its brim drops to the right); the pet's sits level.
 HAT_TILT = 10
+HAT_SHIFT_X = 2  # owner, 2026-12-16: a bit further right
 BRIM_PX = 26  # the pet's hat brim width: about the owl's whole head
 
 
@@ -105,7 +106,8 @@ def _santa(cell: Image.Image) -> Image.Image:
                 px[x, y] = (0, 0, 0, 0)
     # Festive Foul Owl's hat, its brim settled where the top hat's brim was.
     hat, (ax, ay) = _small_hat()
-    brim_x = (x0 + x1 - 3) // 2  # the top hat's brim centre (its band runs right of the crown)
+    # The top hat's brim centre (its band runs right of the crown), nudged right onto the head.
+    brim_x = (x0 + x1 - 3) // 2 + HAT_SHIFT_X
     out.alpha_composite(hat, (brim_x - ax, y1 + 1 - ay))
     return out
 
