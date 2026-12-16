@@ -83,9 +83,10 @@ export function invasionInSeason(raidId: number): boolean {
 export const SEASONAL_QUEST_INVASIONS: Readonly<Record<string, number>> = { 48: 16, 49: 16, 50: 16 };
 
 /** The Christmas event's quests (quests_reforged.json): Festive Foul Owl's two prizes, Tis the
- *  Season, Holiday Fear, Holiday Cheer and the five rungs of Holly Jolly Christmas. */
+ *  Season, Holiday Fear, Holiday Cheer and the eight rungs of Holly Jolly Christmas. */
 export const CHRISTMAS_QUEST_IDS: ReadonlySet<string> = new Set([
   "20100", "20101", "20110", "20111", "20112", "20113", "20114", "20115", "20116", "20117",
+  "20118", "20119", "20120",
 ]);
 
 /** Is this quest in season? Every quest not tied to a holiday invasion always is. */
