@@ -86,6 +86,8 @@ export const SEASONAL_QUEST_INVASIONS: Readonly<Record<string, number>> = { 48: 
  *  Season, Holiday Fear, Holiday Cheer and the five rungs of Holly Jolly Christmas. */
 export const CHRISTMAS_QUEST_IDS: ReadonlySet<string> = new Set([
   "20100", "20101", "20110", "20111", "20112", "20113", "20114", "20115", "20116", "20117",
+  // Local farms only: the Holly milestones (christmasEvent.ts LOCAL_HOLLY_MILESTONES).
+  "20130", "20131", "20132",
 ]);
 
 /** Is this quest in season? Every quest not tied to a holiday invasion always is. */

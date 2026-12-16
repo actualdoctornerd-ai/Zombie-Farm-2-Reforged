@@ -5,6 +5,7 @@ import { CHRISTMAS_ENDS_AT, themeAvailable } from "./decorThemes";
 import {
   BLITZEN_ZOMBIE_KEY, PRANCER_ZOMBIE_KEY, JACK_FROST_KEY, RUDOLPH_ZOMBIE_KEY,
 } from "./zombie/christmasZombies";
+import type { QuestDef } from "./quest/types";
 
 export const HOLLY_CROP_KEY = "hollyberry";
 export const FESTIVE_OWL_ID = "festive-foul-owl";
@@ -67,6 +68,42 @@ export function holidayDecorPlaced(
  *  and the top 10 add Jack Frost. */
 /** The Holly Jolly Christmas chain (50 → 2,500 Holly). Their quest popups carry the board. */
 export const HOLLY_JOLLY_QUEST_IDS: readonly string[] = ["20113", "20114", "20115", "20116", "20117"];
+
+/** Local farms' Holly milestones (owner, 2026-12-16). A local farm has no leaderboard, so these
+ *  three rungs past the last Holly Jolly Christmas quest pay the board's top prizes outright.
+ *  Client-only on purpose: they are not in quests_reforged.json, the Worker never sees them,
+ *  and questWiring adds them to the quest catalog only when the farm is local. */
+export const LOCAL_HOLLY_MILESTONES: readonly { id: string; holly: number; zombie: string; sprite: string }[] = [
+  { id: "20130", holly: 5_000, zombie: BLITZEN_ZOMBIE_KEY, sprite: "Icon_Quest_Rudolph.png" },
+  { id: "20131", holly: 7_500, zombie: PRANCER_ZOMBIE_KEY, sprite: "Icon_Quest_Rudolph.png" },
+  { id: "20132", holly: 10_000, zombie: JACK_FROST_KEY, sprite: "Icon_Quest_Holly.png" },
+];
+const LOCAL_MILESTONE_NAMES: Readonly<Record<string, string>> = {
+  [BLITZEN_ZOMBIE_KEY]: "Blitzen Zombie", [PRANCER_ZOMBIE_KEY]: "Prancer Zombie", [JACK_FROST_KEY]: "Jack Frost",
+};
+
+/** The milestone quests, cloned from the chain's last rung (`last`, quest 20117) so they keep
+ *  its gauge, level and reward shape. Each follows the one before it. */
+export function localHollyMilestoneQuests(last: QuestDef): Record<string, QuestDef> {
+  const out: Record<string, QuestDef> = {};
+  let prev = Number(last.id);
+  for (const m of LOCAL_HOLLY_MILESTONES) {
+    const name = LOCAL_MILESTONE_NAMES[m.zombie];
+    out[m.id] = {
+      ...last,
+      id: m.id,
+      sprite: m.sprite,
+      prerequisiteQuest: prev,
+      messageComplete: `${m.holly.toLocaleString("en-US")} Holly Berries! ${name} has come to join your farm.`,
+      tip: `Every Holly Berry counts until New Year. Grow ${m.holly.toLocaleString("en-US")} to win ${name}.`,
+      requirements: last.requirements.map((r) => ({ ...r, countTotal: m.holly })),
+      rewardItem: name,
+      rewardItemKey: m.zombie,
+    };
+    prev = Number(m.id);
+  }
+  return out;
+}
 export const HOLLY_BOARD_SIZE = 500;
 export function hollyPrizes(rank: number): string[] {
   if (!(rank >= 1 && rank <= HOLLY_BOARD_SIZE)) return [];

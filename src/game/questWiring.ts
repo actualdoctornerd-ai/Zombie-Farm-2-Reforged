@@ -1,6 +1,8 @@
 // The quest systems: story quests and periodic (daily/weekly) quests, the
 // quest-complete celebration queue, and the zombie rewards quests and raids grant.
-import { holidayDecorPlaced, HOLLY_CROP_KEY, TIS_THE_SEASON_QUEST_ID } from "../christmasEvent";
+import {
+  holidayDecorPlaced, HOLLY_CROP_KEY, localHollyMilestoneQuests, TIS_THE_SEASON_QUEST_ID,
+} from "../christmasEvent";
 import { ZombieDef, zombiePortrait, type GameAssets } from "../assets";
 import { Field } from "../Field";
 import { WalkController } from "../WalkController";
@@ -137,8 +139,14 @@ export function createQuestWiring(deps: QuestWiringDeps) {
   // GameState / the roster; the HUD rail and the completion popup come from `hud`.
   const omniAlmanacClass = omniAlmanacClassifier(deps.assets.zombies);
   const decorThemeByKey = new Map(deps.assets.placeables.map((p) => [p.key, p.theme]));
+  // A local farm also gets the Holly milestones (Blitzen, Prancer, Jack Frost), which stand in
+  // for the leaderboard it cannot join. Online they do not exist: the Worker owns quests there.
+  const lastHollyRung = deps.assets.quests["20117"];
+  const questCatalog = deps.onlineFarm || !lastHollyRung
+    ? deps.assets.quests
+    : { ...deps.assets.quests, ...localHollyMilestoneQuests(lastHollyRung) };
   const quests = new QuestSystem(
-    new Map(Object.entries(deps.assets.quests)), deps.state, deps.questBus,
+    new Map(Object.entries(questCatalog)), deps.state, deps.questBus,
     {
       // Signed-in quest progress follows accepted server commands. Advancing from
       // local notifications would permanently complete quests for actions the
