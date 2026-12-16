@@ -28,11 +28,11 @@ import { classTierRank } from "../../zombie/taxonomy";
 import type { AlmanacGuideTopic } from "../../zombie/almanacGuide";
 import { statEffectText, type MutationAlmanacEntry } from "../../zombie/mutationAlmanac";
 import { SLOTS } from "../../zombie/mutations";
-import { ZOMBIE_SORTS, isZombieSort, sortZombies, type ZombieSort } from "../../zombie/rosterSort";
+import { sortZombies } from "../../zombie/rosterSort";
 import {
-  classOptions, decodeRosterFilter, encodeRosterFilter, filterZombies, isFiltered,
-  settleRosterFilter, speciesOptions, type FilterableZombie, type RosterFilter,
-} from "../../zombie/rosterFilter";
+  applyRosterView, decodeRosterView, DEFAULT_ROSTER_VIEW, detailPicker, encodeRosterView, isNarrowing,
+  rosterModes, settleRosterView, viewFromSort, viewOrdering, type RosterView, type ViewableZombie,
+} from "../../zombie/rosterView";
 import { getZombieSort, setZombieSort } from "../../prefs";
 import { keepScroll, recall, recallOneOf, remember } from "../viewState";
 
@@ -529,55 +529,91 @@ export function buildRosterCard(hud: Hud, z: RosterEntry, onClick: () => void): 
 
 export type ZombiesPanelTab = "roster" | "almanac" | "mutations";
 
-/** The filter a roster view last used this session (viewState: survives a reload in
- *  the same tab, starts clean in a new one), settled against the rows it will
- *  filter now. Deliberately NOT a device pref like the sort: a filter hides
- *  zombies, and one that silently came back days later would read as lost zombies. */
-export function recallRosterFilter(key: string, rows: readonly FilterableZombie[]): RosterFilter {
-  return settleRosterFilter(rows, decodeRosterFilter(recall(key)));
+/** The view a roster panel last used this session (viewState: survives a reload in
+ *  the same tab, starts clean in a new one), settled against the rows it will show
+ *  now. With no session view, `fallback` (My Zombies: the device's saved order).
+ *  A pick that HIDES zombies is deliberately never a device pref: one that silently
+ *  came back days later would read as lost zombies. */
+export function recallRosterView(
+  key: string, rows: readonly ViewableZombie[], opts: { location?: boolean; fallback?: RosterView } = {},
+): RosterView {
+  return settleRosterView(rows, decodeRosterView(recall(key)) ?? opts.fallback ?? DEFAULT_ROSTER_VIEW, opts);
 }
 
-/** Class + species dropdowns over `rows`, shared by My Zombies and the Mausoleum.
- *  `onChange` receives the settled filter; the caller remembers it and re-renders. */
-export function buildRosterFilterBar(
-  rows: readonly FilterableZombie[],
-  filter: RosterFilter,
-  onChange: (next: RosterFilter) => void,
+/** `rows` as `view` shows them: filtered, grouped, then ordered by the stat or name
+ *  it asks for. Orders by the INSPECT views, not the raw roster: those carry the
+ *  farmer's strength/life multipliers, so the list ranks by the number each card shows. */
+export function viewRoster(hud: Hud, rows: readonly RosterEntry[], view: RosterView): RosterEntry[] {
+  const shown = applyRosterView(rows, view);
+  const order = viewOrdering(view);
+  if (!order) return shown;
+  const infos = shown.map((entry) => ({ ...rosterInfo(hud, entry), entry }));
+  return sortZombies(infos, order, (slot) => hud.state.abilitySlotUnlocked(slot)).map((i) => i.entry);
+}
+
+/** "Sort by" + its detail pick, shared by My Zombies and the Mausoleum. The detail
+ *  pick appears only for a choice that has details. With `location`, the Farm /
+ *  Mausoleum choice is offered (My Zombies: the Mausoleum lists stored zombies
+ *  only). `onChange` receives the settled view; the caller remembers it and re-renders. */
+export function buildRosterViewBar(
+  rows: readonly ViewableZombie[],
+  view: RosterView,
+  onChange: (next: RosterView) => void,
+  opts: { location?: boolean } = {},
 ): HTMLElement {
   const bar = document.createElement("div");
   bar.className = "zl-filters";
-  const picker = (
-    label: string, allLabel: string,
-    options: { value: string; label: string; count: number }[], value: string,
-    set: (value: string) => RosterFilter,
-  ) => {
-    const wrap = document.createElement("label");
-    wrap.className = "zl-sort";
-    wrap.append(label);
-    const select = document.createElement("select");
-    select.className = "prof-input zl-sort-select";
-    select.setAttribute("aria-label", `Filter zombies by ${label.toLowerCase()}`);
-    select.append(new Option(allLabel, ""));
-    for (const o of options) {
-      const item = new Option(`${o.label} (${o.count})`, o.value);
-      item.selected = o.value === value;
-      select.appendChild(item);
+  const settle = (next: RosterView) => onChange(settleRosterView(rows, next, opts));
+
+  const modeWrap = document.createElement("label");
+  modeWrap.className = "zl-sort";
+  modeWrap.append("Sort by");
+  const mode = document.createElement("select");
+  mode.className = "prof-input zl-sort-select";
+  mode.setAttribute("aria-label", "Sort zombies by");
+  for (const m of rosterModes(opts)) {
+    const item = new Option(m.label, m.id);
+    item.selected = m.id === view.mode;
+    mode.appendChild(item);
+  }
+  // A new choice starts on its first detail (Stats → Damage, the rest → grouped).
+  mode.onchange = () => settle({ mode: mode.value as RosterView["mode"], detail: "" });
+  modeWrap.appendChild(mode);
+  bar.appendChild(modeWrap);
+
+  const picker = detailPicker(rows, view.mode);
+  if (picker) {
+    const detail = document.createElement("select");
+    detail.className = "prof-input zl-sort-select zl-detail-select";
+    detail.setAttribute("aria-label", `Choose ${view.mode === "location" ? "farm or Mausoleum" : view.mode}`);
+    if (picker.allLabel !== undefined) detail.append(new Option(picker.allLabel, ""));
+    let section: HTMLOptGroupElement | null = null;
+    for (const o of picker.options) {
+      const item = new Option(o.count === undefined ? o.label : `${o.label} (${o.count})`, o.value);
+      item.selected = o.value === view.detail;
+      // Leave a choice that would show nothing visible but unpickable.
+      item.disabled = o.count === 0 && o.value !== view.detail;
+      if (o.section) {
+        if (section?.label !== o.section) {
+          section = document.createElement("optgroup");
+          section.label = o.section;
+          detail.appendChild(section);
+        }
+        section.appendChild(item);
+      } else {
+        section = null;
+        detail.appendChild(item);
+      }
     }
-    select.onchange = () => onChange(settleRosterFilter(rows, set(select.value)));
-    wrap.appendChild(select);
-    return wrap;
-  };
-  bar.append(
-    picker("Class", "All classes", classOptions(rows), filter.group,
-      (group) => ({ ...filter, group })),
-    picker("Species", "All species", speciesOptions(rows, filter.group), filter.species,
-      (species) => ({ ...filter, species })),
-  );
-  if (isFiltered(filter)) {
+    detail.onchange = () => settle({ mode: view.mode, detail: detail.value });
+    bar.appendChild(detail);
+  }
+
+  if (isNarrowing(view)) {
     const clear = document.createElement("button");
     clear.className = "zl-filter-clear";
-    clear.textContent = "Clear";
-    clear.onclick = () => onChange({ group: "", species: "" });
+    clear.textContent = "Show all";
+    clear.onclick = () => settle({ mode: view.mode, detail: "" });
     bar.appendChild(clear);
   }
   return bar;
@@ -628,8 +664,7 @@ export function openZombiesPanel(hud: Hud, initialTab?: ZombiesPanelTab) {
   mkTab("almanac", "Zombie Almanac");
   mkTab("mutations", "Mutations");
 
-  let rosterSort: ZombieSort = getZombieSort();
-  const ROSTER_FILTER_KEY = "zombies.filter.roster";
+  const ROSTER_VIEW_KEY = "zombies.view.roster";
 
   const renderRoster = () => {
     // Show the complete owned roster here as a safety net for earned zombies. A boss
@@ -642,15 +677,18 @@ export function openZombiesPanel(hud: Hud, initialTab?: ZombiesPanelTab) {
     pruneMutationVisibility(roster.map((z) => z.id));
     const onFarm = roster.filter((r) => !r.stored).length;
     const stored = roster.length - onFarm;
-    const filter = recallRosterFilter(ROSTER_FILTER_KEY, roster);
-    const shown = filterZombies(roster, filter);
+    const view = recallRosterView(ROSTER_VIEW_KEY, roster,
+      { location: true, fallback: viewFromSort(getZombieSort()) });
+    const shown = viewRoster(hud, roster, view);
     head.innerHTML = "";
     const title = document.createElement("h2");
     title.textContent = "Your Zombies";
     const cnt = document.createElement("span");
     cnt.className = "zr-total";
-    cnt.textContent = `${onFarm} on farm${stored ? ` · ${stored} stored` : ""}`;
-    if (isFiltered(filter)) {
+    cnt.textContent = view.mode === "location" && view.detail === "stored"
+      ? `${stored} in Mausoleum · ${onFarm} on farm`
+      : `${onFarm} on farm${stored ? ` · ${stored} in Mausoleum` : ""}`;
+    if (isNarrowing(view) && view.mode !== "location") {
       const sub = document.createElement("span");
       sub.className = "zr-sub";
       sub.textContent = ` · ${shown.length} shown`;
@@ -666,44 +704,33 @@ export function openZombiesPanel(hud: Hud, initialTab?: ZombiesPanelTab) {
       return;
     }
 
-    // Ordering picker — only worth showing once there is something to order.
+    // Only worth showing once there is something to order.
     if (roster.length > 1) {
-      const label = document.createElement("label");
-      label.className = "zl-sort";
-      label.append("Sort");
-      const select = document.createElement("select");
-      select.className = "prof-input zl-sort-select";
-      select.setAttribute("aria-label", "Sort zombies");
-      for (const option of ZOMBIE_SORTS) {
-        const item = new Option(option.label, option.id);
-        item.selected = option.id === rosterSort;
-        select.appendChild(item);
-      }
-      select.onchange = () => {
-        if (!isZombieSort(select.value)) return;
-        rosterSort = select.value;
-        setZombieSort(rosterSort);
-        // A new ordering is a new list: go back to the top of it deliberately.
+      head.appendChild(buildRosterViewBar(roster, view, (next) => {
+        remember(ROSTER_VIEW_KEY, encodeRosterView(next));
+        // A pure ordering is also this device's default for next time.
+        const order = isNarrowing(next) ? null : next.mode === "default" ? "default" : viewOrdering(next);
+        if (order) setZombieSort(order);
+        // A new view is a new list: go back to the top of it deliberately.
         remember("zombies.scroll.roster", 0);
         show("roster");
-      };
-      label.appendChild(select);
-      head.appendChild(label);
-      head.appendChild(buildRosterFilterBar(roster, filter, (next) => {
-        remember(ROSTER_FILTER_KEY, encodeRosterFilter(next));
-        remember("zombies.scroll.roster", 0);
-        show("roster");
-      }));
+      }, { location: true }));
     }
 
-    // Sort the INSPECT views, not the raw roster: those carry the farmer's
-    // strength/life multipliers, so the list ranks by the number each card shows.
-    const infos = shown.map((z) => rosterInfo(hud, z));
-    for (const info of sortZombies(infos, rosterSort, (slot) => hud.state.abilitySlotUnlocked(slot))) {
+    for (const entry of shown) {
+      const info = rosterInfo(hud, entry);
       const row = document.createElement("div");
       // Use the exact same panel/card composition as the single-zombie modal;
       // the Zombies menu only adds the vertically scrolling list around it.
-      row.className = "panel zpanel zl-row";
+      // Stored zombies get their own tint and ribbon, so a mixed list reads at a
+      // glance as two kinds of zombie, not one.
+      row.className = `panel zpanel zl-row${info.stored ? " zl-row-stored" : ""}`;
+      if (info.stored) {
+        const ribbon = document.createElement("div");
+        ribbon.className = "zl-row-ribbon";
+        ribbon.textContent = "In Mausoleum";
+        row.appendChild(ribbon);
+      }
       row.appendChild(buildZombieCard(hud, info, panel));
       row.appendChild(buildZombieActions(hud, info, close, () => openZombiesPanel(hud, "roster")));
       body.appendChild(row);

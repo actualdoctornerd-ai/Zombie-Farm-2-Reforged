@@ -4,15 +4,15 @@
 import type { Hud } from "../../hud";
 import { openModal } from "../Modal";
 import { keepScroll, remember } from "../viewState";
-import { buildRosterFilterBar, buildRosterCard, recallRosterFilter, rosterInfo } from "./zombies";
-import { encodeRosterFilter, filterZombies, isFiltered } from "../../zombie/rosterFilter";
+import { buildRosterViewBar, buildRosterCard, recallRosterView, rosterInfo, viewRoster } from "./zombies";
+import { encodeRosterView, isNarrowing } from "../../zombie/rosterView";
 import { openTeamsPanel } from "./teams";
 
 // The Mausoleum (tap the building): a fixed set of storage slots. Filled slots
 // hold stored zombies (tap to inspect / deploy back); empty slots are tapped to
 // move a zombie in off the farm. On-farm zombies do NOT appear here.
 export function openMausoleum(hud: Hud) {
-  const MAUSOLEUM_FILTER_KEY = "mausoleum.filter";
+  const MAUSOLEUM_VIEW_KEY = "mausoleum.view";
   const { panel } = openModal({ host: hud.el, bgClass: "zr-bg", replaceSelector: ".zr-bg" });
 
   const wrap = document.createElement("div");
@@ -37,9 +37,9 @@ export function openMausoleum(hud: Hud) {
     cnt.className = "zr-total";
     cnt.textContent = `${stored.length} / ${cap} stored`;
     head.append(title, cnt);
-    const filter = recallRosterFilter(MAUSOLEUM_FILTER_KEY, stored);
-    const filtered = isFiltered(filter);
-    const shown = filterZombies(stored, filter);
+    const view = recallRosterView(MAUSOLEUM_VIEW_KEY, stored);
+    const filtered = isNarrowing(view);
+    const shown = viewRoster(hud, stored, view);
     if (filtered) {
       const sub = document.createElement("span");
       sub.className = "zr-sub";
@@ -47,8 +47,8 @@ export function openMausoleum(hud: Hud) {
       cnt.appendChild(sub);
     }
     if (stored.length > 1) {
-      head.appendChild(buildRosterFilterBar(stored, filter, (next) => {
-        remember(MAUSOLEUM_FILTER_KEY, encodeRosterFilter(next));
+      head.appendChild(buildRosterViewBar(stored, view, (next) => {
+        remember(MAUSOLEUM_VIEW_KEY, encodeRosterView(next));
         remember("mausoleum.grid", 0);
         render();
       }));
