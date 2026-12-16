@@ -10,7 +10,7 @@ import { CHRISTMAS_ENDS_AT } from "../../src/decorThemes";
 import { FESTIVE_FOUL_OWL } from "../../src/epicBoss/catalog";
 import type { GameplayCommand } from "../../src/net/protocol";
 import { applyCommandBatch, freshGameplayState, type MutableGameplayState } from "../src/v3/engine";
-import { hollyBoard, payHollyPrizes } from "../src/hollyBoard";
+import { hollyBoard, payHollyPrizes, snapshotHolly } from "../src/hollyBoard";
 
 const NOW = Date.UTC(2026, 11, 15, 12);
 const HOUR = 3_600_000;
@@ -152,6 +152,7 @@ describe("the Holly leaderboard", () => {
       bind: (...bound: unknown[]) => statement(sql, bound),
       first: async () => raw.prepare(sql).get(...(params as never[])) ?? null,
       all: async () => ({ results: raw.prepare(sql).all(...(params as never[])) }),
+      run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...(params as never[])).changes) } }),
     });
     const db = {
       prepare: (sql: string) => statement(sql),
@@ -221,6 +222,34 @@ describe("the Holly leaderboard", () => {
     expect(won.some((u) => u.account_id === "a0" || u.account_id === "a501")).toBe(false);
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 13 * 86_400_000)).toBeNull();
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 15 * 86_400_000)).toBeNull();
+  });
+
+  it("snapshots each recently active grower's Holly and Insta-Grow once an hour, until the event ends", async () => {
+    const { db, raw } = openDb();
+    seed(raw, [0, 40, 25, 7]);
+    const at = CHRISTMAS_ENDS_AT - 5 * 3_600_000 + 47 * 60_000; // an hourly cron tick
+    const touch = (id: string, json: object, when: number) =>
+      raw.prepare("UPDATE gameplay_documents_v3 SET current_json = ?, updated_at = ? WHERE account_id = ?")
+        .run(JSON.stringify(json), when, id);
+    touch("a1", { hollyHarvested: 40, inventory: { insta_grow: 12 } }, at - 10 * 60_000);
+    touch("a2", { hollyHarvested: 25 }, at - 30 * 60_000);
+    touch("a0", { inventory: { insta_grow: 5 } }, at - 60_000); // active, but grew no Holly
+    // a3 last wrote long ago: its total cannot have moved, so it gets no row.
+    expect(await snapshotHolly(db, at)).toBe(2);
+    expect(await snapshotHolly(db, at + 60_000)).toBe(0); // same hour again: no-op
+    const rows = () => (raw.prepare("SELECT id, account_id, kind, detail_json FROM audit_events_v3 ORDER BY id").all() as
+      { id: string; account_id: string; kind: string; detail_json: string }[]);
+    const hour = new Date(Math.floor(at / 3_600_000) * 3_600_000).toISOString().slice(0, 13);
+    expect(rows()).toEqual([
+      { id: `holly2026:snap:${hour}:a1`, account_id: "a1", kind: "holly_snapshot", detail_json: JSON.stringify({ holly: 40, ig: 12 }) },
+      { id: `holly2026:snap:${hour}:a2`, account_id: "a2", kind: "holly_snapshot", detail_json: JSON.stringify({ holly: 25, ig: 0 }) },
+    ]);
+    touch("a1", { hollyHarvested: 90, inventory: { insta_grow: 2 } }, at + 3_600_000 - 5 * 60_000);
+    expect(await snapshotHolly(db, at + 3_600_000)).toBe(1); // next hour: only a1 moved
+    expect(rows()).toHaveLength(3);
+    touch("a1", { hollyHarvested: 95 }, CHRISTMAS_ENDS_AT + 30 * 60_000);
+    expect(await snapshotHolly(db, CHRISTMAS_ENDS_AT + 47 * 60_000)).toBe(1); // the final hour still counts
+    expect(await snapshotHolly(db, CHRISTMAS_ENDS_AT + 3_600_000 + 47 * 60_000)).toBeNull();
   });
 
   it("stays paid when the winner's account (and its audit rows) goes away", async () => {

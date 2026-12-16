@@ -33,7 +33,7 @@ import { devKeyAccepted } from "./auth";
 import * as db from "./db";
 import { readServiceState } from "./serviceState";
 import { readAnnouncements } from "./announcements";
-import { payHollyPrizes } from "./hollyBoard";
+import { payHollyPrizes, snapshotHolly } from "./hollyBoard";
 import { runUsageBreaker } from "./usageBreaker";
 import { runOversightReport } from "./oversightReport";
 import { RAID_RULESET_VERSION } from "./raidVerifier";
@@ -354,6 +354,10 @@ export default {
       ctx.waitUntil(payHollyPrizes(env.DB, Date.now()).then((paid) => {
         if (paid) slog("holly_prizes_paid", { winners: paid.length }, "info");
       }));
+      // Hourly Holly timeline for bot detection (hollyBoard.ts); stops after the event.
+      ctx.waitUntil(snapshotHolly(env.DB, Date.now()).then((rows) => {
+        if (rows !== null) slog("holly_snapshot", { rows }, "info");
+      }, (error) => slog("holly_snapshot_failed", { error: String(error) }, "warn")));
       ctx.waitUntil(runUsageBreaker(env, Date.now(), slog).then(() => undefined));
     }
   },

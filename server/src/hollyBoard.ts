@@ -40,6 +40,35 @@ export async function hollyBoard(db: D1Database, accountId: string, now: number)
   };
 }
 
+/** Hourly Holly snapshot, for telling a farm bot from a dedicated player.
+ *
+ *  Harvests are not logged one by one, so `hollyHarvested` alone shows only a running total:
+ *  a farm-only bot (no invasions, so no `raid_start` cadence to read) cannot be told apart
+ *  from a player who plays a lot. One `holly_snapshot` audit row per account per hour turns
+ *  that total into a timeline: Holly rising in every hour of a 24 h stretch is a bot, and
+ *  the Insta-Grow count beside it shows whether a fast hour was paid for with boosts.
+ *
+ *  Only accounts whose gameplay document was written since the last run get a row (an
+ *  idle account's total cannot have moved), so the table grows with activity, not with
+ *  the player count. One INSERT ... SELECT per run; the hour-bucketed id makes a repeated
+ *  run a no-op. Runs until an hour after the event ends, to capture the final hour. */
+const SNAPSHOT_ID = "holly2026:snap";
+const SNAPSHOT_LOOKBACK_MS = 70 * 60_000; // the hourly cron, plus slack for drift
+const HOUR_MS = 3_600_000;
+
+export async function snapshotHolly(db: D1Database, now: number): Promise<number | null> {
+  if (now > CHRISTMAS_ENDS_AT + HOUR_MS) return null;
+  const hour = new Date(Math.floor(now / HOUR_MS) * HOUR_MS).toISOString().slice(0, 13);
+  const result = await db.prepare(`INSERT OR IGNORE INTO audit_events_v3(id, account_id, kind, detail_json, created_at)
+    SELECT ? || ':' || account_id, account_id, 'holly_snapshot',
+      json_object('holly', CAST(json_extract(current_json, '$.hollyHarvested') AS INTEGER),
+        'ig', COALESCE(CAST(json_extract(current_json, '$.inventory.insta_grow') AS INTEGER), 0)), ?
+    FROM gameplay_documents_v3
+    WHERE updated_at > ? AND json_extract(current_json, '$.hollyHarvested') > 0`)
+    .bind(`${SNAPSHOT_ID}:${hour}`, now, now - SNAPSHOT_LOOKBACK_MS).run();
+  return result.meta?.changes ?? 0;
+}
+
 /** After the event: put the winners' prize zombies in their Mausoleums. Called hourly.
  *
  *  Each winner is paid in a batch of their own that leads with their audit row
