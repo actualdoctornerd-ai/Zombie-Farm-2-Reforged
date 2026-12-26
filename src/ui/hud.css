@@ -1208,6 +1208,13 @@
 #hud .ga-label .nm { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
 #hud .ga-label .ds { font-size: 11px; color: #d8bc84; }
 #hud .ga-total { margin: 10px 0 0; font-weight: 700; }
+/* A narrow phone: the name keeps its line and the amount controls drop under it. */
+@media (max-width: 430px) {
+  #hud .ga-row { flex-wrap: wrap; justify-content: flex-end; }
+  #hud .ga-label { flex-basis: calc(100% - 90px); }
+  #hud .crop-grow { flex-wrap: wrap; justify-content: center; }
+  #hud .crop-grow-label { flex-basis: calc(100% - 60px); }
+}
 /* "Can't be Insta-Grown": the Insta-Grow icon greyed with a red X through it (the Green
    Flower Zombie). Pure CSS, so it needs no art of its own. */
 #hud .no-insta { position: relative; display: inline-flex; flex: 0 0 auto; }

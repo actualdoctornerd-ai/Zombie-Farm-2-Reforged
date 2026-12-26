@@ -26,6 +26,7 @@ function subject(field: unknown, farmerTile: () => { col: number; row: number })
   const zombies = Object.create(ZombieField.prototype) as ZombieField;
   Object.assign(zombies, {
     units: [], stored: [], selected: null, harvesting: false, rosterLive: true,
+    potParents: new Map(),
     field,
     farmerTile,
     resolve: (key: string) => (key === DEF.key ? DEF : undefined),

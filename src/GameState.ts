@@ -781,10 +781,10 @@ export class GameState {
     this.emit();
   }
   /** Consume one boost of `key`. Returns false if none are owned. */
-  useBoost(key: string): boolean {
+  useBoost(key: string, uses = 1): boolean {
     const idx = this.boostInv.findIndex((b) => b.key === key);
-    if (idx < 0 || this.boostInv[idx].count <= 0) return false;
-    this.boostInv[idx].count--;
+    if (idx < 0 || this.boostInv[idx].count < uses) return false;
+    this.boostInv[idx].count -= uses;
     if (this.boostInv[idx].count <= 0) this.boostInv.splice(idx, 1);
     this.emit();
     return true;

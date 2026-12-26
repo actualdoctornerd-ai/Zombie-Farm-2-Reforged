@@ -356,16 +356,13 @@ configs and threads them to the scene.
   `stepMegaBot` / `tapMegaBotEyes`; view `RaidScene.buildMegaBot` / `syncMegaBot`; tests
   `src/raid/megaBot.test.ts`. Timing constants are the `MEGA_*` block in `src/raid/sim/constants.ts` (rises at
   15 s round time, arms at 20 s, 8 s fuse or 4 s once enraged, 1 s flight, blast, 5 s rest after
-  the eyes are destroyed). Because the verifier names `megaBot: null` it is never in the
-  authoritative replay; its casualties reach the server only as `clientLosses`.
+  the eyes are destroyed).
 
-**CLIENT-ONLY (important):** the crab, the trapeze and the Mega-Robot run only on the client.
-Since raid ruleset version 6 the verifier does not simulate the trapeze (`server/src/raidVerifier.ts`
-`createPinnedSim` reads `grabber` from the pinned config, null for every raid this build pins, and
-names `crab: null` and `megaBot: null`), so the server replays the *un-harassed* fight
-as an optimistic ceiling and the player concedes the difference via `clientWin`/`clientLosses`.
-Those concessions are merged one-way and can only worsen the submitting player's own result.
-See `../../SECURITY.md`.
+**SIMULATED BY THE SERVER (ruleset 97):** the crab, the trapeze and the Mega-Robot are pinned
+into the server's config and every rescue tap is in the transcript (`grabberTap`, `crabTap`,
+`megaBotTap`), so the replay is the fight the player saw. `clientWin`/`clientLosses` remain as a
+backstop: they can worsen the player's own result, and a zombie the client reports alive is
+never deleted. See `../../SECURITY.md`.
 
 **THE WALL IS NOT CLIENT-ONLY.** It is a real enemy unit in the pinned config
 (`wallTemplate` in the pinned config → `raidVerifier.createPinnedSim`), so BOTH simulations spawn it and both

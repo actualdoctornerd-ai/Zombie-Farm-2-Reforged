@@ -20,6 +20,7 @@ import { levelForXp } from "../levels";
 import { recordEndlessLeaderboardStatement, recordEndlessWeeklyStatement, type EndlessLeaderboardArmyMember } from "../db";
 import { CONCENTRATION_KEY, MAX_STACK } from "../boostCatalog";
 import { MEMORIAL_GRAVEYARD_CAP } from "./engine";
+import { readClientLosses } from "./raid";
 import { encodeReceivedZombie } from "../../../src/zombie/receivedReward";
 import { endlessBestTierOf, endlessMaxVetRankOf } from "../../../src/raid/endlessPerks";
 import type { EndlessBossLoot } from "../../../src/raid/endlessLoot";
@@ -298,7 +299,7 @@ export async function startEndless(
 export async function finishEndlessWave(
   db: D1Database,
   accountId: string,
-  body: { sessionId?: unknown; wave?: unknown; finalTick?: unknown; inputs?: unknown },
+  body: { sessionId?: unknown; wave?: unknown; finalTick?: unknown; inputs?: unknown; clientLosses?: unknown },
   now: number,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   if (typeof body.sessionId !== "string" || !body.sessionId) return fail(400, "bad_session");
@@ -309,6 +310,8 @@ export async function finishEndlessWave(
   if (session.ruleset_version !== RAID_RULESET_VERSION) return fail(409, "stale_ruleset");
   if (body.wave !== session.current_wave) return fail(409, "stale_wave");
   if (!Number.isInteger(body.finalTick) || !Array.isArray(body.inputs)) return fail(400, "bad_transcript");
+  const clientLosses = readClientLosses(body.clientLosses);
+  if (clientLosses === undefined) return fail(400, "bad_client_losses");
   const storedPayload = parse<RunPayload | null>(session.run_state_json, null);
   if (storedPayload?.pendingBossChoice) return fail(409, "boss_choice_pending");
   const pacedTick = Math.floor((now - session.fight_started_at) / 50) + 40;
@@ -388,7 +391,7 @@ export async function finishEndlessWave(
   }
   const lootEarned = { ...(payload.lootEarned ?? {}) };
   for (const reward of loot) lootEarned[reward.name] = (lootEarned[reward.name] ?? 0) + reward.quantity;
-  const losses = completed ? endlessLosses(payload.run, sim) : [];
+  const losses = completed ? endlessLosses(payload.run, sim, clientLosses) : [];
   const fallen = completed ? await fallenRecords(db, accountId, losses) : null;
   const result = completed
     ? { ok: true, runFinished: true, deepestFloor: Math.max(0, deepestFloor), durationMs, gold: endlessGoldReward(deepestFloor, startWave), outcome: verified.outcome, losses,

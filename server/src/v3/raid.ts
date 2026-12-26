@@ -171,8 +171,15 @@ export function releaseRosterSql(survivors: string[], guard: string): string {
     WHERE account_id = ? AND locked_by_raid = ? AND ${guard}`;
 }
 
+/** `clientLosses` off a finish request: undefined = refuse the request, null = none sent. */
+export function readClientLosses(value: unknown): string[] | null | undefined {
+  if (value === undefined) return null;
+  if (!Array.isArray(value) || value.length > 64 || value.some((id) => typeof id !== "string")) return undefined;
+  return [...new Set(value as string[])];
+}
+
 /** Who a settled raid deletes, from the replay's dead and the player's own. `clientLosses` is
- *  null for a client that sent none. The reasoning is at the one call site, in finishRaid. */
+ *  null for a client that sent none. The reasoning is in finishRaid; epicBoss.ts settles its dead the same way. */
 export function mergeRaidLosses(
   replayLosses: string[], replayEscaped: string[], clientLosses: string[] | null
 ): { losses: string[]; spared: string[]; concededDeaths: string[]; flawless: boolean } {
@@ -485,12 +492,8 @@ export async function finishRaid(
   // Deaths the LIVE fight suffered that the server's replay did not. Same
   // one-way rule as `clientWin` (see the merge below). Bounded by the army cap so a
   // malformed body can't build an unbounded IN (...) clause downstream.
-  if (body.clientLosses !== undefined &&
-      (!Array.isArray(body.clientLosses) || body.clientLosses.length > 64 ||
-       body.clientLosses.some((id) => typeof id !== "string"))) {
-    return { status: 400, body: { error: "bad_client_losses" } };
-  }
-  const clientLosses = [...new Set((body.clientLosses as string[] | undefined) ?? [])];
+  const clientLosses = readClientLosses(body.clientLosses);
+  if (clientLosses === undefined) return { status: 400, body: { error: "bad_client_losses" } };
   const session = await db.prepare("SELECT * FROM raid_sessions_v3 WHERE id = ? AND account_id = ?")
     .bind(body.sessionId, accountId).first<SessionRow>();
   if (!session) return { status: 404, body: { error: "bad_session" } };
@@ -610,7 +613,7 @@ export async function finishRaid(
   // veterancy, and the fight still counts as imperfect. What an edited request could gain is
   // the one brain a revival costs. Older clients send no list, and get no sparing.
   const { losses, spared, concededDeaths, flawless } =
-    mergeRaidLosses(replayLosses, replayEscaped, Array.isArray(body.clientLosses) ? clientLosses : null);
+    mergeRaidLosses(replayLosses, replayEscaped, clientLosses);
   const escaped = replayEscaped.filter((id) => !concededDeaths.includes(id));
   const survivors = concessionFallbackError
     ? []

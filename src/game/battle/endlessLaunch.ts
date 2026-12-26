@@ -97,8 +97,8 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
   const endlessApi = endlessLocal ? {
     start: (mode: EndlessMode, ids: string[], startTier: number, concentration: boolean) =>
       localEndless((e) => e.start(mode, ids, startTier, concentration)) as ReturnType<typeof api.endlessStart>,
-    finish: (sid: string, wave: number, finalTick: number, inputs: Parameters<typeof api.endlessFinish>[3]) =>
-      localEndless((e) => e.finish(sid, wave, finalTick, inputs as never)) as unknown as ReturnType<typeof api.endlessFinish>,
+    finish: (sid: string, wave: number, finalTick: number, inputs: Parameters<typeof api.endlessFinish>[3], losses?: string[]) =>
+      localEndless((e) => e.finish(sid, wave, finalTick, inputs as never, losses)) as unknown as ReturnType<typeof api.endlessFinish>,
     choose: (sid: string, boon: unknown, curse: unknown, location?: unknown, order?: string[]) =>
       localEndless((e) => e.choose(sid, boon, curse, location, order)) as ReturnType<typeof api.endlessChooseBossReward>,
     active: () => localEndless((e) => e.active()) as unknown as ReturnType<typeof api.endlessActive>,
@@ -219,10 +219,11 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
       confirmRetreat: () => deps.hud.confirmInGame("End this Endless run?", "Retreating ends the run. Gold for every cleared floor will be paid.", "End Run"),
       onFinish: (outcome, finalTick, inputs) => {
         // The server independently verifies the transcript and determines the result; the
-        // client's own outcome only supplies the tally's casualty count.
+        // client's own outcome supplies the tally's casualty count and who the player saw fall
+        // (nobody else is buried).
         const lost = outcome.losses?.length ?? 0;
         setTimeout(() => {
-          void endlessApi.finish(sessionId, wave, finalTick, inputs).then(async (result) => {
+          void endlessApi.finish(sessionId, wave, finalTick, inputs, outcome.losses).then(async (result) => {
             if (result.runFinished) {
               endlessSessionId = null;
               // The end of a run: the invasion result tally, lost.

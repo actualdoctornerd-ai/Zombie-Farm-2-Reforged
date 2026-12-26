@@ -396,6 +396,8 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
         hud.showToast(`The Black Market opens at level ${BLACK_MARKET_MIN_LEVEL}.`);
       else if (code.startsWith("black_market_level_locked"))
         hud.showToast("Reach the required level before requesting this zombie.");
+      else if (code.startsWith("market_unconfirmed"))
+        hud.showToast("The connection dropped, so this post may have gone up. Check your own posts before trying again.");
       else hud.showToast("Could not create that post. Refresh and try again.");
     }
     finally { refreshComposeStatus(); }

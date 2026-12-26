@@ -24,6 +24,7 @@ import { ARMY_CAP, CONCENTRATION_KEY } from "../../../src/raid/RaidCatalog";
 import { BRAIN_TICKET_KEY } from "../../../src/raid/eliteInvasion";
 import { RAID_RULESET_VERSION } from "../../../src/raid/replay";
 import { isLiveSessionCollision } from "./liveSessionRace";
+import { mergeRaidLosses, readClientLosses } from "./raid";
 import { encodeReceivedZombie } from "../../../src/zombie/receivedReward";
 import { endlessMaxVetRankOf } from "../../../src/raid/endlessPerks";
 
@@ -380,10 +381,12 @@ export async function start(
 
 export async function finish(
   db: D1Database, accountId: string,
-  body: { sessionId?: unknown; finalTick?: unknown; inputs?: unknown },
+  body: { sessionId?: unknown; finalTick?: unknown; inputs?: unknown; clientLosses?: unknown },
   now: number, random: () => number = Math.random
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   if (typeof body.sessionId !== "string") return { status: 400, body: { error: "bad_session" } };
+  const clientLosses = readClientLosses(body.clientLosses);
+  if (clientLosses === undefined) return { status: 400, body: { error: "bad_client_losses" } };
   const session = await db.prepare("SELECT * FROM epic_boss_sessions_v3 WHERE id=? AND account_id=?")
     .bind(body.sessionId, accountId).first<SessionRow>();
   if (!session) return { status: 404, body: { error: "bad_session" } };
@@ -437,17 +440,20 @@ export async function finish(
     concentration: config.concentration === true,
   }), body.finalTick as number, body.inputs as RaidReplayInput[]);
   if (!verified.ok) return { status: 422, body: { error: verified.error } };
-  const { survivors, losses } = verified.outcome;
+  const { survivors, losses: replayLosses } = verified.outcome;
+  // A zombie the player saw alive is never deleted, whatever the replay says (see finishRaid).
+  const { losses, spared } = mergeRaidLosses(replayLosses, [], clientLosses);
   const lockedSet = new Set(locked);
-  const accounted = new Set([...survivors, ...losses]);
+  const accounted = new Set([...survivors, ...replayLosses]);
   if ([...accounted].some((id) => !lockedSet.has(id)) ||
       (!verified.retreated && accounted.size !== locked.length)) {
     return { status: 422, body: { error: "replay_roster_mismatch" } };
   }
   // Retreating zombies survive but earn no veterancy, so the replay intentionally
   // omits them from survivors. Keep them separate so their server locks still clear.
+  // A spared zombie goes home the same way: kept, with no veterancy.
   const escapedRoster = verified.retreated
-    ? locked.filter((id) => !losses.includes(id) && !survivors.includes(id)) : [];
+    ? locked.filter((id) => !losses.includes(id) && !survivors.includes(id)) : spared;
   const [run, balance, coreRow, questRow, objectRow, rosterCounts, raidState,
     casualtyRows, presentationRow] = await Promise.all([
     db.prepare("SELECT * FROM epic_boss_runs_v3 WHERE account_id=? AND run_id=?").bind(accountId, session.run_id).first<RunRow>().then(clampRun),
@@ -587,7 +593,8 @@ export async function finish(
     ...projectRun(run)!, level: run.level, maxHp: run.max_hp, currentHp: run.current_hp,
     encounterStartedAt: run.encounter_started_at, retryReadyAt: run.retry_ready_at, completedAt: run.completed_at,
   }, defeatedLevel, escaped: !defeated, currency, loot, drops, brainTicket, balance, inventory: core.inventory,
-    storage: core.storage, ownedPets: core.ownedPets, survivors, losses, quests, questChanges, newZombies };
+    storage: core.storage, ownedPets: core.ownedPets, survivors, losses, quests, questChanges, newZombies,
+    ...(spared.length ? { sparedLosses: spared } : {}) };
   if (leveledUp) Object.assign(result, { lastRaidAt: 0 });
   const resultJson = JSON.stringify(result);
   const guard = "EXISTS(SELECT 1 FROM epic_boss_sessions_v3 s WHERE s.id=? AND s.result_json=?)";

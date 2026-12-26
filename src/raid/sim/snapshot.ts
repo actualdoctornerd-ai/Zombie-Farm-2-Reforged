@@ -2,7 +2,7 @@
 // a battle and by the replay tests. Split out of BattleSim.ts.
 import type { BattleSim } from "../BattleSim";
 import { activatedGroupsOf } from "../../zombie/abilities";
-import { GRABBER_CONTACT_DEG, HEAL_AOE_MS, STAMPEDE_HITS, laserInterval } from "./constants";
+import { ENRAGE_THROW_MULT, GRABBER_CONTACT_DEG, HEAL_AOE_MS, STAMPEDE_HITS, laserInterval } from "./constants";
 import type { BattleSimSnapshot } from "./units";
 import { refreshRulings } from "./dualMechanics";
 
@@ -217,6 +217,8 @@ export function restore(sim: BattleSim, snapshot: BattleSimSnapshot): void {
     : sim.players.filter((p) => !p.alive && !p.taken).map((p) => p.id);
   sim.fallenDefenders = [...(snapshot.fallenDefenders ?? [])];
   sim.roundLeft = snapshot.roundLeft;
+  // Enrage shortens the throw interval on the config, which the snapshot does not carry.
+  if (snapshot.enraged && !sim._enraged && sim.bossThrow) sim.bossThrow.intervalMs *= ENRAGE_THROW_MULT;
   sim._enraged = snapshot.enraged;
   sim.specialCast = snapshot.specialCast;
   sim.pendingSpecial = snapshot.pendingSpecial ? { ...snapshot.pendingSpecial } : null;

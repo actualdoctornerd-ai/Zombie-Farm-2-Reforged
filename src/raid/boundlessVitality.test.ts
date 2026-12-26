@@ -73,6 +73,10 @@ describe("Boundless Vitality", () => {
       expect(endlessLosses(downInState)).toEqual([run.units[1].id]);
       const lastFight = { units: bothFell(run) } as unknown as Parameters<typeof endlessLosses>[1];
       expect(endlessLosses(run, lastFight)).toEqual([run.units[1].id]);
+      // ...and nobody the player saw alive at the end is buried, except the already dead.
+      expect(endlessLosses(run, lastFight, [run.units[1].id])).toEqual([run.units[1].id]);
+      expect(endlessLosses(run, lastFight, [])).toEqual([]);
+      expect(endlessLosses(downInState, lastFight, [])).toEqual([run.units[1].id]);
     });
   });
 });

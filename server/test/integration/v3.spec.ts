@@ -1358,7 +1358,7 @@ describe("raid finish — clientWin concession", () => {
     const { session, sessionId, unitId } = await raidReadyZombie("batch-concede-truncated");
     const finished = await call<any>("POST", "/raid/finish", session.token, {
       sessionId,
-      // A hazard can end the visible fight before the hazard-free verifier reaches a
+      // A hazard can end the visible fight before the server's own replay reaches a
       // terminal state. Unlike a user retreat, that natural ending has no retreat input.
       finalTick: 0,
       inputs: [],
@@ -1402,7 +1402,7 @@ describe("raid finish — clientWin concession", () => {
       sessionId,
       finalTick: 0,
       // A hazard can change which unit is charging/active, making a locally accepted
-      // interaction illegal in the hazard-free replay. The verifier now DROPS the tap it
+      // interaction illegal in the server's replay. The verifier now DROPS the tap it
       // will not take — refusing it is refusing the player help, so it can only cost the
       // server's own army — and settles the fight it actually simulated. This used to
       // reach the concession fallback, which paid the same nothing but reported every

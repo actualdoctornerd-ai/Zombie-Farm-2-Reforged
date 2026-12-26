@@ -1,4 +1,4 @@
-// Completing a Black Market trade without ever calling a finished one a failure.
+// Completing a Black Market trade or post without ever calling a finished one a failure.
 //
 // The server settles a trade once per operation id: sending the same request again returns
 // the stored result and moves nothing. So when the reply is lost (a dropped connection, a
@@ -17,6 +17,9 @@ export interface MarketTradeSteps<T> {
 
 const ATTEMPTS = 4;
 
+/** After a lost reply, these can be the first send still committing: ask once more. */
+const MAY_BE_OURS = ["state_conflict", "order_closed"];
+
 /** True when the server may have settled the trade without our hearing about it. */
 const replyLost = (error: ApiError) => error.status === 0 || [500, 502, 503, 504].includes(error.status);
 
@@ -34,8 +37,9 @@ export async function completeMarketTrade<T>({ send, adopt, wait }: MarketTradeS
       const lost = replyLost(error);
       unanswered ||= lost;
       // counterparty_busy: the other player is mid-save. It clears by itself.
-      if ((lost || error.code === "counterparty_busy") && attempt < ATTEMPTS - 1) {
-        await wait((lost ? 600 : 150) * (attempt + 1));
+      const maybeOurs = unanswered && MAY_BE_OURS.includes(error.code);
+      if ((lost || maybeOurs || error.code === "counterparty_busy") && attempt < ATTEMPTS - 1) {
+        await wait((lost || maybeOurs ? 600 : 150) * (attempt + 1));
         continue;
       }
       if (!unanswered) throw error;

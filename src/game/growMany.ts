@@ -24,7 +24,7 @@ export function createGrowMany(
         const plots = grown.slice(i, i + FARM_BULK_LIMIT);
         deps.state.onInventory({ type: "use", key: boostKey, plots }, { count: -plots.length });
       }
-    } else for (let i = 0; i < grown.length; i++) deps.state.useBoost(boostKey);
+    } else deps.state.useBoost(boostKey, grown.length);
     deps.audio.play("instaGrow");
     deps.hud.showToast(`${grown.length} crop${grown.length === 1 ? "" : "s"} grown!`);
     deps.saveManager.save();

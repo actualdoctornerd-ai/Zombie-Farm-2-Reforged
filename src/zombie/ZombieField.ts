@@ -401,7 +401,9 @@ export class ZombieField {
   }
 
   isFavorite(id: string): boolean {
-    return this.roster().some((unit) => unit.id === id && unit.favorite === true);
+    // Asked once per star drawn, so look the one zombie up rather than copying the roster.
+    return (this.units.find((unit) => unit.id === id)?.getData()
+      ?? this.stored.find((unit) => unit.id === id))?.favorite === true;
   }
 
   /** Permanently remove raid casualties (dead units, by id) from the roster.
@@ -473,6 +475,10 @@ export class ZombieField {
     return null;
   }
 
+  /** The two zombies last fed to each Pot, exactly as they were. The server's roster carries no
+   *  name, star or farm spot, so a refused combine takes those back from here. */
+  private potParents = new Map<string, [OwnedZombie, OwnedZombie]>();
+
   /**
    * Start combining zombies `idA` and `idB` in the Zombie Pot. Both parents are
    * consumed immediately (removed from the roster). The Mutant Monolith, if
@@ -496,6 +502,7 @@ export class ZombieField {
     // and slot 2 only donates its mutations, so whatever goes there is consumed.
     const a = this.takeOwned(idA)!;
     const b = this.takeOwned(idB)!;
+    this.potParents.set(targetPotId, [a, b]);
     // Both parents are consumed. ONLINE: the server records them as a combine job
     // (onCombineStart) so it can validate the result at collect; fall back to a plain
     // casualty removal if the combine hooks aren't wired.
@@ -514,6 +521,15 @@ export class ZombieField {
       this.state.level,
       reserved
     );
+  }
+
+  private potParent(id: string | undefined): OwnedZombie | undefined {
+    if (!id) return undefined;
+    for (const parents of this.potParents.values()) {
+      const found = parents.find((parent) => parent.id === id);
+      if (found) return found;
+    }
+    return undefined;
   }
 
   /** Traits recorded for a parent fed to the pot. `group`, `className` and `isSpecial`
@@ -1028,7 +1044,9 @@ export class ZombieField {
       for (const save of saves) {
         const direct = current.get(save.id);
         const hinted = current.get(aliases[save.id] ?? "");
-        const source = direct ?? hinted;
+        // A parent handed back by a refused combine: it left the roster when the Pot took it.
+        const parent = this.potParent(save.id) ?? this.potParent(aliases[save.id]);
+        const source = direct ?? hinted ?? parent;
         if (direct && direct.key === save.key && direct.mutation === save.mutation &&
             direct.invasions === save.invasions && direct.stored === save.stored) continue;
         if (source) this.takeOwned(source.id);

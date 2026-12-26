@@ -317,7 +317,10 @@ and the settlement still tolerates a disagreement. Three consequences:
   An edited request can therefore keep its casualties. That saves at most the one brain each a
   revival costs: a spared zombie earns no win gold and no veterancy, and the fight still counts as
   imperfect. Each case is written to the `raid_finish` audit row as `divergence.sparedLosses`, which
-  is empty for every honest client, so any account with entries there deserves a look.
+  is empty for every honest client, so any account with entries there deserves a look. Epic Boss
+  fights follow the same rule (`sparedLosses` in the stored result), and so does the last fight of
+  an Endless run. A floor WON in Endless does not: standing the dead back up between floors would
+  be free sustain on a ranked climb, so a floor's survivors are always the replay's.
 
 - A player who genuinely *would* have won can be forced to report a loss by a hostile local
   modification, but only against their own account — the merge is one-way and zero-reward.

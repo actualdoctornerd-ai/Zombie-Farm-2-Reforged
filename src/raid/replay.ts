@@ -1383,9 +1383,10 @@ export function maxTicksFor(sim: BattleSim): number {
   return Math.min(RAID_ABSOLUTE_MAX_TICKS, Math.round(sim.fightClockMs / RAID_TICK_MS));
 }
 /** Raised with the six-minute clock (from 512 / 32 KB): a longer fight with rulings, cancels,
- *  trapeze drops and fire taps transcribes more inputs. */
-export const RAID_MAX_INPUTS = 768;
-export const RAID_MAX_TRANSCRIPT_BYTES = 64 * 1024;
+ *  trapeze drops and fire taps transcribes more inputs. Raised again with ruleset 97, when
+ *  the Mega-Robot's eye taps joined the transcript: a long fight spent 704 on taps alone. */
+export const RAID_MAX_INPUTS = 1024;
+export const RAID_MAX_TRANSCRIPT_BYTES = 96 * 1024;
 
 export type RaidReplayInput =
   | { seq: number; tick: number; type: "bubble"; unitId: string }

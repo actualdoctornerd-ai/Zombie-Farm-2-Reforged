@@ -40,6 +40,7 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
   const list = document.createElement("div");
   list.className = "ga-list";
   const paints: (() => void)[] = [];
+  let typing: HTMLInputElement | null = null;
   const paint = () => {
     owned = boost.count();
     const uses = usesOf(amounts);
@@ -82,7 +83,17 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
     amount.min = "0";
     amount.max = String(group.plots.length);
     amount.setAttribute("aria-label", `How many ${group.name} to grow`);
+    // Counted as it is typed, so Grow can never spend the number that was there before. The
+    // box itself is only rewritten (clamped) once the player is done with it.
+    amount.oninput = () => { typing = amount; set(group.key, Number(amount.value)); typing = null; };
     amount.onchange = () => set(group.key, Number(amount.value));
+    // Enter finishes the number. Left to bubble, it would press the window's Grow button.
+    amount.onkeydown = (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      event.stopPropagation();
+      amount.blur();
+    };
     const now = () => amounts.get(group.key) ?? 0;
     const less = button("−", "zbtn", () => set(group.key, now() - 1), "One fewer");
     const more = button("+", "zbtn", () => set(group.key, now() + 1), "One more");
@@ -90,7 +101,7 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
       const n = now();
       pick.checked = n > 0;
       pick.indeterminate = n > 0 && n < group.plots.length;
-      amount.value = String(n);
+      if (typing !== amount) amount.value = String(n);
       less.disabled = n <= 0;
       more.disabled = clampAmount(groups, amounts, group.key, n + 1, owned) <= n;
       row.classList.toggle("off", n === 0);

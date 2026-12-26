@@ -34,12 +34,17 @@ describe("completeMarketTrade", () => {
   });
 
   it("never calls it a failure once a reply was lost: the first try may have settled", async () => {
-    const refusedLater = trade([new ApiError(0, "offline"), new ApiError(409, "order_closed")]);
+    const refusedLater = trade([new ApiError(0, "offline"), ...Array.from({ length: 9 }, () => new ApiError(409, "order_closed"))]);
     await expect(refusedLater.run()).rejects.toThrow("market_unconfirmed");
     expect(refusedLater.adopt).toHaveBeenCalledTimes(1);
     const dead = trade(Array.from({ length: 9 }, () => new ApiError(0, "offline")));
     await expect(dead.run()).rejects.toThrow("market_unconfirmed");
     expect(dead.send).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps asking while its own first try may still be committing", async () => {
+    const t = trade([new ApiError(0, "offline"), new ApiError(409, "state_conflict"), "done"]);
+    await expect(t.run()).resolves.toBe("done");
   });
 
   it("still waits out a seller who is mid-save", async () => {

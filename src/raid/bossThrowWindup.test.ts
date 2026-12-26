@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { BattleSim, THROW_WINDUP_MS, type SimUnit } from "./BattleSim";
 import { RAID_TICK_MS } from "./replay";
+import { ENRAGE_THROW_MULT } from "./sim/constants";
 import type { BossThrowConfig, CombatUnit } from "./types";
 
 function unit(over: Partial<CombatUnit> & Pick<CombatUnit, "id" | "sourceKey" | "team">): CombatUnit {
@@ -138,4 +139,13 @@ describe("held boss throw wind-up (ruleset 39)", () => {
     const { ticks } = windUpToRelease(sim);
     expect(ticks).toBeGreaterThanOrEqual(Math.floor(THROW_WINDUP_MS / RAID_TICK_MS));
   });
+});
+
+it("a restored enraged fight keeps the boss's faster throws", () => {
+  const sim = throwerSim(["a"]);
+  const enraged = { ...sim.snapshot(), enraged: true };
+  sim.restore(enraged);
+  expect(sim.bossThrow?.intervalMs).toBe(THROW.intervalMs * ENRAGE_THROW_MULT);
+  sim.restore(enraged); // once only
+  expect(sim.bossThrow?.intervalMs).toBe(THROW.intervalMs * ENRAGE_THROW_MULT);
 });

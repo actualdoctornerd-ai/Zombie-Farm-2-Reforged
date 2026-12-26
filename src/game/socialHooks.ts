@@ -115,14 +115,18 @@ export function createSocialHooks(deps: SocialHooksDeps) {
   deps.hud.onCreateBlackMarketOrder = async (input) => {
     if (!deps.economy) throw new Error("online_gameplay_unavailable");
     if (input.kind === "SELL_ZOMBIE" && deps.hud.isZombieFavorite?.(input.unitId)) throw new Error("zombie_favorited");
-    const expectedAccountVersion = await deps.economy.prepareExternalMutation();
+    const economy = deps.economy;
+    const expectedAccountVersion = await economy.prepareExternalMutation();
     const operationId = crypto.randomUUID();
-    const result = input.kind === "SELL_ZOMBIE"
-      ? await api.createBlackMarketOrder({ ...input, unitId: deps.economy.authoritativeUnitId(input.unitId), operationId, expectedAccountVersion })
-      : await api.createBlackMarketOrder({ ...input, operationId, expectedAccountVersion });
-    await deps.economy.refreshAuthoritative();
-    deps.saveManager.flushCritical();
-    return result;
+    const order = input.kind === "SELL_ZOMBIE"
+      ? { ...input, unitId: economy.authoritativeUnitId(input.unitId), operationId, expectedAccountVersion }
+      : { ...input, operationId, expectedAccountVersion };
+    // Posting escrows the zombie or the payment, so a lost reply is as misleading here as on a sale.
+    return completeMarketTrade({
+      send: () => api.createBlackMarketOrder(order),
+      adopt: async () => { await economy.refreshAuthoritative(); deps.saveManager.flushCritical(); },
+      wait: (ms) => new Promise<void>((resolve) => window.setTimeout(resolve, ms)),
+    });
   };
   deps.hud.onCancelBlackMarketOrder = async (orderId) => {
     if (!deps.economy) throw new Error("online_gameplay_unavailable");

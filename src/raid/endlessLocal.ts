@@ -161,7 +161,7 @@ export class EndlessLocalEngine {
     return { ok: true, runFinished: true, deepestFloor: Math.max(0, deepestFloor), durationMs, gold, losses, ...(abandoned ? { abandoned: true } : {}) };
   }
 
-  finish(sessionId: string, wave: number, finalTick: number, inputs: RaidReplayInput[]) {
+  finish(sessionId: string, wave: number, finalTick: number, inputs: RaidReplayInput[], clientLosses?: string[]) {
     const { save, run } = this.liveRun(sessionId);
     if (wave !== run.currentWave) throw new EndlessLocalError(409, "stale_wave");
     const payload = run.payload;
@@ -177,7 +177,7 @@ export class EndlessLocalEngine {
     const plan = endlessWavePlan(mode, run.currentWave, payload.run.stop, payload.run.weekSeed);
     const durationMs = Math.max(0, payload.durationMs ?? 0) + Math.max(0, finalTick) * 50;
     if (!won) {
-      const losses = endlessLosses(payload.run, sim);
+      const losses = endlessLosses(payload.run, sim, clientLosses);
       return { ...this.settle(save, run, run.currentWave - 1, durationMs, losses, false), outcome: verified.outcome };
     }
     const state = endlessCarryFromSim(payload.run, sim);

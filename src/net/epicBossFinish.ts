@@ -5,11 +5,11 @@ import * as api from "./api";
 export const errCode = (e: unknown): string => e instanceof api.ApiError ? e.code
   : e instanceof Error && e.message ? e.message : "error";
 /** Settle an Epic Boss fight on the server, retrying a lost response. */
-export const finishEpicBossOnline = async (sessionId: string, finalTick: number, inputs: api.RaidReplayInput[]) => {
+export const finishEpicBossOnline = async (sessionId: string, finalTick: number, inputs: api.RaidReplayInput[], clientLosses?: string[]) => {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await api.epicBossFinish(sessionId, finalTick, inputs);
+      return await api.epicBossFinish(sessionId, finalTick, inputs, clientLosses);
     } catch (error) {
       lastError = error;
       // Deterministic validation/client errors will not improve on retry. Network

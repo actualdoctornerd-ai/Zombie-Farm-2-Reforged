@@ -97,11 +97,17 @@ export function endlessGoldReward(deepestFloor: number, startWave = 1): number {
 
 /** The run's dead, as roster ids: everyone down in its last saved state, plus anyone the final,
  *  lost fight killed. A zombie a boon brought back (Second Wind) is alive again and is not here,
- *  and a Boundless Vitality zombie (v90) is never here: it gets back up when the run ends. */
-export function endlessLosses(run: EndlessRunState, lastFight?: ReturnType<typeof endlessSimFor>): string[] {
+ *  and a Boundless Vitality zombie (v90) is never here: it gets back up when the run ends.
+ *  `clientLosses` is who the player saw fall in that last fight; anyone else is spared (owner,
+ *  2026-12-26: never delete a zombie that did not die on the player's screen). Earlier floors
+ *  are not up for revision: a zombie down since then was already missing from the next one. */
+export function endlessLosses(
+  run: EndlessRunState, lastFight?: ReturnType<typeof endlessSimFor>, clientLosses?: readonly string[] | null,
+): string[] {
   const fell = new Set(run.units.filter((unit) => !unit.alive && !getsBackUp(unit.abilities)).map((unit) => unit.id));
   for (const unit of lastFight?.units ?? []) {
     if (unit.team === "player" && !unit.alive && !getsBackUp(unit.abilities) &&
+        (!clientLosses || clientLosses.includes(unit.id)) &&
         run.units.some((u) => u.id === unit.id)) fell.add(unit.id);
   }
   return [...fell];

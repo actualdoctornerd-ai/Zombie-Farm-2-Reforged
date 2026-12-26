@@ -932,7 +932,7 @@ export interface EndlessRevivalOffer {
 /** Submit a transcript for one pinned Endless encounter. Boss reward choices are
  *  committed through a separate durable checkpoint after a verified boss win. */
 export const endlessFinish = (
-  sessionId: string, wave: number, finalTick: number, inputs: RaidReplayInput[],
+  sessionId: string, wave: number, finalTick: number, inputs: RaidReplayInput[], clientLosses?: string[],
 ) => req<{
   ok: boolean; runFinished: boolean; won?: boolean; clearedWave?: number;
   nextWave?: number; deepestFloor?: number; durationMs?: number; fight?: Record<string, unknown>;
@@ -943,7 +943,7 @@ export const endlessFinish = (
   losses?: string[];
   /** Their brain revival, as after any invasion; resolved through raidRevive. */
   revival?: EndlessRevivalOffer | null;
-} & Partial<EndlessBossView>>("POST", "/endless/finish", { sessionId, wave, finalTick, inputs });
+} & Partial<EndlessBossView>>("POST", "/endless/finish", { sessionId, wave, finalTick, inputs, clientLosses });
 
 /** Persist a boon and curse selection at a boss checkpoint, then open the next fight. */
 export const endlessChooseBossReward = (sessionId: string, boon: unknown, curse: unknown, location?: unknown, order?: string[]) =>
@@ -1307,10 +1307,12 @@ export const epicBossFinish = (
   sessionId: string,
   finalTick: number,
   inputs: RaidReplayInput[],
+  clientLosses?: string[],
 ) => req<EpicBossFinishResult>("POST", "/epic-boss/finish", {
   sessionId,
   finalTick,
   inputs,
+  clientLosses,
 });
 
 // A server friend rendered into the client's Friend shape (for the HUD cache).

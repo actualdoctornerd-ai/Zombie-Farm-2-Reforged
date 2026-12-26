@@ -194,8 +194,7 @@ export function activate(sim: BattleSim, key: string): boolean {
   // wind-up is cancellable — knockback, pixelFire, and the two carry-off grabs all
   // clear `windupKey` — and Explode carries no cooldown to cover the gap, so marking
   // it at the payoff handed the move straight back every time its charge was
-  // interrupted. On a hazard raid only the CLIENT interrupts, so only the client
-  // re-armed, and the server refused the second tap as `illegal_ability`.
+  // interrupted.
   if (ab.useOnce) pick.usedAbilities.push(key);
   return true;
 }

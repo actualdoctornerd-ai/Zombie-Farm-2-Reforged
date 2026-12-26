@@ -166,11 +166,13 @@ export function createZombieRosterHooks(deps: ZombieRosterHooksDeps) {
     if (name) deps.saveManager.flushCritical();
     return name;
   };
-  deps.hud.isZombieFavorite = (id) => deps.zombies.isFavorite(id);
+  // A just-harvested zombie takes its server id while a panel still shows the local one.
+  const ownId = (id: string) => deps.economy?.authoritativeUnitId(id) ?? id;
+  deps.hud.isZombieFavorite = (id) => deps.zombies.isFavorite(id) || deps.zombies.isFavorite(ownId(id));
   // Starring a whole army is a burst of taps: mark the save dirty on each and send once.
   let favoriteFlush: number | undefined;
   deps.hud.onZombieFavorite = (id, favorite) => {
-    if (!deps.zombies.setFavorite(id, favorite)) return false;
+    if (!deps.zombies.setFavorite(id, favorite) && !deps.zombies.setFavorite(ownId(id), favorite)) return false;
     deps.saveManager.save();
     window.clearTimeout(favoriteFlush);
     favoriteFlush = window.setTimeout(() => deps.saveManager.flushCritical(), 1500);

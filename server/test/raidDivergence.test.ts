@@ -117,7 +117,7 @@ describe("client-only hazard timeline divergence", () => {
   });
 
   it("drops a tap that lands after the server's fight ended", () => {
-    // The mirror image: the hazard-free replay finishes FIRST, then the player's late tap
+    // The mirror image: the server's replay finishes FIRST, then the player's late tap
     // arrives. It used to be `input_after_finish`; it cannot affect a settled fight.
     const full = replayRaid(createPinnedSim(CONFIG), RAID_MAX_TICKS, []);
     expect(full.ok).toBe(true);

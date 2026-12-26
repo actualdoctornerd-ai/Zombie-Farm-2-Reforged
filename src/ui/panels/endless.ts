@@ -119,7 +119,7 @@ export function renderEndlessDetail(hud: Hud, detail: HTMLElement, close: () => 
 /** One zombie card for the army screens: portrait (with its mutations once visible), name,
  *  species, the P/S/L bars, and the order badge `refresh` fills in. */
 export function armyCard(hud: Hud, z: { id: string; key: string; name: string; typeName: string; portrait?: string; mutation: number;
-    color?: [number, number, number]; dispPower?: number; dispSpeed?: number; dispLife?: number }): HTMLElement {
+    color?: [number, number, number]; dispPower?: number; dispSpeed?: number; dispLife?: number; loaned?: boolean }): HTMLElement {
   const card = document.createElement("div");
   card.className = "army-card";
   card.dataset.id = z.id;
@@ -148,7 +148,8 @@ export function armyCard(hud: Hud, z: { id: string; key: string; name: string; t
   st.textContent = z.dispPower === undefined ? "" : `P${z.dispPower} S${z.dispSpeed} L${z.dispLife}`;
   const tick = document.createElement("span");
   tick.className = "tick"; // order number, filled in by the screen's refresh()
-  card.append(tick, por, nm, ty, st, favoriteStar(hud, z));
+  card.append(tick, por, nm, ty, st);
+  if (!z.loaned) card.append(favoriteStar(hud, z)); // only the player's own can be starred
   return card;
 }
 
@@ -266,7 +267,7 @@ export function openEndlessOrder(hud: Hud, units: readonly { id: string; name: s
     const card = armyCard(hud, z ?? {
       // The week's loaned Special is not on the roster.
       id: unit.id, key: unit.key ?? "", name: unit.name, typeName: "Loaned for this run",
-      portrait: unit.key ? zombiePortrait(unit.key) : undefined, mutation: 0,
+      portrait: unit.key ? zombiePortrait(unit.key) : undefined, mutation: 0, loaned: true,
     });
     card.onclick = () => { order = toggleSlot(order, unit.id, cap); refresh(); };
     grid.appendChild(card);

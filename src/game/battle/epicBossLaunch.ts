@@ -256,7 +256,7 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
         });
         };
         if (deps.onlineFarm && epicSessionId) {
-          void finishEpicBossOnline(epicSessionId, finalTick, inputs).then((server) => {
+          void finishEpicBossOnline(epicSessionId, finalTick, inputs, outcome.losses).then((server) => {
             deps.zombies.recordInvasion(server.survivors);
             deps.zombies.removeCasualties(server.losses);
             const rewardDrops: LootDrop[] = [];

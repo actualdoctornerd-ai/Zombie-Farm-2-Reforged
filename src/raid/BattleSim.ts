@@ -19,8 +19,8 @@
 // Now implemented: focus-bar distractions (butterfly/brain bubbles, with
 // Concentration bypass), activated abilities (windup/cooldown/stun/knockback),
 // boss specials, ballistic projectiles, boss summon reinforcements, the
-// carrotWall/junkWall blockers, the Circus trapeze carried-grab (grabberOf), and the
-// Beach crab carry-off (crabOf). Both are simulated by the server verifier too (ruleset 97).
+// carrotWall/junkWall blockers, the Circus trapeze carried-grab (grabberFor), and the
+// Beach crab carry-off (crabFor). Both are simulated by the server verifier too (ruleset 97).
 // NOTE: a ground-crossing obstacle/grab hazard once lived here. It was NOT a base-game
 // mechanic — it was fabricated during development — and has been removed entirely.
 // Do not reintroduce it without ground truth from the binary.

@@ -344,6 +344,26 @@ describe("Zombie Pot and the Mausoleum", () => {
     expect(zombies.potFor("pot").pending).toMatchObject({ keyA: green.key, keyB: green.key });
   });
 
+  it("gives a refused combine's parents back with their names and star", () => {
+    const { zombies } = fieldWith(5);
+    zombies.restore([
+      { id: "z1", key: green.key, name: "Pickles", favorite: true, stored: true },
+      { id: "z2", key: green.key, name: "Olive", stored: true },
+    ]);
+    zombies.combine("z1", "z2", 1000, "pot");
+
+    zombies.cancelCombine("pot");
+    // z1 had been sent under its local id and comes home under the server's.
+    zombies.reconcileServerRoster([
+      { id: "srv", key: green.key, mutation: 0, invasions: 0, stored: true },
+      { id: "z2", key: green.key, mutation: 0, invasions: 0, stored: true },
+    ], { srv: "z1" });
+
+    expect(zombies.roster().map((z) => [z.id, z.name])).toEqual([["srv", "Pickles"], ["z2", "Olive"]]);
+    expect(zombies.isFavorite("srv")).toBe(true);
+    expect(zombies.isFavorite("z2")).toBe(false);
+  });
+
   it("collects the finished zombie straight into the Mausoleum", () => {
     const { state, zombies } = fieldWith(5);
     state.zombieMax = 0; // farm full — the crypt is the only destination left
