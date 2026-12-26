@@ -2,6 +2,7 @@
 // Takes the Hud instance as its first argument.
 
 import type { Hud } from "../../hud";
+import { favoriteStar } from "../favoriteStar";
 import { UI, magnifierButton } from "../hudHelpers";
 import { RosterEntry } from "../../zombie/types";
 // Species-aware: an Eyebiscus wears Carrot's bit but is never called a Carrot.
@@ -297,7 +298,7 @@ export function openCombiner(hud: Hud) {
         const mut = document.createElement("div");
         mut.className = "cmb-sm";
         mut.textContent = mutationLabelFor(z.key, z.mutation) || "no mutations";
-        d.append(p, n, typeLine(z.typeName), mut, inspectButton(z));
+        d.append(p, n, typeLine(z.typeName), mut, inspectButton(z), favoriteStar(hud, z));
         if (z.stored) d.appendChild(storedTag());
         d.title = "Tap to remove";
         d.onclick = () => { if (which === "A") pickA = null; else pickB = null; renderIdle(); };
@@ -339,7 +340,7 @@ export function openCombiner(hud: Hud) {
         const ty = document.createElement("div");
         ty.className = "cmb-zty";
         ty.textContent = z.typeName;
-        c.append(p, n, ty, inspectButton(z));
+        c.append(p, n, ty, inspectButton(z), favoriteStar(hud, z));
         if (z.stored) c.appendChild(storedTag());
         if (z.mutation) {
           const m = document.createElement("div");

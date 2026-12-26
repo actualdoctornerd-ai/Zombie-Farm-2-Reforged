@@ -55,7 +55,7 @@ describe("a borrowed stage", () => {
     // from a fight whose stage is built around it.
     //
     // Raid 14 is the one exception, on purpose: its trapeze is a SIMULATED rule of the big
-    // top (the drop, dualInvasion.BigTopConfig), so the client-only rescue is switched off.
+    // top (the drop, dualInvasion.BigTopConfig), so the raid-8 rescue is switched off.
     for (const raid of duals.filter((r) => r.id !== 14)) {
       const source = byId.get(stageRaidId(raid))!;
       const mine = grabberFor(raid);

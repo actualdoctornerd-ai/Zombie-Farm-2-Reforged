@@ -110,7 +110,7 @@ describe("fight config", () => {
     const grabs = playable.filter((r) => grabberFor(r)).map((r) => r.name);
     const crabs = playable.filter((r) => crabFor(r)).map((r) => r.name);
     // Not raid 14: its trapeze is a simulated rule of the big top (BigTopConfig), so the
-    // client-only rescue is off there on purpose.
+    // raid-8 rescue is off there on purpose.
     expect(grabs).toEqual(["Zombies vs Circus"]);
     expect(crabs).toEqual(["Summer Break"]);
     for (const raid of playable) {

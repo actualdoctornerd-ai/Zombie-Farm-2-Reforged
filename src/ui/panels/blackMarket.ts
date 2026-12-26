@@ -2,6 +2,7 @@
 // used to fulfil an order. Takes the Hud instance as its first argument.
 
 import type { Hud } from "../../hud";
+import { FAVORITE_EVENT, FAVORITE_LOCK_TEXT } from "../favoriteStar";
 import { MARKET_COIN, MARKET_MAX_PRICE, UI, marketPrice } from "../hudHelpers";
 import { RosterEntry } from "../../zombie/types";
 import { bitAllowed, MUTATION_LIST, mutationBonus } from "../../zombie/mutations";
@@ -240,7 +241,9 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
     mutationChoices.hidden = selling || mutationMode.value !== "specific";
     priceCaption.textContent = composeCurrency() === "GOLD" ? "Price in gold" : "Price in brains";
     escrowNote.textContent = selling
-      ? "This zombie leaves your roster while the post is open."
+      ? asset.selectedOptions[0]?.disabled || !asset.value
+        ? "Favorites can't be sold. Tap a zombie's star to unfavorite it first."
+        : "This zombie leaves your roster while the post is open."
       : purchaseLock?.label ??
         (missingMutation
           ? "Select at least one specific mutation."
@@ -248,7 +251,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
             ? "Same-slot choices are alternatives; choices in different slots are all required."
             : `The full ${composeCurrency() === "GOLD" ? "gold" : "brain"} offer is removed while the request is open.`);
     escrowNote.classList.toggle("bm-lock", !!purchaseLock || missingMutation);
-    submit.disabled = !asset.value || !!purchaseLock || missingMutation || !hud.socialOnline?.();
+    submit.disabled = !asset.value || !!asset.selectedOptions[0]?.disabled || !!purchaseLock || missingMutation || !hud.socialOnline?.();
   };
   const updateCompose = () => {
     const selling = composeKind.value === "SELL_ZOMBIE";
@@ -256,7 +259,8 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
     assetCaption.textContent = selling ? "Owned zombie" : "Zombie type";
     if (selling) {
       for (const zombie of hud.getRoster?.() ?? []) {
-        const option = new Option(`${zombie.name} — ${zombie.typeName}${zombie.mutation ? " (Mutated)" : ""}`, zombie.id);
+        const option = new Option(`${zombie.favorite ? "★ " : ""}${zombie.name} — ${zombie.typeName}${zombie.mutation ? " (Mutated)" : ""}${zombie.favorite ? " (favorite)" : ""}`, zombie.id);
+        option.disabled = !!zombie.favorite;
         asset.appendChild(option);
       }
     } else {
@@ -267,7 +271,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
       }
     }
     if (selling && composeDefaults.assetId &&
-        [...asset.options].some((option) => option.value === composeDefaults.assetId)) {
+        [...asset.options].some((option) => option.value === composeDefaults.assetId && !option.disabled)) {
       asset.value = composeDefaults.assetId;
     }
     mutationLabelEl.style.display = selling ? "none" : "flex";
@@ -376,6 +380,8 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
       const code = error instanceof Error ? error.message : "";
       if (code.startsWith("zombie_not_tradable"))
         hud.showToast("That zombie type cannot be traded.");
+      else if (code.startsWith("zombie_favorited"))
+        hud.showToast(FAVORITE_LOCK_TEXT);
       else if (code.startsWith("zombie_unavailable"))
         hud.showToast("That zombie is no longer available or is busy.");
       else if (code.startsWith("active_post_limit"))
@@ -432,7 +438,15 @@ export function chooseBlackMarketZombie(hud: Hud, order: BlackMarketOrderView): 
       row.appendChild(buildZombieCard(hud, rosterInfo(hud, zombie), modal.panel));
       const choose = document.createElement("button");
       choose.className = "zbtn sell";
-      choose.textContent = `Sell this zombie for ${marketPrice(order.price, order.currency)}`;
+      // The card above carries the star, so a favorite can be released right here.
+      const paintChoose = () => {
+        const locked = !!hud.isZombieFavorite?.(zombie.id);
+        choose.disabled = locked;
+        choose.textContent = locked ? FAVORITE_LOCK_TEXT
+          : `Sell this zombie for ${marketPrice(order.price, order.currency)}`;
+      };
+      paintChoose();
+      row.addEventListener(FAVORITE_EVENT, paintChoose);
       choose.onclick = () => finish(zombie);
       row.appendChild(choose);
       list.appendChild(row);

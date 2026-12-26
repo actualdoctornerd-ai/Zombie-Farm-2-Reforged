@@ -5,6 +5,7 @@ import { Container, Graphics, Rectangle, Sprite } from "pixi.js";
 import { raidImage } from "../../assets";
 import { PixelFire } from "../pixelFireFx";
 import { isMobile } from "../../platform";
+import { tapsAreMouse } from "../hazardTaps";
 import {
   CRAB_H, DESIGN_H, FIRE_CELL_PX, FIRE_FADE_MS, FIRE_HEAD_OVERLAP, MEGA_BALL_R, MEGA_BODY_SPRITE,
   MEGA_DARKEN_S, MEGA_EYES, MEGA_EYE_BOX, MEGA_EYE_TOUCH_BOX, MEGA_FLASH_S, MEGA_HEAD_DX,
@@ -32,8 +33,7 @@ export function syncFires(scene: RaidScene, dtSec: number) {
     let fire = scene.fires.get(u.id);
     if (!fire) {
       fire = new PixelFire(() => {
-        if (scene.sim.finished || scene.playback || !scene.canRecordHazardTap()) return;
-        if (scene.sim.tapFire(u.id)) scene.recordInput({ type: "fireTap", unitId: u.id });
+        scene.hazardTap(() => scene.sim.tapFire(u.id), { type: "fireTap", unitId: u.id });
       });
       scene.fireLayer.addChild(fire.view);
       scene.fires.set(u.id, fire);
@@ -79,7 +79,10 @@ export function syncCrabs(scene: RaidScene) {
       // pointerDOWN, not pointertap: a tap only fires on RELEASE, and on a moving
       // target it does not fire at all if the crab has scuttled out from under the
       // cursor before the button comes back up. Both read as a click that did nothing.
-      root.on("pointerdown", () => scene.sim.tapCrab(c.id));
+      root.on("pointerdown", () => {
+        const mouse = tapsAreMouse();
+        scene.hazardTap(() => scene.sim.tapCrab(c.id, mouse), { type: "crabTap", unitId: c.id, mouse });
+      });
       scene.crabLayer.addChild(root);
       entry = { root, body, bar };
       scene.crabSprites.set(c.id, entry);
@@ -134,7 +137,10 @@ export async function buildMegaBot(scene: RaidScene) {
   );
   eyes.cursor = "pointer";
   eyes.eventMode = "none";
-  eyes.on("pointerdown", () => scene.sim.tapMegaBotEyes());
+  eyes.on("pointerdown", () => {
+    const mouse = tapsAreMouse();
+    scene.hazardTap(() => scene.sim.tapMegaBotEyes(mouse), { type: "megaBotTap", mouse });
+  });
   // The helper: the source points an arrow at the eyes 5 s into a fuse nobody has
   // touched. A pulsing ring on the box says the same thing without new art.
   const hint = new Graphics();
@@ -304,15 +310,13 @@ export function syncGrabbers(scene: RaidScene) {
       body.cursor = "pointer";
       // On press, not on release — see the crab above. The trapeze swings, so it is the
       // worse of the two for a click that lands and then has its target move away.
-      // The raid-14 trapeze is a SIMULATED rule: a tap drops the catch where the swing is,
-      // and it is transcribed. Every other trapeze is the client-only rescue.
+      // On raid 14 a tap drops the catch where the swing is; every other trapeze is a rescue.
       body.on("pointerdown", () => {
         if (g.drop) {
-          if (!scene.playback && !scene.sim.finished && scene.sim.tapTrapeze(g.id)) {
-            scene.recordInput({ type: "trapezeTap", unitId: g.id });
-          }
+          scene.hazardTap(() => scene.sim.tapTrapeze(g.id), { type: "trapezeTap", unitId: g.id });
         } else {
-          scene.sim.tapGrabber(g.id);
+          const mouse = tapsAreMouse();
+          scene.hazardTap(() => scene.sim.tapGrabber(g.id, mouse), { type: "grabberTap", unitId: g.id, mouse });
         }
       });
       scene.grabLayer.addChild(root);

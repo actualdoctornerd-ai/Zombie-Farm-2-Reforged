@@ -238,11 +238,14 @@ MAUSOLEUM_TIERS = [
 # ---- Extra storage-shed rungs (design override, NOT source data) -------------
 # The source's shed ladder stops at storage08 (McDonnell's Barn, 64 slots), which a
 # long-running farm outgrows with nothing left to spend gold on. These rungs continue
-# the ladder at DOUBLE the source step: +16 slots each (owner 2026-11-08 — the late
-# rungs cost hundreds of thousands, and +8 read as too little for the price). The Warehouse kept the source's roughly x1.5 price
+# the ladder in big steps: the Warehouse holds 120 and each expansion adds 60, up to 600
+# (owner 2026-12-26: "more storage, enough to fit a farm layout on a bigger farm"). Measured
+# on prod the same day, a decorated farm has 351 objects down at the median, 466 at p75 and
+# 684 at p90, against a top shed of 208, so swapping whole layouts was out of reach. Prices
+# did not move: every shed already bought simply holds more. The Warehouse kept the source's roughly x1.5 price
 # step; above it that step would put the last rung near 9M on its own, so the
 # Warehouse expansions (II..IX) climb by a flat +150k instead — 675k up to 1.725M,
-# 9.6M for all eight, stopping at 208 slots.
+# 9.6M for all eight.
 # Priced against prod (2026-11-02): at level 45 the median player holds ~1M gold and
 # 19 of 46 already own the Warehouse. Each clones the top source shed's row, so it
 # reuses that art until it gets its own — only key/name/cost/xp/storageSlots differ.
@@ -251,11 +254,11 @@ EXTRA_SHED_BASE = "storage08"
 WAREHOUSE_STEP_COST = 150_000  # price climb per Warehouse expansion rung
 EXTRA_SHED_TIERS = [
     # key, market name, gold cost, item storage slots
-    ("storage09", "Zombie Warehouse", 525_000, 80),
+    ("storage09", "Zombie Warehouse", 525_000, 120),
 ] + [
     # All eight share a Market name on purpose: the Market only ever offers the next
     # rung, and "Zombie Warehouse II" read as a second building rather than an upgrade.
-    (f"storage{10 + i}", "More Storage", 675_000 + i * WAREHOUSE_STEP_COST, 96 + i * 16)
+    (f"storage{10 + i}", "More Storage", 675_000 + i * WAREHOUSE_STEP_COST, 180 + i * 60)
     for i in range(8)
 ]
 

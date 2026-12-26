@@ -12,11 +12,13 @@ import { lifeForceBadge } from "../lifeForceBadge";
 import { storageBoostRows } from "../storageBoosts";
 import { openShedAppearance } from "./shedAppearance";
 import { openFarmLayouts } from "./farmLayouts";
+import { openGrowAll } from "./growAll";
 import { keepScroll, recallOneOf, remember } from "../viewState";
 import { penOccupants, penOf, withPenPet, withoutPenPet } from "../../petPens";
 import { PETS_PER_PEN } from "../../net/protocol";
 
 const INSTA_PLOW_DELAY_MS = 500;
+const EMPTY_SLOTS_SHOWN = 24;
 
 const TABS = ["Items", "Pets", "Boosts", "Received"];
 
@@ -202,7 +204,10 @@ export function openStorage(hud: Hud, initialTab?: string, managePen: number | f
 
       const grid = document.createElement("div");
       grid.className = "st-grid";
-      for (let i = 0; i < hud.state.storageItemCap; i++) {
+      // Empty slots only as far as the eye needs them: a 600-slot shed drawn out in full is a
+      // very long scroll past nothing. The header has the real count.
+      const slots = Math.min(hud.state.storageItemCap, Math.max(flat.length + EMPTY_SLOTS_SHOWN, 64));
+      for (let i = 0; i < Math.max(slots, flat.length); i++) {
         const slot = document.createElement("div");
         slot.className = "st-slot";
         const key = flat[i];
@@ -355,6 +360,16 @@ export function openStorage(hud: Hud, initialTab?: string, managePen: number | f
             // player taps each crop to ripen (rather than auto-growing nearby ones).
             btn.textContent = "Equip";
             btn.onclick = () => { bg.remove(); hud.setMode("instagrow"); };
+            if (hud.growAll) {
+              const all = document.createElement("button");
+              all.className = "st-use";
+              all.textContent = "Grow Many";
+              all.title = "Pick which crops to grow and how many, all at once";
+              all.onclick = () => openGrowAll(hud, () => bg.remove());
+              row.append(img, info, all, btn);
+              list.appendChild(row);
+              continue;
+            }
           } else if (def.usableOnFarm) {
             btn.textContent = "Use";
             const usable = hud.canUseBoost?.(def) ?? true;

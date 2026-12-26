@@ -56,11 +56,8 @@ const RAIDS: { id: number; tier?: number; label: string }[] = [
 describe("a pilot flies a fight the server would accept", () => {
   for (const { id, tier, label } of RAIDS) {
     it(`replays ${label} exactly, from the transcript alone`, () => {
-      // Hazards OFF on both sides. The trapeze and the crab are client-only, so a
-      // flight that uses them is deliberately NOT reproducible on the server — that
-      // asymmetry is tested separately below rather than papered over here.
       const spec = () => harnessFight({
-        raidId: id, tier, playerUnits: army(), hazards: false, waveSeed: `parity:${id}`,
+        raidId: id, tier, playerUnits: army(), hazards: true, waveSeed: `parity:${id}`,
       }).spec;
 
       const flown = flyFight(buildFight(spec()), makePilot(EXPERT), { seed: `parity:${id}` });
@@ -170,13 +167,9 @@ describe("the pilot ladder", () => {
       .toBeLessThanOrEqual(RAID_MAX_INPUTS - 64);
   });
 
-  it("keeps client-only rescues out of the transcript", () => {
-    // The Circus trapeze. A pilot that grabs it changes ITS fight and tells the server
-    // nothing, because the verifier has no trapeze to tell. The count is reported
-    // separately precisely so a flight can say "this one will not reproduce".
+  it("transcribes the rescues, so the server fights the same Circus", () => {
     const { spec } = harnessFight({ raidId: 8, playerUnits: army(), hazards: true });
     const flown = flyFight(buildFight(spec), makePilot(EXPERT), { seed: "trapeze" });
-    expect(flown.untranscribed, "the trapeze was never grabbed").toBeGreaterThan(0);
-    expect(flown.inputs.some((i) => i.type.includes("rab"))).toBe(false);
+    expect(flown.inputs.some((i) => i.type === "grabberTap"), "the trapeze was never tapped").toBe(true);
   });
 });

@@ -57,6 +57,32 @@ describe("SaveManager presentation conflicts", () => {
   });
 });
 
+describe("SaveManager.isPresentationBehind", () => {
+  const online = () => new SaveManager(
+    {} as never, {} as never, {} as never, {} as never, {} as never,
+    new Map(), new Map(), async () => undefined, "online",
+  );
+
+  it("is behind another copy's newer save, and learns where its objects stand", () => {
+    const manager = online();
+    const spot = { id: "o1", key: "daisy", oc: 9, or: 4 };
+    expect(manager.isPresentationBehind(3, { objectLayout: [spot] })).toBe(true);
+    expect(manager.savedObjectLayout("o1")).toMatchObject({ oc: 9, or: 4 });
+    expect(manager.isPresentationBehind(0, {})).toBe(false);
+  });
+
+  it("is not behind its own write whose answer was lost", async () => {
+    const manager = online();
+    const mine = { camera: { x: 1, y: 2 } };
+    manager.setOnlineWritable(true);
+    vi.spyOn(api, "putPresentationV3").mockReset().mockRejectedValueOnce(new api.ApiError(0, "offline"));
+    await (manager as any).push(mine);
+    expect(manager.isPresentationBehind(1, mine)).toBe(false);
+    expect(manager.isPresentationBehind(1)).toBe(false); // its version was adopted
+    expect(manager.isPresentationBehind(2, { camera: { x: 7, y: 7 } })).toBe(true);
+  });
+});
+
 describe("SaveManager presentation rate limit", () => {
   const onlineManager = () => {
     const manager = new SaveManager(

@@ -126,6 +126,8 @@ export const ABILITY_POOL: Record<string, AbilityMeta> = {
   bashV2: { label: "Smash", effect: "1.8× attack and 1-second stun; 10-second recharge", desc: "Smashes the enemy when activated (use when fighting)", icon: `${AB}ability_bashV2.png` },
   block: { label: "Block", effect: "1-second guard for all fielded zombies; 20% per blocker, up to 100%", desc: "Tap to guard all zombies in the battle area. Each active Block zombie adds 20% reduction; 12-second cooldown", icon: `${AB}ability_block.png` },
   healAOE: { label: "Heal All", effect: "50% Power to all injured zombies every 20 seconds", desc: "Heal all zombies every once in awhile", icon: `${AB}ability_healAOE.png` },
+  // Green Flower Zombie (owner, 2026-12-26), in place of Heal: a Heal All that keeps coming.
+  healBloom: { label: "Bloom", effect: "100% Power to all injured zombies every 3 seconds", desc: "Heal all zombies, again and again", icon: `${AB}ability_healAOE.png` },
   // ---- Prize-only (no group ladder holds these; see SPECIAL_ABILITIES) ----
   // Green Flower Zombie (owner, 2026-11-18): Resurrect with two charges. In battle it is
   // simply two Resurrects on one zombie — the strip's Resurrect count goes up by two.
@@ -177,7 +179,7 @@ export const MAX_ABILITY_TIER = 4;
 
 /** ABILITY_POOL keys grouped by tier. Every pool key appears exactly once. */
 export const ABILITY_TIER: Record<number, string[]> = {
-  1: ["buffAllStats", "attackSpeedBuff", "powerBuff", "hitPointsBuff", "heal"],
+  1: ["buffAllStats", "attackSpeedBuff", "powerBuff", "hitPointsBuff", "heal", "healBloom"],
   2: ["chivalry", "grace", "attachMini", "protect", "tankHitPointsBuff", "boundlessVitality", "slayRide"],
   3: ["laserBeam", "stun", "explode", "bash", "turboSpeed", "ressurect", "unwrapped", "rage", "shieldBar", "teleport", "stampede"],
   4: ["zomBeam", "doubleStrike", "explodeV2", "bashV2", "block", "healAOE", "lastLaugh", "berserk", "support", "phase", "ressurectV2", "naughtyList", "herd"],
@@ -245,10 +247,11 @@ export const SPECIAL_ABILITIES: Record<string, (string | null)[]> = {
   ZombieActorProto:          [null,             null,                "ressurect",  "bashV2"],
   ZombieActorZombug:         [null,             null,                "ressurect",  "bashV2"],
   // Green Flower Zombie (owner, 2026-11-11; reworked 2026-11-18 after "too weak" reports):
-  // Heal, Boundless Vitality, Fortitude (the Headless aura) and Resurrect II in place of the
+  // Bloom, Boundless Vitality, Fortitude (the Headless aura) and Resurrect II in place of the
   // Garden ladder's Resurrect + Heal All. Boundless Vitality stays in slot 2 — owner ruling
   // 2026-11-11 that it keeps the Life Force level-2 gate. Stats are unchanged (owner).
-  ZombieActorGardenTier3GreenFlower: ["heal", "boundlessVitality", "tankHitPointsBuff", "ressurectV2"],
+  // 2026-12-26: Bloom (every injured zombie, every few seconds) replaces the single Heal.
+  ZombieActorGardenTier3GreenFlower: ["healBloom", "boundlessVitality", "tankHitPointsBuff", "ressurectV2"],
 
   // ---- The 2026-09-24 reshuffle (docs/ABILITY_IDEAS.md) --------------------------
   // Fifteen prize zombies are group Regular and so ran the IDENTICAL stock ladder

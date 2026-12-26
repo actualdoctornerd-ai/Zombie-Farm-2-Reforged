@@ -24,7 +24,6 @@ import { RAID_MAX_INPUTS, RAID_TICK_MS, type RaidReplayInput } from "./replay";
 import { advanceRaidArmy, raidArmyHasExited } from "./raidOutro";
 import { zombieBasicAttackName } from "./zombieAttackPresentation";
 import { PixelFire } from "./pixelFireFx";
-import { hazardTapProfile } from "./hazardTaps";
 import type { DamageTally } from "./combatNumbers";
 import { HIT_FLASH_SEC } from "./hitFlash";
 import { markStruck } from "./attackPhase";
@@ -277,6 +276,9 @@ export class RaidScene {
       else if (input.type === "signPick") this.sim.pickSign(input.offer, input.option);
       else if (input.type === "castCancel") this.sim.cancelCast(input.slot ?? 0);
       else if (input.type === "trapezeTap") this.sim.tapTrapeze(input.unitId);
+      else if (input.type === "grabberTap") this.sim.tapGrabber(input.unitId, input.mouse);
+      else if (input.type === "crabTap") this.sim.tapCrab(input.unitId, input.mouse);
+      else if (input.type === "megaBotTap") this.sim.tapMegaBotEyes(input.mouse);
       else if (input.type === "retreat") this.retreatRequested = true;
     }
   }
@@ -289,8 +291,17 @@ export class RaidScene {
    *  taps. Refusing the tap keeps both sides in step; recording it past the cap would
    *  fail the whole finish with `too_many_inputs`. The reserve leaves room for the
    *  focus bubbles, ability taps, and the retreat that matter more. */
-  canRecordHazardTap(): boolean {
+  private canRecordHazardTap(): boolean {
     return this.inputSeq < RAID_MAX_INPUTS - 64;
+  }
+
+  /** The one way a tap on a hazard reaches the fight. `tap` is tried on the live sim and,
+   *  only if it took, transcribed as `input`. Refused outright once the fight is over or a
+   *  retreat has been called: the verifier rejects any input after either. */
+  hazardTap(tap: () => boolean, input: RaidInputDraft): void {
+    if (this.sim.finished || this.playback || this.retreated || this.retreatRequested ||
+        !this.canRecordHazardTap()) return;
+    if (tap()) this.recordInput(input);
   }
 
   // Abilities read as two separate things, because they ARE two separate things.
@@ -413,12 +424,6 @@ export class RaidScene {
       doOrDieMs: params.doOrDieMs,
       endlessMechanics: params.endlessMechanics,
     });
-    // Rescue-hazard taps are paced for a finger by default. A mouse clicks two to three
-    // times faster than that gate, so most of a click-spamming player's clicks landed
-    // inside the cooldown and were dropped — which is what "there is a delay before my
-    // clicks register" was. Client-only hazards, so this cannot reach the verifier.
-    // A PLAYBACK sim must accept the recorded taps unpaced, like the verifier's does.
-    this.sim.hazardTapCooldownMs = this.playback ? 0 : hazardTapProfile().cooldownMs;
   }
 
   /** Build a ready-to-add scene, preloading all textures first. */

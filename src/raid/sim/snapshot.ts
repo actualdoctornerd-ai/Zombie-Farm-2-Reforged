@@ -267,8 +267,6 @@ export function restore(sim: BattleSim, snapshot: BattleSimSnapshot): void {
   );
   sim.grabberTimer = snapshot.grabberTimer ?? sim.grabberTimer;
   sim.grabSeq = snapshot.grabSeq ?? sim.grabSeq;
-  // Crab fields are absent from server-built snapshots (the verifier omits the hazard),
-  // in which case the local crab state simply carries on unchanged.
   sim.crabs.splice(0, sim.crabs.length, ...(snapshot.crabs ?? []).map((c) => ({ ...c })));
   sim.crabTimer = snapshot.crabTimer ?? sim.crabTimer;
   sim.crabSeq = snapshot.crabSeq ?? sim.crabSeq;

@@ -67,10 +67,9 @@ export interface FightSpec {
   bossFallsFromSky?: boolean;
   /** Wider melee line for a big boss. Omit for BattleSim's default. */
   engageDistance?: number;
-  /** Carried-grab hazard (Circus trapeze). CLIENT-ONLY: the verifier passes null, so
-   *  the authoritative replay is the un-harassed fight. See raidVerifier.grabberOf. */
+  /** Carried-grab hazard (Circus trapeze). */
   grabber?: GrabberConfig | null;
-  /** Beach crab hazard. CLIENT-ONLY, same as the grabber. */
+  /** Beach crab hazard. */
   crab?: CrabConfig | null;
   /** How the stage feeds its wave in. */
   waveCadence?: WaveCadence;
@@ -93,7 +92,7 @@ export interface FightSpec {
    *  because that one belongs to a BOSS ACTION and the saucer has no `wall` in its
    *  list (see fightConfig.bubbleWallFor). */
   bubbleWall?: CombatUnit | null;
-  /** The Mega-Robot (raid 5). CLIENT-ONLY, same as the grabber and the crab. */
+  /** The Mega-Robot (raid 5). */
   megaBot?: MegaBotConfig | null;
   /** This fight's clock. Omit for the ordinary four minutes; the dual invasions carry six. */
   timeLimitMs?: number;

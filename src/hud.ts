@@ -74,6 +74,7 @@ import * as marketPanel from "./ui/panels/market";
 import * as plantMenuPanel from "./ui/panels/plantMenu";
 import * as friendsPanel from "./ui/panels/friends";
 import * as blackMarketPanel from "./ui/panels/blackMarket";
+import type { GrowGroup } from "./growAll";
 import * as cropInfoPanel from "./ui/panels/cropInfo";
 import * as mausoleumPanel from "./ui/panels/mausoleum";
 import * as combinerPanel from "./ui/panels/combiner";
@@ -695,6 +696,9 @@ export class Hud {
   /** Take a deployed zombie off the farm (into the Mausoleum). */
   onZombieStore: ((id: string) => void | Promise<void>) | null = null;
   /** Change an owned zombie's individual display name. */
+  /** Whether the player starred this zombie, and the star's own toggle (false = no such zombie). */
+  isZombieFavorite: ((id: string) => boolean) | null = null;
+  onZombieFavorite: ((id: string, favorite: boolean) => boolean) | null = null;
   onZombieRename: ((id: string, name: string) => string | null) | null = null;
   /** Put a stored zombie back on the farm. */
   onZombieDeploy: ((id: string) => void | Promise<void>) | null = null;
@@ -764,6 +768,9 @@ export class Hud {
   /** The speed-grow (Insta-Grow) boost + a live owned-count getter, for the
    *  growing-crop info window. Null when no grow boost exists in the catalog. */
   getSpeedGrowBoost: (() => { name: string; icon: string; count: () => number } | null) | null = null;
+  /** Grow Many (game/growMany.ts): the crop types still growing, and Insta-Growing a chosen
+   *  number of each. */
+  growAll: { groups: () => GrowGroup[]; grow: (amounts: ReadonlyMap<string, number>) => number } | null = null;
   /** Take a stored item back out of the shed to place it (free). */
   onRetrieveItem: ((key: string) => void) | null = null;
   /** Permanently sell one stored placeable without placing it first. */

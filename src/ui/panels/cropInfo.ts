@@ -3,6 +3,7 @@
 
 import type { Hud } from "../../hud";
 import { openModal } from "../Modal";
+import { openGrowAll } from "./growAll";
 import { fmtTimer } from "../../formatTime";
 
 // Info popup for the crop/zombie still growing in the plot at (col,row): its
@@ -39,6 +40,7 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
   grow.className = "crop-grow";
   let growCount: HTMLSpanElement | undefined;
   let growBtn: HTMLButtonElement | undefined;
+  let growMany: HTMLButtonElement | undefined;
   // A crop Insta-Grow can't touch (the Green Flower Zombie) still shows the row, with
   // the icon crossed out and the button disabled, so the player sees WHY there is no
   // shortcut rather than wondering where it went.
@@ -76,6 +78,14 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
       hud.setMode("instagrow");
     };
     grow.append(icon, label, growBtn);
+    if (hud.growAll) {
+      growMany = document.createElement("button");
+      growMany.className = "zbtn crop-grow-btn";
+      growMany.textContent = "Grow Many";
+      growMany.title = "Pick which crops to grow and how many, all at once";
+      growMany.onclick = () => { close(); openGrowAll(hud); };
+      grow.append(growMany);
+    }
   }
 
   const tick = () => {
@@ -99,6 +109,7 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
       // At 0 uses the button becomes a "Buy" shortcut to the Market's Boosts tab;
       // otherwise it equips the Insta-Grow tool.
       growBtn.disabled = false;
+      if (growMany) growMany.style.display = n > 0 ? "" : "none";
       growBtn.textContent = n <= 0 ? "Buy" : "Equip";
       growBtn.title = n <= 0
         ? "Buy Insta-Grow in the Market's Boosts tab"

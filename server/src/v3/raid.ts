@@ -171,6 +171,21 @@ export function releaseRosterSql(survivors: string[], guard: string): string {
     WHERE account_id = ? AND locked_by_raid = ? AND ${guard}`;
 }
 
+/** Who a settled raid deletes, from the replay's dead and the player's own. `clientLosses` is
+ *  null for a client that sent none. The reasoning is at the one call site, in finishRaid. */
+export function mergeRaidLosses(
+  replayLosses: string[], replayEscaped: string[], clientLosses: string[] | null
+): { losses: string[]; spared: string[]; concededDeaths: string[]; flawless: boolean } {
+  const claimed = new Set(clientLosses ?? []);
+  const concededDeaths = replayEscaped.filter((id) => claimed.has(id));
+  const spared = clientLosses ? replayLosses.filter((id) => !claimed.has(id)) : [];
+  return {
+    losses: [...replayLosses.filter((id) => !spared.includes(id)), ...concededDeaths],
+    spared, concededDeaths,
+    flawless: replayLosses.length === 0 && concededDeaths.length === 0,
+  };
+}
+
 export async function expireLiveRaid(db: D1Database, accountId: string, now: number): Promise<void> {
   const expired = await db.prepare(`SELECT id FROM raid_sessions_v3
     WHERE account_id = ? AND finished_at IS NULL AND expires_at <= ?`)
@@ -458,18 +473,16 @@ export async function finishRaid(
   now: number
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   if (typeof body.sessionId !== "string" || !body.sessionId) return { status: 400, body: { error: "bad_session" } };
-  // CONCESSION ONLY. The server's replay stays authoritative for everything it can see;
+  // CONCESSION ONLY. The server's replay stays authoritative for the reward;
   // this flag is ANDed with it below, so a client can only ever turn its own win into a
   // loss (pure self-harm — it forfeits gold, XP, brains, loot and the first clear). It
-  // exists because client-only hazards are deliberately omitted from the server's replay
-  // (see RaidManager.crabOf): the server simulates the UN-HARASSED fight, an optimistic
-  // ceiling, so a fight the player actually lost to a crab must be allowed to count as
-  // lost. Absent (older clients) = no concession.
+  // is a safety net: since ruleset 97 both sides fight the same fight, hazards included, and
+  // an honest client has nothing to concede. Absent (older clients) = no concession.
   if (body.clientWin !== undefined && typeof body.clientWin !== "boolean") {
     return { status: 400, body: { error: "bad_client_win" } };
   }
   const conceded = body.clientWin === false;
-  // Deaths the LIVE fight suffered that the server's hazard-free replay did not. Same
+  // Deaths the LIVE fight suffered that the server's replay did not. Same
   // one-way rule as `clientWin` (see the merge below). Bounded by the army cap so a
   // malformed body can't build an unbounded IN (...) clause downstream.
   if (body.clientLosses !== undefined &&
@@ -527,8 +540,8 @@ export async function finishRaid(
      verified.divergence.refusedInputs)
     ? verified.divergence
     : null;
-  // Client-only hazards can make the visible fight finish after the two deterministic
-  // simulations have diverged. In that case the server may still be fighting
+  // Should the two simulations ever part, the visible fight can finish while the server is
+  // still fighting
   // (`truncated_transcript`) or may disagree about a post-divergence interaction. A
   // client concession is pure self-harm, so accept only those divergence-shaped replay
   // failures as a zero-reward loss. Structural transcript failures remain rejected.
@@ -582,14 +595,22 @@ export async function finishRaid(
   }
   const replayEscaped = retreated ? locked.filter((id) => !replayLosses.includes(id)) : replaySurvivors;
   // Fold in the client's CONCEDED deaths. Same one-way rule as `clientWin`: a zombie the
-  // server's (hazard-free) replay brought home may be reported dead, never the reverse, and
+  // server's replay brought home may be reported dead, and
   // only from this raid's locked roster. Every consequence is self-harm — fewer survivors
   // means less win gold, no perfect-game bonus, no veterancy tick, and a casualty that costs
   // brains to revive — so it needs no authority beyond a membership check. Ids the server
   // already counted dead, or that it never locked, are ignored rather than rejected: a
   // divergent client shouldn't be able to fail its own settlement.
-  const concededDeaths = clientLosses.filter((id) => replayEscaped.includes(id));
-  const losses = [...replayLosses, ...concededDeaths];
+  // And the other way about, for the one thing that cannot be given back: a zombie the
+  // player's own fight brought home is NEVER deleted on the replay's word alone (owner,
+  // 2026-12-26). Since ruleset 97 the two sides fight the same fight, so this list is empty
+  // for every honest client, and anything in it is a simulation bug or an edited request:
+  // it is written to the audit row as `divergence.sparedLosses` either way. Sparing buys
+  // nothing else. A spared zombie is not a survivor, so it earns no win gold and no
+  // veterancy, and the fight still counts as imperfect. What an edited request could gain is
+  // the one brain a revival costs. Older clients send no list, and get no sparing.
+  const { losses, spared, concededDeaths, flawless } =
+    mergeRaidLosses(replayLosses, replayEscaped, Array.isArray(body.clientLosses) ? clientLosses : null);
   const escaped = replayEscaped.filter((id) => !concededDeaths.includes(id));
   const survivors = concessionFallbackError
     ? []
@@ -780,7 +801,7 @@ export async function finishRaid(
   const raidName = raidNames.get(raidId) ?? String(raidId);
   const questEvents = win ? [
     { type: "kInvasionSuccessfulNotification", subject: raidName },
-    ...(losses.length === 0 ? [{ type: "kInvasionPerfectGameNotification", subject: raidName }] : []),
+    ...(flawless ? [{ type: "kInvasionPerfectGameNotification", subject: raidName }] : []),
     // The rare invasion zombie also answers to a generic alias, so ONE quest can ask for
     // "a rare zombie from an invasion" without naming which of the four. A blank subject
     // would not do: it is the format's wildcard and would count Bonus Gold as well.
@@ -794,7 +815,7 @@ export async function finishRaid(
     // it is client-asserted.
     ...raidFeatQuestEvents({
       win: true,
-      perfect: losses.length === 0,
+      perfect: flawless,
       elite: !!boosts.elite,
       raidName,
       feats: replayOutcome.feats,
@@ -909,7 +930,8 @@ export async function finishRaid(
       SELECT ?, ?, 'raid_finish', ?, ? WHERE ${guard}`)
       .bind(settlementId, accountId, JSON.stringify({ sessionId: session.id, raidId, win, survivors, losses,
         gold: baseGold + lootGold, brains, xp, ...(night > FIRST_NIGHT ? { night } : {}), ...(concessionFallbackError ? { concessionFallbackError } : {}),
-        ...(divergence ? { divergence } : {}) }), now,
+        ...(divergence || spared.length
+          ? { divergence: { ...divergence, ...(spared.length ? { sparedLosses: spared } : {}) } } : {}) }), now,
         session.id, resultJson),
   ];
   if (revival) statements.push(db.prepare(`INSERT OR IGNORE INTO raid_revivals_v3

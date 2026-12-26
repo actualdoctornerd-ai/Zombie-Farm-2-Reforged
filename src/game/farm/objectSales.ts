@@ -124,7 +124,7 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
 
   // The multi-select sale behind Storage -> Items -> Sell Multiple. Priced and
   // confirmed as ONE act (one dialog, one toast) but submitted as one refund per
-  // copy, because that is what the object service owns: even a full 208-slot shed
+  // copy, because that is what the object service owns: even a full 600-slot shed
   // is split into sendable batches by the command queue, so nothing here needs a
   // bulk command.
   deps.hud.getStoredSellTotal = (keys) => planShedSale(keys).gold;

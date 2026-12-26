@@ -40,19 +40,7 @@ type Untracked<T> = T extends unknown ? Omit<T, "seq" | "tick"> : never;
 /** An action that reaches the server's replay. */
 export type TranscribedAction = Untracked<RaidReplayInput>;
 
-/** The two CLIENT-ONLY rescues. The verifier builds its sim without a trapeze or a crab
- *  (see raidVerifier.grabberOf), so these taps change the player's fight and never reach
- *  the transcript. They are actions a real player makes, so a pilot must be able to make
- *  them — but a flight that uses them is measuring the CLIENT's fight, and its transcript
- *  will not reproduce it on the server. That asymmetry is the design, not a bug: it is
- *  one-way self-harm, and conflating the two fights is what voided ~6% of Circus and
- *  Beach victories. */
-export type UntranscribedAction =
-  | { type: "crabTap"; id: string }
-  | { type: "grabberTap"; id: string }
-  | { type: "megaBotTap" };
-
-export type PilotAction = TranscribedAction | UntranscribedAction;
+export type PilotAction = TranscribedAction;
 
 export interface Pilot {
   readonly id: string;
@@ -69,9 +57,6 @@ export interface FlightOptions {
   maxTicks?: number;
   /** Seed for the pilot's own randomness (its misses and hesitations). */
   seed?: string;
-  /** Tap pacing the sim enforces on rescue hazards. Defaults to whatever the sim was
-   *  built with (the authored touch cadence), because that is what a phone plays at. */
-  hazardTapCooldownMs?: number;
 }
 
 export interface Flight {
@@ -116,17 +101,14 @@ export interface Flight {
    *  wants to tap more than a client could transmit, and the fight it measured is
    *  therefore easier than the one it would have played. */
   budgetDropped: number;
-  /** Client-only rescue taps. Non-zero means this flight's transcript will NOT reproduce
-   *  it on the server — see `UntranscribedAction`. */
-  untranscribed: number;
 }
 
 /** The live client's own reserve: hazard taps stop being taken once the transcript nears
  *  its cap, so the room left goes to bubbles, abilities and the retreat. Refusing the tap
  *  is what keeps the two simulations in step — recording it past the cap would fail the
- *  whole finish with `too_many_inputs`. Mirrored from RaidScene.canRecordHazardTap. */
+ *  whole finish with `too_many_inputs`. Mirrored from RaidScene.hazardTap. */
 const HAZARD_RESERVE = 64;
-const HAZARD_TYPES = new Set(["wallTap", "fireTap", "turnedTap"]);
+const HAZARD_TYPES = new Set(["wallTap", "fireTap", "turnedTap", "grabberTap", "crabTap", "megaBotTap"]);
 
 /** No damage dealt for this long, in a fight that then ran out of clock, is a deadlock
  *  rather than a slow grind. Thirty seconds is far longer than any legitimate lull — the
@@ -145,14 +127,12 @@ const PROGRESS_SAMPLE_TICKS = 20;
  *  of every tap, so a refused tap is a tap that never happened. */
 export function flyFight(sim: BattleSim, pilot: Pilot, opts: FlightOptions = {}): Flight {
   const maxTicks = opts.maxTicks ?? maxTicksFor(sim);
-  if (opts.hazardTapCooldownMs !== undefined) sim.hazardTapCooldownMs = opts.hazardTapCooldownMs;
   pilot.reset(opts.seed ?? "flight");
 
   const inputs: RaidReplayInput[] = [];
   let seq = 0;
   let refused = 0;
   let budgetDropped = 0;
-  let untranscribed = 0;
   let retreated = false;
   let ticks = 0;
   const enemyHp = () => sim.units.reduce(
@@ -166,13 +146,7 @@ export function flyFight(sim: BattleSim, pilot: Pilot, opts: FlightOptions = {})
       const budget = HAZARD_TYPES.has(action.type)
         ? RAID_MAX_INPUTS - HAZARD_RESERVE
         : RAID_MAX_INPUTS;
-      if (action.type === "crabTap") {
-        if (sim.tapCrab(action.id)) untranscribed++; else refused++;
-      } else if (action.type === "grabberTap") {
-        if (sim.tapGrabber(action.id)) untranscribed++; else refused++;
-      } else if (action.type === "megaBotTap") {
-        if (sim.tapMegaBotEyes()) untranscribed++; else refused++;
-      } else if (seq >= budget) {
+      if (seq >= budget) {
         // Over budget the client does not tap at all, so neither does the pilot: a tap
         // applied here and left out of the transcript is exactly the desync that made
         // the server keep fighting a wall the player had already knocked down.
@@ -216,7 +190,6 @@ export function flyFight(sim: BattleSim, pilot: Pilot, opts: FlightOptions = {})
     inputs,
     refused,
     budgetDropped,
-    untranscribed,
   };
 }
 
@@ -232,6 +205,9 @@ function apply(sim: BattleSim, action: TranscribedAction): boolean {
     case "signPick": return sim.pickSign(action.offer, action.option);
     case "castCancel": return sim.cancelCast(action.slot ?? 0);
     case "trapezeTap": return sim.tapTrapeze(action.unitId);
+    case "grabberTap": return sim.tapGrabber(action.unitId, action.mouse);
+    case "crabTap": return sim.tapCrab(action.unitId, action.mouse);
+    case "megaBotTap": return sim.tapMegaBotEyes(action.mouse);
     case "retreat": return true;
   }
 }

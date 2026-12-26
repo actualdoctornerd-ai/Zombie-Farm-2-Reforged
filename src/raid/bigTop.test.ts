@@ -66,7 +66,7 @@ const zombies = (n: number, over: Partial<CombatUnit> = {}) =>
   Array.from({ length: n }, (_, i) => unit({ id: `z${i}`, group: "Regular", hp: 1e6, maxHp: 1e6, ...over }));
 
 describe("the ladder", () => {
-  it("belongs to this invasion alone, and its trapeze is not the client-only rescue", () => {
+  it("belongs to this invasion alone, and its trapeze is not the raid-8 rescue", () => {
     for (const other of [8, 9, 12, 13, 15]) expect(bigTopFor(other, 1)).toBeNull();
     expect(grabberFor(raid14)).toBeNull();
     expect(grabberFor((raidsJson as RaidDef[]).find((r) => r.id === 8)!)).not.toBeNull();

@@ -169,6 +169,12 @@ describe("reshuffled specials (2026-09-24)", () => {
     expect(abilityTierOf("tankHitPointsBuff")).toBe(2);
   });
 
+  it("Bloom is the Green Flower Zombie's alone, in place of Heal", () => {
+    expect(Object.entries(SPECIAL_ABILITIES).filter(([, row]) => row.includes("healBloom")).map(([key]) => key))
+      .toEqual(["ZombieActorGardenTier3GreenFlower"]);
+    expect(SPECIAL_ABILITIES.ZombieActorGardenTier3GreenFlower[0]).toBe("healBloom");
+  });
+
   it("Resurrect stays rationed — only the Garden group and the two Minis carry it", () => {
     const holders = Object.entries(SPECIAL_ABILITIES)
       .filter(([, row]) => row.includes("ressurect"))

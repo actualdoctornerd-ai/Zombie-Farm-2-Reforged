@@ -166,6 +166,16 @@ export function createZombieRosterHooks(deps: ZombieRosterHooksDeps) {
     if (name) deps.saveManager.flushCritical();
     return name;
   };
+  deps.hud.isZombieFavorite = (id) => deps.zombies.isFavorite(id);
+  // Starring a whole army is a burst of taps: mark the save dirty on each and send once.
+  let favoriteFlush: number | undefined;
+  deps.hud.onZombieFavorite = (id, favorite) => {
+    if (!deps.zombies.setFavorite(id, favorite)) return false;
+    deps.saveManager.save();
+    window.clearTimeout(favoriteFlush);
+    favoriteFlush = window.setTimeout(() => deps.saveManager.flushCritical(), 1500);
+    return true;
+  };
   deps.hud.onZombieStore = async (id) => {
     if (deps.onlineGameplayBlocked()) return;
     try { if (deps.economy) [id] = await deps.economy.settleUnitIds([id]); }

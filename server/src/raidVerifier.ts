@@ -23,9 +23,11 @@ import type {
   BossSpecial,
   BossThrowConfig,
   CombatUnit,
+  CrabConfig,
   EnemyStat,
   RaidDef,
   GrabberConfig,
+  MegaBotConfig,
   SummonConfig,
   WaveCadence,
 } from "../../src/raid/types";
@@ -109,6 +111,9 @@ export interface PinnedRaidConfig {
   /** Do or Die overtime after the clock (Halloween's minute); absent = none. */
   doOrDieMs?: number;
   grabber: GrabberConfig | null;
+  /** Beach crab (raid 7) and Mega-Robot (raid 5), pinned since ruleset 97. */
+  crab?: CrabConfig | null;
+  megaBot?: MegaBotConfig | null;
   concentration: boolean;
   /** A Brain Ticket was charged at /raid/start: every combat value above is already
    *  scaled by this raid's elite profile. Stored so a settled session can be read back
@@ -252,7 +257,7 @@ export async function buildPinnedRaid(
     elite: profile,
     priorWins: wins.get(raidId) ?? 0,
     waveSeed,
-    hazards: false,
+    hazards: true,
   });
   return {
     ok: true,
@@ -283,15 +288,12 @@ export function createPinnedSim(config: PinnedRaidConfig): BattleSim {
     bossSpecials: config.bossSpecials,
     summon: config.summon,
     wallTemplate: config.wallTemplate,
-    // Hazards stay OFF here on purpose: the verifier simulates the un-harassed fight so
-    // its replay is a ceiling the live game can only fall short of (see `grabberOf`).
-    // `config.grabber` is null for every raid this build pins; it is still read rather
-    // than hard-coded because a PINNED config is persisted and an older session's may
-    // carry one, and a stored fight must replay under the rules it was pinned with. The
-    // crab and the Mega-Robot have never been pinned at all, so they are named null.
+    // The rescue hazards are fought here exactly as on screen (ruleset 97). Leaving them
+    // out made the server's fight a different one, and it could bury a zombie the player
+    // had watched come home.
     grabber: config.grabber,
-    crab: null,
-    megaBot: null,
+    crab: config.crab ?? null,
+    megaBot: config.megaBot ?? null,
     waveCadence: config.waveCadence ?? waveCadenceFor(config.raidId),
     turnedTemplate: config.turnedTemplate,
     sign: config.sign,
@@ -410,17 +412,15 @@ export async function buildPinnedV3Raid(
   // the Brain Ticket's anywhere else. Same helper the client calls, off the same inputs.
   const profile = raidProfile(raidId, { elite, tier, night });
   // The whole opposition, from the ONE composer the client's RaidManager and the
-  // difficulty harness also call (src/raid/composeFight.ts). `hazards: false` is the
-  // verifier's standing decision: it simulates the UN-HARASSED fight, so its replay is a
-  // ceiling the live game can only fall short of and a client-only trapeze or crab can
-  // never invent a win. See the `grabberOf` note above.
+  // difficulty harness also call (src/raid/composeFight.ts). Hazards included:
+  // the fight settled here has to be the fight the player had.
   const composed = composeFight({ enemyStats, raidAttacks: attacks }, raid, stage, {
     playerLevel: level,
     tier,
     elite: profile,
     priorWins: winsObject[String(raidId)] ?? 0,
     waveSeed,
-    hazards: false,
+    hazards: true,
     nightStage: nightStage(night, elite),
   });
   return {

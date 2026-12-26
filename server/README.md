@@ -61,14 +61,15 @@ server-owned tables and catalogs) into the session row. `/raid/finish` accepts
 replaying that input transcript against the pinned config (`src/raidVerifier.ts` →
 `src/raid/replay.ts`), and rewards are priced from the server catalog against the replayed
 survivor ratio. An elapsed-time gate (`future_finish`) and ruleset-version pinning
-(`stale_ruleset`, currently `RAID_RULESET_VERSION = 95` — declared once in
+(`stale_ruleset`, currently `RAID_RULESET_VERSION = 97` — declared once in
 `src/raid/replay.ts` and imported by both sides) are defense-in-depth on top of the replay,
 not substitutes for it. `/epic-boss/start` performs the same handshake and refuses a
 mismatched client with `426 stale_ruleset` before charging a token or a brain.
 
-The optional `clientWin` / `clientLosses` fields exist because the Beach crab and Circus
-trapeze hazards run **client-only** — `raidVerifier.grabberOf` returns `null`, so the server
-replays the un-harassed fight, which is an optimistic ceiling. They are merged strictly
+The optional `clientWin` / `clientLosses` fields are a safety net: since ruleset 97 the
+server simulates the rescue hazards too (Mega-Robot, Beach crab, Circus trapeze), so an honest
+finish has nothing to concede. A zombie `clientLosses` leaves out is never deleted, even if the
+replay killed it (`divergence.sparedLosses` in the audit row). The reward is merged strictly
 one-way (`win = !retreated && replayOutcome.win && !conceded`; conceded deaths are
 intersected with zombies the replay brought home alive), so a client can only concede a
 worse result for itself. Epic Boss finishes use the same replay path and have **no**

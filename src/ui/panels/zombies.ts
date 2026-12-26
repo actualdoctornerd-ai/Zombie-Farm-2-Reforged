@@ -11,6 +11,7 @@ import { markPrimary, openModal } from "../Modal";
 import { onFirstVisible } from "../onFirstVisible";
 import { hudPx } from "../uiScale";
 import type { AlmanacEntryView, MenuCard, ZombieInfo } from "../hudTypes";
+import { FAVORITE_LOCK_TEXT, favoriteStar } from "../favoriteStar";
 import { zombieSellValue } from "../../economy";
 import { BLACK_MARKET_MIN_LEVEL } from "../../blackMarketRules";
 import { MAX_ZOMBIE_NAME_LENGTH, RosterEntry } from "../../zombie/types";
@@ -143,6 +144,7 @@ export function buildZombieCard(hud: Hud, info: ZombieInfo, host: HTMLElement): 
   const port = document.createElement("div");
   port.className = "zcard-port";
   port.style.backgroundImage = `url(${info.portrait})`;
+  if (info.id) port.appendChild(favoriteStar(hud, { id: info.id, name: info.name }, "tr"));
   // Use the static catalog portrait immediately, then replace it with the cached
   // individual rig once its mutation-aware render is available. Drawn with the
   // mutations this zombie's own toggles leave visible, so the picture answers the
@@ -397,6 +399,11 @@ function openZombieSellChoices(hud: Hud, info: ZombieInfo, value: number, refres
   market.className = "zbtn deploy";
   market.textContent = "Sell on Black Market";
   market.onclick = () => { close(); hud.openBlackMarket("SELL_ZOMBIE", info.id); };
+  if (hud.isZombieFavorite?.(info.id!)) {
+    market.disabled = true;
+    message.textContent = `${info.name} is a favorite, so it can't go on the Black Market. Tap its star first to allow that.`;
+    market.title = FAVORITE_LOCK_TEXT;
+  }
   actions.append(gold, market);
   panel.append(message, actions);
 }
@@ -505,6 +512,7 @@ export function buildRosterCard(
   pim.className = "zr-por-img";
   if (portrait) pim.src = portrait;
   por.appendChild(pim);
+  card.appendChild(favoriteStar(hud, z));
   // Show the SAME rig the inspect card shows: the static species portrait first,
   // replaced by this individual's mutation-aware render once it is available. The
   // Mausoleum grid used to keep the species art, so a stored mutant looked plain.

@@ -121,7 +121,9 @@ export function createLayoutHooks(deps: FarmObjectsDeps, shared: LayoutHooksShar
       placeWhatFits();
       deps.refreshArmyCap();
       deps.audio.play("place");
-      deps.saveManager.save();
+      // Now, not on the next autosave: a load is hundreds of commands that go out over
+      // minutes, and a reload in between has only this write to put things back by.
+      deps.saveManager.flushCritical();
       // What did not go down stays safely in the shed. Say why: a plot standing on
       // its spot (plots stay where they are), or something else in the way.
       const onPlot = pending.filter((item) =>

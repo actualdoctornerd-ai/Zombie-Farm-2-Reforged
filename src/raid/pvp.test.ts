@@ -575,7 +575,7 @@ describe("formation defense mode", () => {
     const support = units.find((u) => u.defenseRole === "support")!;
     expect(support.abilities).toContain("heal");
     // Nothing is filtered: some defender keeps a tapped move (they simply never fire).
-    expect(units.some((u) => u.abilities.some((k) => !["heal", "healAOE", "laserBeam", "zomBeam"].includes(k))))
+    expect(units.some((u) => u.abilities.some((k) => !["heal", "healAOE", "healBloom", "laserBeam", "zomBeam"].includes(k))))
       .toBe(true);
     // Classic mode is unchanged: it strips everything, healer included.
     expect(toDefenseUnits(build(ONE_PER_CLASS, "c")).every((u) => u.abilities.length === 0))

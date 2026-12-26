@@ -78,6 +78,9 @@ export type GameplayCommand =
   /** `skipZombies`: Insta-Harvest leaves ripe zombie crops planted (a player
    *  setting). Ignored by every other power. */
   | { type: "power.use"; key: string; oc?: number; or?: number; target?: "zombie_pot"; skipZombies?: boolean }
+  /** Insta-Grow on many plots at once (the Grow Many window): one use per plot, applied in
+   *  order until the uses run out. The same bulk contract as farm.*_many. */
+  | { type: "power.grow_many"; plots: { oc: number; or: number }[] }
   | { type: "object.buy"; catalogKey: string; clientInstanceId?: string }
   | { type: "object.refund"; instanceId: string }
   | { type: "object.upgrade"; instanceId: string; catalogKey: string }

@@ -119,6 +119,8 @@ trust one:
 - **`docs/assets/`** holds the non-Markdown files the docs point to: the Prestige player guide
   and crop-rebalancing model PDFs, the Obsidian zombie grid and the holiday zombie sheet.
 - **Specs for work not yet built**, which describe an intention rather than the code:
+  `ZOMPOSTER.md` (a proposed level-45 building that turns surplus XP, gold and brains into
+  rewards: a draft only, with no code behind it),
   `ENDLESS_MODE_COMBAT_DESIGN.md` (design record for the server-side Endless combat
   profiles and mechanics; the playable run flow and leaderboard are implemented in the client),
   `ENDLESS_MODE_REWARDS.md` (the owner's Endless reward design; first-clear milestones and Nightmare's

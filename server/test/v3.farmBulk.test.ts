@@ -209,3 +209,38 @@ describe("bulk farm commands", () => {
     expect(result.state.farm.plots).toEqual({});
   });
 });
+
+describe("power.grow_many", () => {
+  const growing = (count: number, uses: number) => {
+    const state = richFarm();
+    for (const { oc, or } of plots(count)) {
+      state.farm.plots[`${oc}:${or}`] = { state: "planted", cropKey: "carrot", plantedAt: 1_000_000, growMs: 600_000, zombie: false } as never;
+    }
+    state.inventory.insta_grow = uses;
+    return state;
+  };
+  const ripe = (state: ReturnType<typeof growing>) =>
+    Object.values(state.farm.plots).filter((p) => p.state === "planted" && p.plantedAt + p.growMs <= 1_000_001).length;
+
+  it("grows every named plot for one use each", () => {
+    const { results, state } = applyCommandBatch(growing(20, 30), commands({ type: "power.grow_many", plots: plots(12) }), { now: 1_000_001 });
+    expect(results[0]).toEqual({ sequence: 1, status: "applied" });
+    expect(ripe(state)).toBe(12);
+    expect(state.inventory.insta_grow).toBe(18);
+  });
+
+  it("stops when the uses run out, and says how many it left", () => {
+    const { results, state } = applyCommandBatch(growing(10, 4), commands({ type: "power.grow_many", plots: plots(10) }), { now: 1_000_001 });
+    expect(results[0]).toMatchObject({ status: "applied", rejectedPlots: 6, rejectedPlotError: "none_owned" });
+    expect(ripe(state)).toBe(4);
+    expect(state.inventory.insta_grow).toBe(0);
+  });
+
+  it("spends nothing on a plot with no crop, or with none owned", () => {
+    const bare = applyCommandBatch(growing(1, 5), commands({ type: "power.grow_many", plots: [{ oc: 20, or: 20 }] }), { now: 1_000_001 });
+    expect(bare.results[0]).toMatchObject({ status: "rejected", error: "no_effect" });
+    expect(bare.state.inventory.insta_grow).toBe(5);
+    const none = applyCommandBatch(growing(1, 0), commands({ type: "power.grow_many", plots: plots(1) }), { now: 1_000_001 });
+    expect(none.results[0]).toMatchObject({ status: "rejected", error: "none_owned" });
+  });
+});

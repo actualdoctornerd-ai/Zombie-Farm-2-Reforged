@@ -347,12 +347,12 @@ configs and threads them to the scene.
   Same tap-to-rescue economy as the trapeze (667 HP, 100/tap → 7 taps); `spawnMs` and `limit`
   come from the raid's `obstacleSpawnSecs` / `obstacleLimit` (5 s, 2). A zombie carried off is
   **alive but out of the fight**, not killed. Tests: `BattleSim.hazards.test.ts`.
-- **Mega-Robot (Zombies vs Robots, raid 5)** — added 2026-09-25, client-only. A background
+- **Mega-Robot (Zombies vs Robots, raid 5)** — added 2026-09-25, simulated by the server too since ruleset 97. A background
   robot (`RobotStageActorGiantBot`; source spawns it from `ZFFightMan initialSpawn` when
   `currentEnemy == 5`) that climbs in, lights its eyes, and after a fuse fires a fireball at one
   deployed zombie. The player **taps its eyes** to cancel the shot. Config
   `fightConfig.megaBotFor` / `MEGA_BOT_RAID_ID` (keyed on the raid's own id; eye HP 2400, 200 per
-  tap = 12 taps, scaled per input device via `hazardTaps.ts`); sim `BattleSim` `SimMegaBot` /
+  tap = 12 taps; a mouse click counts double, see `hazardTaps.ts`); sim `BattleSim` `SimMegaBot` /
   `stepMegaBot` / `tapMegaBotEyes`; view `RaidScene.buildMegaBot` / `syncMegaBot`; tests
   `src/raid/megaBot.test.ts`. Timing constants are the `MEGA_*` block in `src/raid/sim/constants.ts` (rises at
   15 s round time, arms at 20 s, 8 s fuse or 4 s once enraged, 1 s flight, blast, 5 s rest after

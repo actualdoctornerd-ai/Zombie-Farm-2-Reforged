@@ -45,7 +45,7 @@ type PresentationData = {
   };
   objectLayout?: { id: string; key?: string; oc: number; or: number; rotation?: number;
     turn?: number; skin?: string; memorial?: FallenZombieSave }[];
-  rosterLayout?: { id: string; name?: string; pos?: { col: number; row: number }; stored?: boolean; color?: [number, number, number] }[];
+  rosterLayout?: { id: string; name?: string; pos?: { col: number; row: number }; stored?: boolean; favorite?: boolean; color?: [number, number, number] }[];
   zombiePot?: SaveGame["zombiePot"];
   zombiePots?: SaveGame["zombiePots"];
   tutorial?: SaveGame["tutorial"];
@@ -71,11 +71,34 @@ export class SaveManager {
   private presentationVersion = 0;
 
   /** The server's presentation version is ahead of what this document loaded or wrote:
-   *  some other copy of the game saved the farm since. Online only. */
-  isPresentationBehind(serverVersion: number): boolean {
-    return this.mode === "online" && serverVersion > this.presentationVersion;
+   *  some other copy of the game saved the farm since. Online only.
+   *
+   *  `data` is that newer copy. When it is a write of OUR OWN whose answer was lost on the
+   *  way back, nothing was missed: its version is adopted and this is not behind. Otherwise
+   *  the positions of any objects this document has never heard of are kept, so that even a
+   *  farm that carries on from here puts them where they stood and not in the corner. */
+  isPresentationBehind(serverVersion: number, data?: unknown): boolean {
+    if (this.mode !== "online" || serverVersion <= this.presentationVersion) return false;
+    if (data === undefined) return true;
+    const encoded = JSON.stringify(data);
+    if (this.unansweredWrites.includes(encoded)) {
+      this.presentationVersion = serverVersion;
+      this.lastPresentation = encoded;
+      return false;
+    }
+    for (const layout of (data as PresentationData | null)?.objectLayout ?? [])
+      if (!this.objectLayouts.has(layout.id)) this.objectLayouts.set(layout.id, { ...layout });
+    return true;
+  }
+
+  /** Where an object last stood according to the saved farm, whether or not the field is
+   *  holding it now. The object reconcile asks before it goes looking for a free tile. */
+  savedObjectLayout(id: string): Readonly<ObjectLayout> | undefined {
+    return this.objectLayouts.get(id);
   }
   private lastPresentation = "";
+  /** Presentation blobs sent with no answer back yet, newest last (see isPresentationBehind). */
+  private unansweredWrites: string[] = [];
   private presentationDirty = false;
   /** One alarm per refusal streak. A rejected presentation is refused on every retry,
    *  and a toast per minute would be noise on top of a fault the player cannot fix. */
@@ -288,7 +311,7 @@ export class SaveManager {
       // The free starter shed is presentation-only, so its key must travel with
       // its layout or it cannot be reconstructed after a signed-in refresh.
       objectLayout: [...this.objectLayouts.values()],
-      rosterLayout: (blob.ownedZombies ?? []).map((u) => ({ id: u.id, name: u.name, pos: u.pos, stored: u.stored, color: u.color })),
+      rosterLayout: (blob.ownedZombies ?? []).map((u) => ({ id: u.id, name: u.name, pos: u.pos, stored: u.stored, favorite: u.favorite, color: u.color })),
       zombiePots: blob.zombiePots,
       tutorial: blob.tutorial,
       // Saved line-ups ride the UI blob beside the attack order for the same
@@ -419,9 +442,11 @@ export class SaveManager {
     this.pushing = true;
     this.lastPresentationCallAt = Date.now();
     const encoded = JSON.stringify(data);
+    this.unansweredWrites = [...this.unansweredWrites.slice(-2), encoded];
     try {
       const saved = await api.putPresentationV3({ protocolVersion: GAMEPLAY_PROTOCOL, expectedVersion: this.presentationVersion, data });
       this.presentationVersion = saved.version;
+      this.unansweredWrites = [];
       this.lastPresentation = encoded;
       this.presentationDirty = false;
       this.presentationRefused = false;
@@ -684,7 +709,7 @@ export class SaveManager {
     const roster = boot.gameplay.roster.filter((unit) => !hiddenPotParents.has(unit.id)).map((unit) => {
       const layout = rosterLayout.get(unit.id);
       return { id: unit.id, key: unit.key, name: layout?.name, mutation: unit.mutation, invasions: unit.invasions,
-        stored: unit.stored, pos: layout?.pos,
+        stored: unit.stored, pos: layout?.pos, favorite: layout?.favorite === true || undefined,
         // The server's tint wins over the local hint: after a Black Market trade the
         // unit arrives under a new id that no hint of ours describes, and the
         // authoritative row is the only place its colour survived.

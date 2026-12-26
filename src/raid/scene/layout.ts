@@ -8,7 +8,7 @@ import {
 import { ACTIVATED_ABILITY } from "../../zombie/abilities";
 import { RAID_TICK_MS } from "../replay";
 import {
-  interpolatePosition, knockBackDrawX, isOffstageBossReentryFrame, playerStagingOffset,
+  heldDropOffset, interpolatePosition, knockBackDrawX, isOffstageBossReentryFrame, playerStagingOffset,
   visualCountdown,
 } from "../renderInterpolation";
 import { isMobile } from "../../platform";
@@ -391,6 +391,8 @@ function placeUnit(
     if (g) {
       sx = scene.mapX(g.x);
       sy = scene.mapProjY(u.y);
+      tok.heldAt = { x: sx, y: sy };
+      tok.dropT = 0;
     }
     // Held by a Beach crab: pinned at the crab's spot on the ground line, riding
     // along once it starts hauling.
@@ -400,6 +402,17 @@ function placeUnit(
       sy = scene.mapY(c.y) + UNIT_GROUND_NUDGE * scene.sizeScale();
     }
   }
+  // Let go mid-lift (she was tapped down, or the fight ended): fall to the lane.
+  const dropping = tok.heldAt !== null && u.alive && u.state !== "grabbed";
+  if (dropping) {
+    tok.dropT += f.dtSec;
+    const dy = heldDropOffset(tok.heldAt!.y, sy, tok.dropT);
+    if (dy === null) tok.heldAt = null;
+    else {
+      sx += heldDropOffset(tok.heldAt!.x, sx, tok.dropT) ?? 0;
+      sy += dy;
+    }
+  } else if (!u.alive) tok.heldAt = null;
   // The alien saucer HOVERS: `startAnim:` state 0 loops two 0.5 s CCMoveTos on the
   // body attachment between (0,-10) and (0,+10), and `movementUpdate:` carries both
   // ship halves along with it, so the whole boss rides the bob. A triangle wave
@@ -424,7 +437,7 @@ function placeUnit(
   // Zanta in his sleigh sorts a few bands back, so the reindeer pulling it draw in front of
   // the sleigh whichever formation row each one is standing in (owner, 2026-12-11).
   const sledBack = tok.sleigh?.back.visible ? SLEIGH_DEPTH_BANDS : 0;
-  const depth = u.isBoss ? 100000 : u.state === "grabbed" ? 90000 : u.alive ? Math.round(sy / 4) - sledBack : 0;
+  const depth = u.isBoss ? 100000 : u.state === "grabbed" || dropping ? 90000 : u.alive ? Math.round(sy / 4) - sledBack : 0;
   if (tok.root.zIndex !== depth) tok.root.zIndex = depth;
   return { sx, sy, szs, bossLeaving };
 }

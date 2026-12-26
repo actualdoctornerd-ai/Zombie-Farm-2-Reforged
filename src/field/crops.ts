@@ -91,6 +91,20 @@ export function growCropAt(field: Field, col: number, row: number): { oc: number
   return at;
 }
 
+/** Ripen every one of `plots` that Insta-Grow can still work on, redrawing the field once.
+ *  Returns the ones it grew. */
+export function growPlots(field: Field, plots: readonly { oc: number; or: number }[]): { oc: number; or: number }[] {
+  const grown: { oc: number; or: number }[] = [];
+  for (const { oc, or } of plots) {
+    const c = field.plots.get(field.key(oc, or))?.crop;
+    if (!c || c.cfg.noInstaGrow || c.ageMs >= c.cfg.growMs) continue;
+    ripenNow(field, c);
+    grown.push({ oc, or });
+  }
+  if (grown.length) field.update(0);
+  return grown;
+}
+
 /** Ripen a crop immediately by back-dating its plantedAt so it reads as just-ripened.
  *  Sets both plantedAt (the persisted truth — so it stays ripe after the next frame
  *  re-derives age and across save/reload) and the ageMs cache (so same-tick logic

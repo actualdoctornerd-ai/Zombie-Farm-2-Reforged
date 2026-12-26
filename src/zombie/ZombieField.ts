@@ -391,6 +391,19 @@ export class ZombieField {
     return name;
   }
 
+  /** Star or unstar an owned zombie, deployed or stored. False when it is not in the roster. */
+  setFavorite(id: string, favorite: boolean): boolean {
+    const data = this.units.find((unit) => unit.id === id)?.getData()
+      ?? this.stored.find((unit) => unit.id === id);
+    if (!data) return false;
+    data.favorite = favorite || undefined;
+    return true;
+  }
+
+  isFavorite(id: string): boolean {
+    return this.roster().some((unit) => unit.id === id && unit.favorite === true);
+  }
+
   /** Permanently remove raid casualties (dead units, by id) from the roster.
    *  GROUND TRUTH: a downed zombie is a permanent loss — raids cull the fallen
    *  (IMPLEMENTATION_RAIDS_PLAN Phase 6). Called by RaidManager.finishRaid with
@@ -784,10 +797,10 @@ export class ZombieField {
   serialize(): OwnedZombieSave[] {
     const live = this.units.map((u) => {
       const d = u.getData();
-      return { id: d.id, key: d.key, name: d.name, invasions: d.invasions, mutation: d.mutation, color: d.color, pos: { col: d.col, row: d.row } };
+      return { id: d.id, key: d.key, name: d.name, invasions: d.invasions, mutation: d.mutation, color: d.color, favorite: d.favorite, pos: { col: d.col, row: d.row } };
     });
     const kept = this.stored.map((d) => ({
-      id: d.id, key: d.key, name: d.name, invasions: d.invasions, mutation: d.mutation, color: d.color, pos: { col: d.col, row: d.row }, stored: true,
+      id: d.id, key: d.key, name: d.name, invasions: d.invasions, mutation: d.mutation, color: d.color, favorite: d.favorite, pos: { col: d.col, row: d.row }, stored: true,
     }));
     return [...live, ...kept];
   }
@@ -961,6 +974,7 @@ export class ZombieField {
       // Pass s.mutation (may be undefined) so an old save without the field falls
       // back to the species' default bit; an explicit 0 stays unmutated.
       const data = makeOwned(s.id, def, col, row, s.invasions ?? 0, s.mutation, s.color, s.name);
+      if (s.favorite) data.favorite = true;
       if (s.stored) this.stored.push(data);
       else this.addUnit(data);
       const m = /^z(\d+)$/.exec(s.id);
@@ -1030,6 +1044,7 @@ export class ZombieField {
         // species' catalog colour, permanently, once the next save was written.
         const data = makeOwned(save.id, def, home.col, home.row, save.invasions, save.mutation,
           save.color ?? source?.color, source?.name);
+        if (source?.favorite) data.favorite = true;
         if (save.stored) this.stored.push(data);
         else this.addUnit(data);
         // A server unit with no local counterpart arriving AFTER go-live is a real

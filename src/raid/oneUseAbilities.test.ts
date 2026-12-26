@@ -37,7 +37,7 @@ describe("one-use activated abilities", () => {
     expect(lep.windupKey).toBe("explode");
     expect(lep.usedAbilities).toEqual(["explode"]); // spent at commit, not at payoff
 
-    // Exactly what a knockback, pixelFire, or a (client-only) trapeze/crab grab does to
+    // Exactly what a knockback, pixelFire, or a trapeze/crab grab does to
     // its victim: the charge is cancelled. That must not refund the move.
     lep.windupKey = null;
     lep.windupMs = 0;

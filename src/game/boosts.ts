@@ -18,6 +18,7 @@ import { getInstaHarvestZombies } from "../prefs";
 import { MAX_BOOST_BUY_COUNT } from "../net/protocol";
 import { BASE } from "../base";
 import { TutorialController } from "../tutorial/TutorialController";
+import { createGrowMany } from "./growMany";
 import type { InstaGrowTarget } from "../instaGrowStroke";
 
 /** Everything this module reads from main()'s scope. Getters, so values are read live;
@@ -152,6 +153,8 @@ export function createBoosts(deps: BoostsDeps) {
     if (!def) return null;
     return { name: def.name, icon: `${BASE}assets/boosts/${def.icon}`, count: () => deps.state.boostCount(def.key) };
   };
+
+  deps.hud.growAll = createGrowMany(deps, GROW_BOOST_KEY, onlineGameplayBlocked);
 
   /** The eligible Insta-Grow target beneath one world point. Resolve the 4x4 plot to
    * its origin so crossing several of its tiles during a drag still spends one use. */

@@ -291,9 +291,9 @@ export interface RaidSetup {
   turnedTemplate: CombatUnit | null;
   /** Carried-grab hazard (Circus Trapeze Artist) for the live scene (null if none). */
   grabber: GrabberConfig | null;
-  /** Beach crab hazard (client-only — see fightConfig.crabFor). */
+  /** Beach crab hazard (see fightConfig.crabFor). */
   crab: CrabConfig | null;
-  /** Mega-Robot (raid 5; client-only — see fightConfig.megaBotFor). */
+  /** Mega-Robot (raid 5; see fightConfig.megaBotFor). */
   megaBot: MegaBotConfig | null;
   /** Golden Dice spent on this fight — carried into finishRaid() for loot luck. */
   dice: number;
@@ -644,8 +644,8 @@ export class RaidManager {
     if (!continuing) this.state.raidAttackOrder = party.map((z) => z.id);
 
     // Everything the opposition brings, from the ONE composer the server verifier and
-    // the difficulty harness also call (raid/composeFight.ts). Hazards on: this is the
-    // client's fight, and the trapeze and the crab are client-only by design.
+    // the difficulty harness also call (raid/composeFight.ts). Hazards on, as on
+    // the server (ruleset 97).
     const composed = composeFight(this.assets, raid, stage, {
       playerLevel: this.state.level,
       tier,

@@ -4,6 +4,8 @@ import {
   interpolateFixedStep,
   interpolatePosition,
   isOffstageBossReentryFrame,
+  HELD_DROP_SEC,
+  heldDropOffset,
   knockBackDrawX,
   playerStagingOffset,
   visualCountdown,
@@ -78,5 +80,15 @@ describe("knockback shove easing", () => {
     // Clamped: a stray sample past either end cannot throw the rig off the lane.
     expect(knockBackDrawX(TO - 50, FROM, TO)).toBe(TO);
     expect(knockBackDrawX(FROM + 50, FROM, TO)).toBe(FROM);
+  });
+});
+
+describe("a zombie the Trapeze Artist lets go of", () => {
+  it("falls from where she held it to its lane, and then stays there", () => {
+    expect(heldDropOffset(100, 400, 0)).toBe(-300); // still in the air on the first frame
+    const mid = heldDropOffset(100, 400, HELD_DROP_SEC / 2)!;
+    expect(mid).toBeLessThan(-150); // eases in, like a fall
+    expect(mid).toBeGreaterThan(-300);
+    expect(heldDropOffset(100, 400, HELD_DROP_SEC)).toBeNull();
   });
 });

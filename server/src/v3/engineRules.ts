@@ -248,10 +248,16 @@ const mausoleumTiers = [...objectRules.entries()]
 export const baseMausoleumSlots = mausoleumTiers[0]?.slots ?? 0;
 /** The tier that follows a building with `slots` capacity (undefined at the top). */
 export const nextMausoleumTier = (slots: number) => mausoleumTiers.find((tier) => tier.slots > slots);
+/** The shed ladder, smallest first, read from the catalog so that a change to what a rung
+ *  holds cannot leave the one-rung rule behind. */
+const shedTiers = [...objectRules.entries()]
+  .filter(([, rule]) => (rule.storageSlots ?? 0) > 0)
+  .map(([key, rule]) => ({ key, slots: rule.storageSlots ?? 0 }))
+  .sort((a, b) => a.slots - b.slots);
 /** The Zombie Warehouse's capacity: the sheds above it are its expansion ladder. */
-export const WAREHOUSE_SLOTS = 80;
-/** Slots each Warehouse expansion rung adds over the one below it (the source sheds below step by 8). */
-export const SHED_STEP_SLOTS = 16;
+export const WAREHOUSE_SLOTS = objectRules.get("storage09")?.storageSlots ?? 0;
+/** The shed one rung above a building with `slots` capacity (undefined at the top). */
+export const nextShedTier = (slots: number) => shedTiers.find((tier) => tier.slots > slots);
 
 /** The Memorial Statue: the one functional object bought in quantity, sellable, and
  *  able to hold a fallen zombie. Keyed off the catalog so the rule follows the item

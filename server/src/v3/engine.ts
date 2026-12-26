@@ -106,6 +106,9 @@ function applyOne(
     case "farm.move": return applyFarmMove(state, command, cx);
     case "power.buy": return applyPowerBuy(state, command, cx);
     case "power.use": return applyPowerUse(state, command, cx);
+    case "power.grow_many":
+      return applyBulkFarm(state, sequence, options, events, created,
+        command.plots.map((plot) => ({ type: "power.use", key: "insta_grow", oc: plot.oc, or: plot.or })));
     case "object.buy": return applyObjectBuy(state, command, cx);
     case "object.refund": return applyObjectRefund(state, command, cx);
     case "object.upgrade": return applyObjectUpgrade(state, command, cx);

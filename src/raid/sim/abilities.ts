@@ -6,7 +6,7 @@ import {
   deriveAttackIntervalMs, deriveHitDamage, deriveMaxHp, protectReduction, POWER_PER_STR,
 } from "../combatStats";
 import {
-  CENTER_Y, COMBAT_ZONE_DEPTH, ENEMY_SPAWN_X, HEAL_AOE_MS, HEAL_POWER_MULT, MINI_CARRIER_STUN_MS,
+  CENTER_Y, COMBAT_ZONE_DEPTH, ENEMY_SPAWN_X, HEAL_AOE_MS, HEAL_BLOOM_MS, HEAL_BLOOM_POWER_MULT, HEAL_POWER_MULT, MINI_CARRIER_STUN_MS,
   MINI_ENEMY_STUN_MS, MINI_MOUNT_MS, SLAY_RIDE_STUN_MS_PER_REINDEER, SLAY_RIDE_TEAM, advanceSpeed,
 } from "./constants";
 import type { SimUnit } from "./units";
@@ -191,7 +191,7 @@ export function activate(sim: BattleSim, key: string): boolean {
   pick.windupTotal = windup;
   pick.abilityCdMs = ab.cooldownMs;
   // A one-use move is spent when the player COMMITS it, not when it pays off. The
-  // wind-up is cancellable — knockback, pixelFire, and the two client-only grabs all
+  // wind-up is cancellable — knockback, pixelFire, and the two carry-off grabs all
   // clear `windupKey` — and Explode carries no cooldown to cover the gap, so marking
   // it at the payoff handed the move straight back every time its charge was
   // interrupted. On a hazard raid only the CLIENT interrupts, so only the client
@@ -422,6 +422,8 @@ export function stepDefenderResurrect(sim: BattleSim): Set<string> {
 /** Authentic Garden support, now carried by whoever holds the ability. Heal selects
  *  the most injured OTHER deployed zombie with missing Life and restores 50% of the
  *  healer's Power. Heal All independently fires every 20 seconds for the same amount.
+ *  Bloom is a Heal All that comes round every HEAL_BLOOM_MS and waits for a wound: due with
+ *  nobody hurt, it holds the cast, where Heal All spends it and starts the 20 seconds again.
  *  An off-Garden holder is held back while it is swinging — see healSuppressed. */
 export function stepHealing(sim: BattleSim, dtMs: number, rezCast: ReadonlySet<string>, roster: SimUnit[] = sim.players) {
   // Order in Court (raid 12): no healing lands on the army while the ruling stands.
@@ -479,17 +481,21 @@ export function stepHealing(sim: BattleSim, dtMs: number, rezCast: ReadonlySet<s
       }
     }
 
-    if (healer.abilities.includes("healAOE")) {
+    const bloom = healer.abilities.includes("healBloom");
+    if (bloom || healer.abilities.includes("healAOE")) {
       healer.healAoeTimerMs -= dtMs;
       if (healer.healAoeTimerMs <= 0 && held) healer.healAoeTimerMs = 0;
       else if (healer.healAoeTimerMs <= 0) {
         const damaged = deployed.filter((p) => p.hp > 0 && p.hp < p.maxHp);
+        const each = bloom
+          ? Math.max(1, Math.round(healer.power * HEAL_BLOOM_POWER_MULT * healer.healMult)) : amount;
         for (const target of damaged) {
-          target.hp = Math.min(target.maxHp, target.hp + amount);
+          target.hp = Math.min(target.maxHp, target.hp + each);
           target.healFxSeq++;
         }
         if (damaged.length) healer.healCastSeq++;
-        healer.healAoeTimerMs += HEAL_AOE_MS;
+        if (bloom) healer.healAoeTimerMs = damaged.length ? HEAL_BLOOM_MS : 250;
+        else healer.healAoeTimerMs += HEAL_AOE_MS;
       }
     }
   }

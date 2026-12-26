@@ -12,6 +12,7 @@
 // the server returns the complete pinned config from /raid/pvp/start and the client
 // ADOPTS it wholesale, so there is no per-side derivation to keep in sync and no
 // ruleset bump — a defender zombie is just an enemy-team CombatUnit.
+import { HEAL_ABILITIES } from "../zombie/abilities";
 import type { BossThrowConfig, CombatUnit, RaidDef, WaveCadence } from "./types";
 import { POWER_PER_STR } from "./combatStats";
 
@@ -465,7 +466,7 @@ const HEAL_CREDIT_SECS = 60;
 
 /** Hit points a unit restores per second, or 0 if it cannot heal. */
 export function unitHealPerSec(u: CombatUnit): number {
-  if (!u.abilities.some((key) => key === "heal" || key === "healAOE")) return 0;
+  if (!u.abilities.some((key) => HEAL_ABILITIES.includes(key))) return 0;
   const power = u.str * POWER_PER_STR;
   return power * HEAL_POWER_MULT * (1000 / Math.max(1, u.attackCooldownMs));
 }

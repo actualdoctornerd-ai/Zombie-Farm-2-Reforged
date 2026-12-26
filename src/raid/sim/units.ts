@@ -399,7 +399,7 @@ export interface SimGrabber {
   targetId: string | null; // intended contact target while swooping
   struckThisTick: boolean; // a tap landed this step (renderer feedback)
   /** The raid-14 trapeze (a SIMULATED, transcribed rule): a tap DROPS the zombie where the
-   *  swing is rather than whittling the artist down. Absent on the client-only rescue. */
+   *  swing is rather than whittling the artist down. Absent on the raid-8 rescue. */
   drop?: boolean;
   /** Ms the catch has been swinging (drives the swing position), and how long it may. */
   swingMs?: number;
@@ -499,11 +499,11 @@ export interface BattleSimSnapshot {
   grabbers: SimGrabber[];
   grabberTimer: number;
   grabSeq: number;
-  // Client-only Beach crab hazard: absent from server-built snapshots (see crabOf).
+  // Beach crab hazard (raid 7). Optional: older snapshots have none.
   crabs?: SimCrab[];
   crabTimer?: number;
   crabSeq?: number;
-  // Client-only Mega-Robot (raid 5): absent from server-built snapshots, like the crab.
+  // Mega-Robot (raid 5).
   megaBot?: SimMegaBot | null;
   /** Endless location event clock state; absent on ordinary invasions. */
   endlessMechanicTimers?: Record<string, number>;

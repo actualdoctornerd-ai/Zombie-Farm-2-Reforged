@@ -93,3 +93,19 @@ export function extrapolatePosition(
   const dt = Math.max(0, Math.min(tickMs, accumulatorMs)) / 1000;
   return { x: x + vx * dt, y: y + vy * dt };
 }
+
+/** Seconds a zombie takes to fall back to the lane after the Trapeze Artist lets go. */
+export const HELD_DROP_SEC = 0.45;
+
+/**
+ * How far off its lane a dropped zombie is still drawn along one axis, `t` seconds after release.
+ * The simulation puts a freed zombie straight back on the ground line, so without this it
+ * vanished from mid-air and reappeared among the army in one frame. When the last enemy fell
+ * mid-carry, that read as the zombie being destroyed (player report, 2026-12-26). Eases in
+ * like a fall. Null once it has landed.
+ */
+export function heldDropOffset(held: number, lane: number, t: number): number | null {
+  if (t >= HELD_DROP_SEC) return null;
+  const k = Math.max(0, t) / HELD_DROP_SEC;
+  return (held - lane) * (1 - k * k);
+}

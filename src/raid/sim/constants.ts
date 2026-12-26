@@ -245,8 +245,6 @@ export const SLAY_RIDE_TEAM = 4;
 export const SLEIGH_BASE_SPEED = 200;
 export const SLEIGH_SPEED_PER_REINDEER = 45;
 export const SLEIGH_SPACING = 38;
-/** Zanta's focus bar fills this many times slower while a sleigh is harnessed to him. */
-export const SLEIGH_FOCUS_MULT = 2;
 /** Slay Ride's crash: the sleigh blows up against what it runs into and stuns it for one
  *  second per reindeer pulling it (owner, 2026-12-11), so a full team holds it 4 s. */
 export const SLAY_RIDE_STUN_MS_PER_REINDEER = 1000;
@@ -269,6 +267,13 @@ export const HEAL_POWER_MULT = 0.5;
 /** No revive ever happens on the defender pass, so it shares one frozen empty set. */
 export const EMPTY_CAST: ReadonlySet<string> = new Set<string>();
 export const HEAL_AOE_MS = 20_000;
+/** Bloom (Green Flower Zombie; owner, 2026-12-26): a Heal All on a much shorter timer, whose
+ *  cast is kept, not spent, when it comes due with nobody hurt. The Power is what makes it an
+ *  upgrade: measured over the top dual tiers, 50% every 4 s LOST more zombies than the single
+ *  Heal it replaces (few are hurt at once, and Heal lands every 1.5 s); 100% every 3 s matches
+ *  Heal in those short fights and pulls ahead the more of the army is hurt. */
+export const HEAL_BLOOM_MS = 3_000;
+export const HEAL_BLOOM_POWER_MULT = 1;
 /** Unwrapped (the Mummy Zombie): the Life it gets back up with, as a share of its max. */
 export const UNWRAP_HP_FRAC = 0.5;
 /** Last Laugh (JackoZombie): what every zombie heals when it falls, as a share of max Life. */
@@ -389,10 +394,6 @@ export const GRABBER_SWING_RADIUS_X = FIELD_W * 0.5;
 export const GRABBER_CONTACT_DEG = 90;
 export const GRABBER_RISE_SPEED = 92; // carry-off rise speed (sim px/s), the slow 0.5 speed
 export const GRABBER_CARRY_PAUSE_MS = 1000; // changeStateWithDelay_run_1: hold 1s before rising
-// tapDelay 0.25 — min gap between registered taps, shared by both rescue hazards. This is
-// the AUTHORED (touch) pace; the live scene overrides it per input device through
-// `hazardTapCooldownMs`. See src/raid/hazardTaps.ts.
-export const RESCUE_TAP_CD_MS = 250;
 // The renderer places this pivot at horizontal center and one-quarter viewport above
 // the top edge. The logical x is retained for target-angle and snapshot calculations.
 export const GRABBER_PIVOT_X = FIELD_W * 0.5;

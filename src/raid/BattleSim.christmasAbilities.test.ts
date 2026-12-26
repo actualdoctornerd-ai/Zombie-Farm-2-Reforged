@@ -4,7 +4,7 @@ import type { ZombieDef } from "../assets";
 import { BattleSim } from "./BattleSim";
 import type { CombatUnit } from "./types";
 import { unitAbilityAt } from "../zombie/traits";
-import { CHARGE_X, SLAY_RIDE_STUN_MS_PER_REINDEER, SLEIGH_FOCUS_MULT, STAMPEDE_HITS, STAMPEDE_MULT } from "./sim/constants";
+import { CHARGE_X, SLAY_RIDE_STUN_MS_PER_REINDEER, STAMPEDE_HITS, STAMPEDE_MULT } from "./sim/constants";
 import { herdMult } from "./sim/combat";
 import {
   CHRISTMAS_ZOMBIE_KEYS, REINDEER_KEYS, REINDEER_ZOMBIE_KEY, RUDOLPH_ZOMBIE_KEY, ZANTA_KEYS, ZANTA_ZOMBIE_KEY,
@@ -88,7 +88,7 @@ describe("Slay Ride", () => {
     expect(run(sim, () => sim.players.slice(0, 5).every((p) => !p.sleighing))).toBe(true);
   });
 
-  it("Zanta's focus bar takes twice as long with a sleigh harnessed, and the usual time without", () => {
+  it("Zanta's focus bar takes the same time whether the sleigh is harnessed early or not at all", () => {
     const ticksToOut = (sleigh: boolean) => {
       const sim = new BattleSim([zanta(), deer("d1")], [foe()]);
       if (sleigh) expect(sim.activate("slayRide")).toBe(true);
@@ -103,8 +103,7 @@ describe("Slay Ride", () => {
     };
     const plain = ticksToOut(false), sleigh = ticksToOut(true);
     expect(sleigh.chargeMs).toBe(plain.chargeMs);
-    expect((sleigh.t - plain.t) * 50).toBeGreaterThanOrEqual(SLEIGH_FOCUS_MULT * plain.chargeMs - plain.chargeMs - 100);
-    expect((sleigh.t - plain.t) * 50).toBeLessThanOrEqual(SLEIGH_FOCUS_MULT * plain.chargeMs - plain.chargeMs + 100);
+    expect(sleigh.t).toBe(plain.t);
   });
 
   it("the harnessed reindeer wait for Zanta, however far back he is", () => {

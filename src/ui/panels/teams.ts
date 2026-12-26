@@ -22,6 +22,7 @@ import {
   planTeamAssembly, shortfallNotice, type ZombieTeam,
 } from "../../zombie/teams";
 import { markArmyCards } from "../hudHelpers";
+import { favoriteStar } from "../favoriteStar";
 
 /** Portrait tile for one roster entry: the species art first, replaced by this
  *  individual's mutation-aware render once it is available (deferred, like every
@@ -300,7 +301,7 @@ function openTeamEditor(hud: Hud, team: ZombieTeam | null, afterSave: () => void
     where.textContent = z.stored ? "Resting" : "On farm";
     const tick = document.createElement("span");
     tick.className = "tick";
-    card.append(tick, por, nm, ty, where);
+    card.append(tick, por, nm, ty, where, favoriteStar(hud, z));
     card.onclick = () => {
       order = toggleSlot(order, z.id, cap);
       refresh();

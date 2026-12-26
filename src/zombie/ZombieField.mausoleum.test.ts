@@ -28,6 +28,30 @@ const withMausoleum = (tier?: PlaceableDef, stored = 0) => {
   return zombies;
 };
 
+describe("favorites", () => {
+  it("stars one zombie, survives a save, and follows it through a server re-sync", () => {
+    const zombies = withMausoleum(tombs[0], 2);
+    expect(zombies.setFavorite("z1", true)).toBe(true);
+    expect(zombies.setFavorite("nobody", true)).toBe(false);
+    expect([zombies.isFavorite("z0"), zombies.isFavorite("z1")]).toEqual([false, true]);
+
+    const reloaded = withMausoleum(tombs[0]);
+    reloaded.restore(JSON.parse(JSON.stringify(zombies.serialize())));
+    expect(reloaded.isFavorite("z1")).toBe(true);
+
+    // A veteran's new rank rebuilds the unit, and a fresh harvest changes its id.
+    reloaded.reconcileServerRoster([
+      { id: "z0", key: def.key, mutation: 0, invasions: 0, stored: true },
+      { id: "server-1", key: def.key, mutation: 0, invasions: 3, stored: true },
+    ], { "server-1": "z1" });
+    expect(reloaded.isFavorite("server-1")).toBe(true);
+    expect(reloaded.isFavorite("z0")).toBe(false);
+
+    reloaded.setFavorite("server-1", false);
+    expect(reloaded.serialize().some((z) => z.favorite)).toBe(false);
+  });
+});
+
 describe("Mausoleum upgrade ladder", () => {
   it("ships ten tiers, each adding five slots for brains", () => {
     // Only the base building is bought (8 brains); every rung above it costs the

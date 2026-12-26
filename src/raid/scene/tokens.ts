@@ -254,15 +254,14 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
   // eyes sit behind the whole field).
   root.eventMode = "none";
   // A summoned wall (carrotWall / junkWall) is tappable to chip it (ZFFightWall touch),
-  // in addition to the zombies attacking it. The wall is a fully simulated enemy, so —
-  // unlike the client-only trapeze and crab — every tap MUST be transcribed or the
+  // in addition to the zombies attacking it. The wall is a fully simulated enemy, so
+  // every tap MUST be transcribed or the
   // verifier keeps fighting a wall the player already knocked down.
   if (u.isWall) {
     root.eventMode = "static";
     root.cursor = "pointer";
     root.on("pointertap", () => {
-      if (scene.sim.finished || scene.playback || !scene.canRecordHazardTap()) return;
-      if (scene.sim.tapWall(u.id)) scene.recordInput({ type: "wallTap", unitId: u.id });
+      scene.hazardTap(() => scene.sim.tapWall(u.id), { type: "wallTap", unitId: u.id });
     });
   }
   // Endless's Dr. Groundhog: tapping him through a slam's wind-up weakens the slam.
@@ -270,8 +269,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
     root.eventMode = "static";
     root.cursor = "pointer";
     root.on("pointertap", () => {
-      if (scene.sim.finished || scene.playback || !scene.canRecordHazardTap()) return;
-      if (scene.sim.tapCharge(u.id)) scene.recordInput({ type: "chargeTap", unitId: u.id });
+      scene.hazardTap(() => scene.sim.tapCharge(u.id), { type: "chargeTap", unitId: u.id });
     });
   }
   // A converted PIXEL ZOMBIE is the other fully-simulated tap target. Its body is a
@@ -282,8 +280,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
     root.eventMode = "static";
     root.cursor = "pointer";
     root.on("pointertap", () => {
-      if (scene.sim.finished || scene.playback || !scene.canRecordHazardTap()) return;
-      if (scene.sim.tapTurned(u.id)) scene.recordInput({ type: "turnedTap", unitId: u.id });
+      scene.hazardTap(() => scene.sim.tapTurned(u.id), { type: "turnedTap", unitId: u.id });
     });
   }
   return {
@@ -292,7 +289,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
     pilotBars,
     hp, hpText, charge, base, hpCenterX, topY, atkCount: 0,
     atkPhase: newAttackPhase(u.cooldownMs),
-    hitFlash: 0, chargeSwell: 0, deathAnim: -1, emerged: false, hpKey: -1, chargeKey: -1,
+    hitFlash: 0, chargeSwell: 0, heldAt: null, dropT: 0, deathAnim: -1, emerged: false, hpKey: -1, chargeKey: -1,
     smashSlam: -1, wasSmashWindup: 0, actorBaseScale, actorBaseY,
     healFxSeq: 0, healCastSeq: 0, healPose: 0, laserFxSeq: 0,
     explodeFxSeq: 0, unwrapFxSeq: 0, lastLaughFxSeq: 0, phaseFxSeq: 0, teleportFxSeq: 0, fuseT: 0, stunT: STUN_PRIMED,

@@ -86,15 +86,15 @@ describe("planStore / planRetrieve — the shed", () => {
 });
 
 describe("shed capacity catalog", () => {
-  it("mirrors placeables.json storageSlots: 8 per source tier, 16 per Warehouse rung", () => {
+  it("mirrors placeables.json storageSlots: 8 per source tier, 60 per Warehouse rung", () => {
     expect(SHED_SLOTS.storage01).toBe(BASE_SHED_SLOTS); // the free starter shed
-    expect(SHED_SLOTS.storage09).toBe(80); // the Warehouse: the first Reforged rung above the source ladder
-    expect(SHED_SLOTS.storage17).toBe(208); // Warehouse IX, the top of the expansion ladder
+    expect(SHED_SLOTS.storage09).toBe(120); // the Warehouse: the first Reforged rung above the source ladder
+    expect(SHED_SLOTS.storage17).toBe(600); // Warehouse IX, the top of the expansion ladder
     expect(Object.keys(SHED_SLOTS)).toHaveLength(17);
     // The source ladder (storage01..08) steps by 8; the Reforged rungs above it
-    // (Warehouse + its eight expansions) step by 16 for the same prices.
+    // (the 120-slot Warehouse + its eight expansions) step by 60.
     const ladder = Object.values(SHED_SLOTS).sort((a, b) => a - b);
     expect(ladder.every((slots, i) =>
-      slots === (i < 8 ? BASE_SHED_SLOTS + 8 * i : 64 + 16 * (i - 7)))).toBe(true);
+      slots === (i < 8 ? BASE_SHED_SLOTS + 8 * i : 120 + 60 * (i - 8)))).toBe(true);
   });
 });

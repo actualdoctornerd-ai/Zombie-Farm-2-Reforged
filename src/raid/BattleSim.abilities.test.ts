@@ -839,6 +839,36 @@ describe("Garden healing and formation depth", () => {
     expect(sim.units.find((u) => u.id === "b")!.hp).toBe(2025);
   });
 
+  it("Bloom heals every injured zombie for full Power every 3 seconds, and never wastes a cast", () => {
+    const a = unit({ id: "a", sourceKey: "ZombieActorRegularTier1", team: "player", hp: 1000 });
+    const b = unit({ id: "b", sourceKey: "ZombieActorFemaleTier1", team: "player", hp: 2000 });
+    const healer = unit({
+      id: "healer", sourceKey: "ZombieActorGardenTier3GreenFlower", team: "player",
+      isGarden: true, abilities: ["healBloom"],
+    });
+    const enemy = unit({
+      id: "enemy", sourceKey: "FarmStageActorFarmhand", team: "enemy",
+      hp: 100_000, maxHp: 100_000, attackCooldownMs: 100_000,
+    });
+    const sim = new BattleSim([a, b, healer], [enemy], null, true);
+    for (const id of ["a", "b", "healer"]) sim.units.find((u) => u.id === id)!.state = "advance";
+    const at = (id: string) => sim.units.find((u) => u.id === id)!;
+    const run = (ms: number) => { for (let t = 0; t < ms; t += 50) sim.step(50); };
+
+    sim.step(50);
+    expect([at("a").hp, at("b").hp]).toEqual([1050, 2050]);
+    run(3000);
+    expect([at("a").hp, at("b").hp]).toEqual([1100, 2100]);
+
+    // Nobody hurt for ten seconds: the cast waits, and lands promptly on the next wound.
+    at("a").hp = at("a").maxHp;
+    at("b").hp = at("b").maxHp;
+    run(10_000);
+    at("a").hp -= 500;
+    run(300);
+    expect(at("a").hp).toBe(at("a").maxHp - 450);
+  });
+
   it("carries the faithful unbanded base damage on both sides (enemies NOT doubled)", () => {
     // Ground truth: base per-hit = finalPower(str×10) × mult, no flat scalar, no enemy ×2.
     // str 5, mult 1 → 50 on both sides. The player's lineup-depth band is applied at hit time.

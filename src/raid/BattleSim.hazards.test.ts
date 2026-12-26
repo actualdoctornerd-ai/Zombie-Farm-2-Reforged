@@ -142,6 +142,26 @@ describe("Trapeze Artist grab hazard", () => {
     });
   });
 
+  // Player report 2026-12-26: winning while she had one "destroys your unit completely".
+  it.each([0, 400, 1200, 2400])("a win %i ms into the lift brings the held zombie home", (ms) => {
+    const player = unit({ id: "p", sourceKey: "ZombieActorRegularTier1", team: "player" });
+    const enemy = unit({ id: "e", sourceKey: "FarmStageActorFarmhand", team: "enemy", con: 3000 });
+    const sim = grabSim({ ...GRAB, hp: 100000 }, [player], [enemy]);
+    stepUntil(sim, () => sim.units.find((u) => u.id === "p")!.state === "grabbed");
+    for (let t = 0; t < ms; t += 50) sim.step(50);
+    expect(sim.units.find((u) => u.id === "p")!.state).toBe("grabbed");
+
+    const foe = sim.units.find((u) => u.id === "e")!;
+    foe.hp = 0;
+    foe.alive = false;
+    foe.state = "dead";
+    sim.step(50);
+    expect(sim.finished && sim.playerWon).toBe(true);
+    sim.prepareArmyExit();
+    expect(sim.units.find((u) => u.id === "p")).toMatchObject({ alive: true, taken: false, state: "advance" });
+    expect(sim.outcome()).toMatchObject({ survivors: ["p"], losses: [] });
+  });
+
   it("honors the tap cooldown (a second tap in the same beat is ignored)", () => {
     const player = unit({ id: "p", sourceKey: "ZombieActorRegularTier1", team: "player" });
     const enemy = unit({ id: "e", sourceKey: "FarmStageActorFarmhand", team: "enemy", con: 3000 });

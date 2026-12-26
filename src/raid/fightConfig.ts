@@ -19,7 +19,6 @@
 import type { GameAssets } from "../assets";
 import { summonConfigFor } from "./alienStage";
 import { eliteWallHp, type EliteProfile } from "./eliteInvasion";
-import { rescueHazardHp } from "./hazardTaps";
 import {
   bossThrowIntervalSecs, fightScaledThrow, pacedBossThrow, stageRaidId,
 } from "./RaidCatalog";
@@ -204,11 +203,11 @@ function wallUnitFrom(
  *  here.) */
 export function grabberFor(raid: RaidDef): GrabberConfig | null {
   // Raid 14 fights on the Circus stage but its trapeze is a SIMULATED rule of the big top
-  // (the drop — see BigTopConfig), not this client-only rescue, so it never gets this one.
+  // (the drop — see BigTopConfig), not this rescue, so it never gets this one.
   if (raid.id === BIG_TOP_RAID_ID) return null;
   const sprite = GRAB_SPRITE[stageRaidId(raid)];
   if (!raid.hasGrab || !sprite) return null;
-  return { sprite, hp: rescueHazardHp(RESCUE_HAZARD_HP), tapDamage: 100, spawnDelayMs: 4000 };
+  return { sprite, hp: RESCUE_HAZARD_HP, tapDamage: 100, spawnDelayMs: 4000 };
 }
 
 /** Beach crab hazard config, from the raid's own `initialSpawnClass` + obstacle timer.
@@ -216,15 +215,13 @@ export function grabberFor(raid: RaidDef): GrabberConfig | null {
  *  for 2.0 s before hauling the zombie off; spawn cadence + concurrent cap come straight
  *  from `obstacleSpawnSecs` / `obstacleLimit` (5 s / 2 on Summer Break).
  *
- *  DELIBERATELY CLIENT-ONLY. The server verifier (server/src/raidVerifier.ts) builds its
- *  sim without this, so the authoritative replay is the un-harassed run. A crab can
- *  therefore only ever make the player's own live result WORSE than the server ceiling,
- *  never better — which is why it needs no anti-cheat plumbing. */
+ *  SIMULATED BY THE SERVER since ruleset 97, like the trapeze and the Mega-Robot: all three
+ *  are pinned at /raid/start and every tap on them is transcribed. */
 export function crabFor(raid: RaidDef): CrabConfig | null {
   if (raid.initialSpawnClass !== CRAB_ACTOR || !raid.obstacleLimit) return null;
   return {
     sprite: CRAB_SPRITE,
-    hp: rescueHazardHp(RESCUE_HAZARD_HP),
+    hp: RESCUE_HAZARD_HP,
     tapDamage: 100,
     spawnMs: (raid.obstacleSpawnSecs > 0 ? raid.obstacleSpawnSecs : 5) * 1000,
     limit: raid.obstacleLimit,
@@ -241,12 +238,11 @@ export const MEGA_BOT_RAID_ID = 5;
 const MEGA_BOT_EYE_HP = 2400;
 const MEGA_BOT_TAP_DAMAGE = 200;
 
-/** Mega-Robot config for raid 5, else null. The eye HP takes the same per-device scaling
- *  as the other rescue hazards (12 taps on touch, 6 clicks with a mouse — see
- *  hazardTaps.ts), which is safe for the same reason: CLIENT-ONLY, never transcribed. */
+/** Mega-Robot config for raid 5, else null. 12 taps on touch, 6 clicks with a mouse
+ *  (hazardTaps.ts). */
 export function megaBotFor(raid: RaidDef): MegaBotConfig | null {
   if (raid.id !== MEGA_BOT_RAID_ID) return null;
-  return { eyeHp: rescueHazardHp(MEGA_BOT_EYE_HP), tapDamage: MEGA_BOT_TAP_DAMAGE };
+  return { eyeHp: MEGA_BOT_EYE_HP, tapDamage: MEGA_BOT_TAP_DAMAGE };
 }
 
 /** The angry farmer mob (raid 12, t3+): Old McDonnell and three farmhands, walking on

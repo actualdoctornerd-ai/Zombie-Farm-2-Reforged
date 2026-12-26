@@ -1,6 +1,7 @@
 // The friend-invasions panel's Defense tab and the defense formation editor.
 
 import type { Hud } from "../../hud";
+import { favoriteStar } from "../favoriteStar";
 import { markPrimary, openModal } from "../Modal";
 import type { RosterEntry } from "../../zombie/types";
 import {
@@ -249,7 +250,7 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
       where.textContent = z.stored ? "Resting" : "On farm";
       const tick = document.createElement("span");
       tick.className = "tick";
-      card.append(tick, por, nm, ty, job, where);
+      card.append(tick, por, nm, ty, job, where, favoriteStar(hudRef, z));
       card.onclick = () => {
         if (!formation) { order = toggleSlot(order, z.id, cap); refresh(); return; }
         const mine = roleForGroup(z.group);

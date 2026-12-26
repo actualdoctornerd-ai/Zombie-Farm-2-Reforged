@@ -28,6 +28,7 @@ const SAMPLES: Record<GameplayCommand["type"], GameplayCommand> = {
   "farm.remove": { type: "farm.remove", oc: 0, or: 0 },
   "farm.move": { type: "farm.move", oc: 0, or: 0, toOc: 8, toOr: 4 },
   "power.buy": { type: "power.buy", key: "fertilizer" },
+  "power.grow_many": { type: "power.grow_many", plots: [{ oc: 0, or: 0 }, { oc: 4, or: 0 }] },
   "power.use": { type: "power.use", key: "fertilizer", oc: 0, or: 0, target: "zombie_pot" },
   "object.buy": { type: "object.buy", catalogKey: "tree", clientInstanceId: "local-1" },
   "object.refund": { type: "object.refund", instanceId: "obj-1" },

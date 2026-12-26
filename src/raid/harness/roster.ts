@@ -27,7 +27,7 @@ import { bestMutationMask } from "../../devtools/bestMutations";
 import { buildPlayerUnits } from "../CombatEngine";
 import { MAX_VET_RANK } from "../../zombie/traits";
 import raidsJson from "../../../public/assets/raids/raids.json";
-import { activeAbilities } from "../../zombie/abilities";
+import { HEAL_ABILITIES, activeAbilities } from "../../zombie/abilities";
 import { epicBossUnlockLevel, EPIC_BOSSES } from "../../epicBoss/catalog";
 import { EPIC_QUEST_ZOMBIE_REWARDS } from "../../epicBoss/rewards";
 import { COMBINE_SPECIAL_BY_GROUP, COMBINE_SPECIAL_LEVEL } from "../../zombie/combineSpecies";
@@ -281,7 +281,7 @@ export function appropriateAt(group: Group, level: number, depth = APPROPRIATE_D
 /** The abilities that make a zombie a HEALER — restoring hit points to the living, as
  *  distinct from Resurrect, which brings back the dead and is a different job. Both sit on
  *  the Garden ladder, and the party floor (composition.ts PARTY_FLOOR) counts the first. */
-export const HEAL_ABILITIES: readonly string[] = ["heal", "healAOE"];
+export { HEAL_ABILITIES };
 
 /** Whether a species heals. True of every Garden in today's catalog — the Doctors trade
  *  Resurrect for a laser but keep `heal` at tier 1 and `healAOE` at tier 4 — and of

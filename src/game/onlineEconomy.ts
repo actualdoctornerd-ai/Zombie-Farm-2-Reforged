@@ -21,6 +21,8 @@ import { tileCenter } from "../iso";
 import { TutorialController } from "../tutorial/TutorialController";
 import { reconcileTutorialCompletion } from "../tutorial/steps";
 import { promptReload } from "../pwa";
+import { crumb } from "../breadcrumbs";
+import { rehomeObjects, type OrphanObject } from "./rehomeObjects";
 
 /** Everything this module reads from main()'s scope. Getters, so values are read live;
  *  the writable ones are variables main() still owns and this module assigns. */
@@ -207,7 +209,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
       /** Local objects already adopted by a server object in this pass. */
       const claimedSources = new Set<string>();
       /** Placed server objects that no local object is holding a position for. */
-      const orphans: { instanceId: string; def: PlaceableDef; readyAt?: number }[] = [];
+      const orphans: OrphanObject[] = [];
 
       for (const object of objects) {
         const localId = aliases[object.instanceId];
@@ -242,7 +244,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
           savedTurn(def, source))) {
           // Its remembered tile is taken (a stale layout entry can collide with a live
           // object). Re-home it below rather than let it fall off the farm.
-          orphans.push({ instanceId: object.instanceId, def, readyAt: object.readyAt });
+          orphans.push({ instanceId: object.instanceId, def, readyAt: object.readyAt, near: source });
         }
       }
 
@@ -255,21 +257,23 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
       // presentation blob arrive in the SAME bootstrap response, so "no positions at all"
       // cannot mean a half-loaded save — it means those positions are genuinely gone, and
       // a real tile beats an invisible object the player has already paid for.
-      for (const orphan of orphans) {
-        const spot = deps.field.findFreeOrigin(orphan.def);
-        if (!spot) {
-          if (!rehomeWarned.has(orphan.instanceId)) {
-            rehomeWarned.add(orphan.instanceId);
-            deps.hud.showToast(`No room to put your ${orphan.def.name} back — clear a space and it will reappear.`);
-          }
-          continue;
-        }
-        deps.field.placeObject(orphan.def, spot.oc, spot.or, orphan.instanceId, orphan.readyAt);
-        rehomeWarned.delete(orphan.instanceId);
+      const { moved, noRoom } = rehomeObjects(
+        deps.field, orphans, (id) => deps.saveManager.savedObjectLayout(id),
+        { commandsPending: deps.economy!.commandsPending, catalog: deps.placeCatalog.values() },
+      );
+      for (const orphan of noRoom) {
+        if (rehomeWarned.has(orphan.instanceId)) continue;
+        rehomeWarned.add(orphan.instanceId);
+        deps.hud.showToast(`No room to put your ${orphan.def.name} back — clear a space and it will reappear.`);
       }
+      const homelessIds = new Set(noRoom.map((orphan) => orphan.instanceId));
+      for (const orphan of orphans) if (!homelessIds.has(orphan.instanceId)) rehomeWarned.delete(orphan.instanceId);
       // Persist the recovered positions immediately: a reload before the next autosave
       // would drop them straight back into the state this just repaired.
-      if (orphans.length) deps.saveManager.flushCritical();
+      if (moved) {
+        crumb("farm:rehomed", `${moved} of ${orphans.length} objects had no usable saved spot`);
+        deps.saveManager.flushCritical();
+      }
 
       // The server's own base wins from here on, so an offline-default client and an
       // account whose base the server later changes agree on what the objects add to.
@@ -412,11 +416,21 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
       deps.hud.setPlayStatus("online", "synced");
       deps.hud.hideWriterLock();
     };
-    deps.economy.isPresentationStale = (version) => deps.saveManager.isPresentationBehind(version);
+    // At most one such reload a minute, across page loads: if booting fresh ever fails to
+    // catch up, playing on from this copy beats a page that reloads forever.
+    const STALE_RELOAD_KEY = "zf2r.staleReloadAt";
+    const reloadedJustNow = () => {
+      try { return Date.now() - Number(sessionStorage.getItem(STALE_RELOAD_KEY) ?? 0) < 60_000; }
+      catch { return false; }
+    };
+    deps.economy.isPresentationStale = (version, data) =>
+      deps.saveManager.isPresentationBehind(version, data) && !reloadedJustNow();
     deps.economy.onStaleResume = () => {
       // Never write from this stale farm: hold saves, then boot fresh from the server.
       // Pending gameplay commands persist in the command queue and resend after the reload.
       deps.saveManager.setOnlineWritable(false);
+      crumb("farm:stale-reload");
+      try { sessionStorage.setItem(STALE_RELOAD_KEY, String(Date.now())); } catch { /* private mode */ }
       window.location.reload();
     };
     deps.economy.onCommandRejected = (command, error) => {
@@ -491,6 +505,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
         not_plowed: "the soil was no longer plowed", plot_occupied: "something was already growing",
         already_plowed: "the soil was already plowed", plot_overlap: "the ground was taken",
         farm_full: "the farm has no room for more plots", bad_coord: "the plots were off the farm",
+        none_owned: "there was not enough Insta-Grow", no_effect: "there was nothing left to grow",
       };
       deps.hud.showToast(
         `${plots} plot${plots === 1 ? "" : "s"} skipped: ${reason[error] ?? error.replace(/_/g, " ")}.`

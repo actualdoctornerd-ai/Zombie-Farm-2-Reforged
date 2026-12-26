@@ -5,7 +5,7 @@ import { MAX_PET_PENS, type CommandResult, type GameplayCommand } from "../../..
 import { objectBuyXp, objectEcon, objectSellGold } from "../../objectCatalog";
 import { farmerGold } from "../../../../src/farmer";
 import { decorAvailable } from "../../../../src/decorThemes";
-import { CLIENT_INSTANCE_ID, MAX_FARM_PLOTS, MAX_FUNCTIONAL_OBJECTS, SHED_STEP_SLOTS, WAREHOUSE_SLOTS, baseMausoleumSlots, bonusHeadOf, isMemorial, memorialName, nextMausoleumTier, objectAliases, objectRules, reject, releaseMemorial, type MutableGameplayState } from "../engineRules";
+import { CLIENT_INSTANCE_ID, MAX_FARM_PLOTS, MAX_FUNCTIONAL_OBJECTS, WAREHOUSE_SLOTS, nextShedTier, baseMausoleumSlots, bonusHeadOf, isMemorial, memorialName, nextMausoleumTier, objectAliases, objectRules, reject, releaseMemorial, type MutableGameplayState } from "../engineRules";
 
 import type { CommandContext } from "./context";
 
@@ -135,7 +135,7 @@ export function applyObjectUpgrade(
       return reject(sequence, "bad_tier");
     }
   }
-  // The Warehouse expansions (above the 80-slot Zombie Warehouse) are a ladder too:
+  // The Warehouse expansions (above the Zombie Warehouse) are a ladder too:
   // priced to be climbed, 9.6M for all eight, so each is bought only over the shed
   // one rung below it. Without this an edited client could jump straight from the
   // Warehouse to the top for the price of the last rung. The sheds below keep the
@@ -143,7 +143,7 @@ export function applyObjectUpgrade(
   const shedSlots = objectRules.get(command.catalogKey)?.storageSlots ?? 0;
   if (shedSlots > WAREHOUSE_SLOTS) {
     const fromSlots = obj ? objectRules.get(obj.catalogKey)?.storageSlots ?? 0 : 0;
-    if (fromSlots !== shedSlots - SHED_STEP_SLOTS) return reject(sequence, "bad_tier");
+    if (nextShedTier(fromSlots)?.key !== command.catalogKey) return reject(sequence, "bad_tier");
   }
   const currency = econ.brains ? "brains" : "gold";
   if (state.balance[currency] < econ.cost) return reject(sequence, "insufficient");

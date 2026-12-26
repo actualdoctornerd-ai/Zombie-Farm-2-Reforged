@@ -1,6 +1,7 @@
 // Market panel: the tabbed shop (items, zombies, upgrades, grounds/climates) and the
 // Epic Boss army picker opened from it. Takes the Hud instance as its first argument.
 import type { Hud } from "../../hud";
+import { favoriteStar } from "../favoriteStar";
 import { type MktEntry, UI, armyLayout, concentrateButton, magnifierButton, tintMarketPortrait } from "../hudHelpers";
 import { FarmSizeUpgrade, ClimateUpgrade, upgradeIcon } from "../../assets";
 import { EPIC_BOSS_FIGHT_BRAIN_COST, type EpicBossPayment } from "../../epicBoss/tokens";
@@ -483,7 +484,7 @@ export function openEpicBossArmy(hud: Hud) {
     }
     const name = document.createElement("div"); name.className = "army-nm"; name.textContent = z.name;
     const type = document.createElement("div"); type.className = "army-ty"; type.textContent = z.typeName;
-    card.append(tick, portrait, name, type);
+    card.append(tick, portrait, name, type, favoriteStar(hud, z));
     card.onclick = () => { order = toggleSlot(order, z.id, party.cap); refresh(); };
     cards.appendChild(card);
   }

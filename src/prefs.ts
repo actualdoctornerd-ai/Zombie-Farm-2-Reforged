@@ -273,7 +273,7 @@ export function setZombieSort(sort: ZombieSort): void {
 /** Whether the player has been shown the "tap/click hazards to damage them" tip,
  *  raised once before their first invasion that actually fields a hazard (the
  *  Circus trapeze, the beach crab, the Ninja/Robot wall). Kept device-local rather
- *  than in the save blob: hazards themselves are client-only, so this is a control
+ *  than in the save blob: this is a control
  *  hint about THIS device's input, not account progression. A browser that can't
  *  write storage simply sees the tip again — cheaper than failing the launch. */
 export function hasSeenHazardTip(): boolean {

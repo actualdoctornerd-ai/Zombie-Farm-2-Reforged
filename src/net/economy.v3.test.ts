@@ -1117,6 +1117,32 @@ describe("v3 raid dependency ids", () => {
     expect(availableAgain).not.toHaveBeenCalled();
   });
 
+  // 2026-12-26: it happened again, through the paths that never made that check.
+  it.each(["start", "recover", "reloadAfterConflict", "refreshInventory"])(
+    "%s reloads instead of adopting over a farm another copy saved", async (path) => {
+      const economy = new EconomyClient(new GameState(), `stale-${path}`);
+      const adopt = vi.spyOn(economy as any, "adoptGameplay").mockImplementation(() => {});
+      const staleResume = vi.fn();
+      economy.onStaleResume = staleResume;
+      economy.isPresentationStale = (version) => version > 3;
+      vi.spyOn(api, "hasLocalWriterLock").mockReturnValue(true);
+      const boot = vi.spyOn(api, "bootstrap").mockResolvedValue(bootstrapFixture({
+        writer: { status: "mine", generation: 6, lastActivityAt: 2 },
+        presentation: { version: 9, data: {} },
+      }));
+      await (economy as any)[path]();
+      expect(staleResume).toHaveBeenCalledOnce();
+      expect(adopt).not.toHaveBeenCalled();
+
+      // A copy that does not hold the lease cannot write, so it may look on.
+      boot.mockResolvedValue(bootstrapFixture({
+        writer: { status: "other", generation: 6, lastActivityAt: 2 },
+        presentation: { version: 9, data: {} },
+      }));
+      await (economy as any)[path]();
+      expect(staleResume).toHaveBeenCalledOnce();
+    });
+
   it("still gates on a lease a second device actually holds", async () => {
     const economy = new EconomyClient(new GameState(), "resume-contested-lease");
     (economy as any).ready = true;

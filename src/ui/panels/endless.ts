@@ -2,6 +2,7 @@
 // choice. Takes the Hud instance as its first argument.
 
 import type { Hud } from "../../hud";
+import { favoriteStar } from "../favoriteStar";
 import { armyLayout, concentrateButton, dropRowsIn, markArmyCards, resultLootHtml } from "../hudHelpers";
 import { zombiePortrait } from "../../assets";
 import { visibleMutations } from "../../zombie/mutationVisibility";
@@ -147,7 +148,7 @@ export function armyCard(hud: Hud, z: { id: string; key: string; name: string; t
   st.textContent = z.dispPower === undefined ? "" : `P${z.dispPower} S${z.dispSpeed} L${z.dispLife}`;
   const tick = document.createElement("span");
   tick.className = "tick"; // order number, filled in by the screen's refresh()
-  card.append(tick, por, nm, ty, st);
+  card.append(tick, por, nm, ty, st, favoriteStar(hud, z));
   return card;
 }
 

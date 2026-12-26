@@ -1023,13 +1023,10 @@ export interface RaidFinishResult {
 /** Report a finished raid. The server deterministically replays the pinned combat,
  * starts the cooldown idempotently, and returns its authoritative outcome/reward. */
 /** Settle a raid. The server REPLAYS the transcript and prices the reward from its own
- *  outcome — the client cannot claim a win or keep a zombie the replay killed. `clientWin`
- *  and `clientLosses` are the two exceptions and both are strictly CONCESSIONS: the server
- *  ANDs the win and UNIONS the deaths, so each can only ever make the result worse. When a
- *  client-only hazard ends the live fight before the optimistic server replay, an explicit
- *  loss concession also lets the server close that unfinished replay with zero rewards.
- *  This exists because hazards (the Beach crab, the Circus trapeze) are deliberately absent
- *  from server simulation, so the player's real, worse result must still settle. */
+ *  outcome — the client cannot claim a win. Both sides fight the same fight, hazards
+ *  included (ruleset 97), so `clientWin` and `clientLosses` normally say what the server
+ *  already knows. Should they ever disagree, the server takes the worse REWARD of the two,
+ *  and deletes only zombies this list names: one that came home on screen stays home. */
 export const raidFinish = (sessionId: string, finalTick: number, inputs: RaidReplayInput[], outcome?: RaidOutcome) =>
   req<RaidFinishResult>("POST", "/raid/finish", {
     sessionId,

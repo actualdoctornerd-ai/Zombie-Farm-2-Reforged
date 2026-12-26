@@ -484,7 +484,7 @@ export interface PlaceableDef {
    *  sprite, so a def with `turns` and one without are read the same way. */
   turns?: TurnState[];
   armyMax?: number; // functional: increases zombie army cap by this on placement
-  storageSlots?: number; // functional: storage shed item capacity (8..64)
+  storageSlots?: number; // functional: storage shed item capacity (8..600)
   petPen?: boolean; // Pet Pen: holds PETS_PER_PEN pets of its own; MAX_PET_PENS per farm
   zombieStorage?: boolean; // functional: the Mausoleum — stores owned zombies
   zombieSlots?: number; // functional: Mausoleum zombie capacity (15..60 by tier)

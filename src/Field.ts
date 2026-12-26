@@ -30,7 +30,7 @@ import {
   topologyChanged,
 } from "./field/pathing";
 import {
-  canPlant, isRipe, hasCrop, cropInfoAt, ripeZombieAt, isSpent, growSomeCrops, growCropAt,
+  canPlant, isRipe, hasCrop, cropInfoAt, ripeZombieAt, isSpent, growSomeCrops, growCropAt, growPlots,
   ripePlots, replowSpent, reserveTill, unreserveTill, tillAt, plantAt, layoutCrop, harvestAt,
   zombieMutationContextAt, markFertilized, plotFrontSpot,
 } from "./field/crops";
@@ -505,6 +505,7 @@ export class Field {
    *  origin, or null for empty/ripe/out-of-bounds plots so a stray tap never
    *  wastes a use or ripens some other plot. */
   growCropAt(col: number, row: number): { oc: number; or: number } | null { return growCropAt(this, col, row); }
+  growPlots(plots: readonly { oc: number; or: number }[]) { return growPlots(this, plots); }
   /** Origins of every ripe plot (Insta-Harvest harvests each via harvestAt).
    *  `isZombie` lets the caller respect the army cap for zombie crops. */
   ripePlots(): { oc: number; or: number; isZombie: boolean }[] { return ripePlots(this); }
@@ -699,13 +700,22 @@ export class Field {
   /** The first free origin for this def, scanned row-major from the farm's near corner,
    *  or null when nothing on the farm can hold it. Object positions live only in the
    *  presentation layout, so this is how the reconcile re-homes a server-owned object
-   *  whose saved position was lost — without it that object can never be drawn again. */
-  findFreeOrigin(def: PlaceableDef, flipped = false): { oc: number; or: number } | null {
+   *  whose saved position was lost — without it that object can never be drawn again.
+   *  With `near`, the free origin closest to that tile instead: an object whose old spot is
+   *  taken belongs beside it, not in the far corner of the farm. */
+  findFreeOrigin(def: PlaceableDef, flipped = false, near?: { oc: number; or: number }): { oc: number; or: number } | null {
     const fp = objectFootprint(def, flipped);
+    let best: { oc: number; or: number } | null = null;
+    let bestDist = Infinity;
     for (let or = 0; or + fp.h - 1 < this.h; or++)
-      for (let oc = 0; oc + fp.w - 1 < this.w; oc++)
-        if (this.canPlaceObject(oc, or, def, undefined, flipped)) return { oc, or };
-    return null;
+      for (let oc = 0; oc + fp.w - 1 < this.w; oc++) {
+        const dist = near ? (oc - near.oc) ** 2 + (or - near.or) ** 2 : 0;
+        if (dist >= bestDist || !this.canPlaceObject(oc, or, def, undefined, flipped)) continue;
+        if (!near) return { oc, or };
+        best = { oc, or };
+        bestDist = dist;
+      }
+    return best;
   }
 
   // Place a new object (id auto-generated) or restore one (id given). For fruit

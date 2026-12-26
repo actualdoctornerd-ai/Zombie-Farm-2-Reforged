@@ -435,10 +435,7 @@ export interface GrabberConfig {
  *  zombie GRABS it (the zombie goes inert + invincible), holds ~2 s, then carries it off
  *  the LEFT edge, at which point the zombie is removed from the fight (source state 38 —
  *  explicitly not the death path). Tapping the crab deals `tapDamage` per tap; killing it
- *  frees the zombie back onto the lane. See docs/mechanics/RAID_TIMING_AND_HAZARDS.md.
- *
- *  CLIENT-ONLY: the server verifier builds its sim WITHOUT this, so the authoritative
- *  replay is the un-harassed ("optimistic") run — see RaidManager.crabOf. */
+ *  frees the zombie back onto the lane. See docs/mechanics/RAID_TIMING_AND_HAZARDS.md. */
 export interface CrabConfig {
   sprite: string; // beach_crab.png
   hp: number; // tuned crab HP (source-derived value is 1000)
@@ -455,13 +452,9 @@ export interface CrabConfig {
  *  random deployed zombie: a 40-pt splash of 800/(1 + d/10) plus a 100000 kill shot on the
  *  zombie nearest the blast. Tapping the eyes (one 90×40 hitbox, 2400 HP, 200 per tap)
  *  before the fuse runs out cancels the shot; it re-arms 5 s later. Ignored, it fires
- *  every 10 s.
- *
- *  CLIENT-ONLY like the crab and the trapeze: the server verifier builds its sim without
- *  it, so the authoritative replay is the un-harassed run and the robot can only make the
- *  player's own live result worse (its casualties reach the server as `clientLosses`). */
+ *  every 10 s. */
 export interface MegaBotConfig {
-  eyeHp: number; // eye hitbox HP (source 2400; scaled per input device — see hazardTaps)
+  eyeHp: number; // eye hitbox HP (source 2400)
   tapDamage: number; // RobotStageActorHitBox damage per tap (200)
 }
 
@@ -472,7 +465,7 @@ export interface MegaBotConfig {
  *  explosion", "revive a zombie mid-invasion") can be granted authoritatively. The
  *  server re-runs the whole fight through this same BattleSim when it settles a raid,
  *  so everything here comes out of the SERVER's own replay — no client claim, and no
- *  concession path of the kind the client-only hazards needed. */
+ *  concession path. */
 export interface RaidFeats {
   /** One entry per enemy destroyed by an activated ability, in the order they fell.
    *  `ability` is the ACTIVATED_ABILITY key (explode / explodeV2 / bash / bashV2). */

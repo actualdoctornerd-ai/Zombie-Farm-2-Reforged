@@ -82,7 +82,7 @@ const widestObjectRow = (i: number) => ({
 
 /** Every OTHER presentation shape at the maximum its own validator admits. */
 const everythingElse = () => ({
-  rosterLayout: Array.from({ length: 512 }, () => ({ id: longId("reward-sale"), name: "x".repeat(24) })),
+  rosterLayout: Array.from({ length: 512 }, () => ({ id: longId("reward-sale"), name: "x".repeat(24), favorite: true })),
   almanac: { discovered: Object.fromEntries(
     Array.from({ length: 512 }, (_, i) => [`zombieSpeciesLongish${i}`, 1234567])) },
   fallen: Array.from({ length: MAX_PRESENTATION_FALLEN }, () => widestObjectRow(0).memorial),

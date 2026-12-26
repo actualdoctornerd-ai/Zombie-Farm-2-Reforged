@@ -1,6 +1,7 @@
 // The Black Market's order board: browsing and filtering open orders and fulfilling one.
 
 import type { Hud } from "../../hud";
+import { FAVORITE_LOCK_TEXT } from "../favoriteStar";
 import { MARKET_COIN, UI, marketPrice } from "../hudHelpers";
 import { RosterEntry } from "../../zombie/types";
 // Species-aware: an Eyebiscus wears Carrot's bit but is never called a Carrot.
@@ -224,8 +225,15 @@ export function createBlackMarketOrders(hud: Hud, shared: BlackMarketOrdersShare
                 hud.showToast("Reach the required level before purchasing this zombie.");
               else if (code.startsWith("counterparty_busy"))
                 hud.showToast("The seller is syncing. Try the trade again in a moment.");
+              else if (code.startsWith("zombie_favorited")) hud.showToast(FAVORITE_LOCK_TEXT);
+              // No answer came back even after retrying, so nobody knows yet whether it went
+              // through. Never call that a failure: a player who already paid would try again.
+              else if (code.startsWith("market_unconfirmed"))
+                hud.showToast("The connection dropped, so this trade may have gone through. Check your balance and the Collect cards before trying again.");
               else hud.showToast("That trade is no longer available. Market refreshed.");
+              shared.refreshBalance();
               await renderOrders();
+              await shared.renderFulfillments();
             }
           };
           // Sale listings carry no row-level Buy button: tapping the listing opens

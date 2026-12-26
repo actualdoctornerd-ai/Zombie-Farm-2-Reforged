@@ -32,6 +32,9 @@ export type RaidInputDraft =
   | { type: "signPick"; offer: number; option: number }
   | { type: "castCancel"; slot?: number }
   | { type: "trapezeTap"; unitId: string }
+  | { type: "grabberTap"; unitId: string; mouse?: boolean }
+  | { type: "crabTap"; unitId: string; mouse?: boolean }
+  | { type: "megaBotTap"; mouse?: boolean }
   | { type: "retreat" };
 
 export interface RaidSceneParams {
@@ -71,9 +74,9 @@ export interface RaidSceneParams {
   bossGroundStationX?: number | null;
   /** Carried-grab hazard (Circus Trapeze Artist) for this raid (null/omitted = none). */
   grabber?: GrabberConfig | null;
-  /** Beach crab hazard for this raid (null/omitted = none). Client-only — see crabOf. */
+  /** Beach crab hazard for this raid (null/omitted = none). */
   crab?: CrabConfig | null;
-  /** The Mega-Robot (raid 5; null/omitted = none). Client-only — see megaBotFor. */
+  /** The Mega-Robot (raid 5; null/omitted = none). */
   megaBot?: MegaBotConfig | null;
   /** Concentration boost spent — skip the focus-bubble minigame this fight. */
   concentration?: boolean;
@@ -397,7 +400,7 @@ export const MEGA_EYE_BOX = { cx: -33, cy: 50, w: 90, h: 40 };
 // On a phone the TAP target is wider and much taller than the source box, still centred on
 // the eyes and still inside the 228×170 head. At phone stage scales the authored 40 pt is
 // ~30 CSS px tall — under a fingertip — and the robot wanders, so honest taps landed just
-// off it. Client-only hazard, so its hit area is a control, not a rule (as hazardTaps.ts).
+// off it. The hit area is a control, not a rule: only a tap that lands is transcribed.
 // The hint ring keeps drawing the source box: it marks the eyes, not the slop.
 export const MEGA_EYE_TOUCH_BOX = { ...MEGA_EYE_BOX, w: 140, h: 80 };
 export const MEGA_EYES = [{ x: -57.5, y: 50 }, { x: -7, y: 46 }];
@@ -709,6 +712,10 @@ export interface Token {
    *  token so the rig settles back to its own scale on the frame the charge ends, rather
    *  than being left inflated by whichever frame last saw it. */
   chargeSwell: number;
+  /** Where on screen the Trapeze Artist last carried this zombie (null when not held), and
+   *  the seconds it has been falling since she let go. See heldDropOffset. */
+  heldAt: { x: number; y: number } | null;
+  dropT: number;
   stoned?: boolean;
   /** Zanta's sleigh, built the first time he boards it (Slay Ride). */
   sleigh?: { back: Sprite; front: Sprite };

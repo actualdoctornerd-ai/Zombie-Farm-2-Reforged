@@ -20,8 +20,7 @@
 // Concentration bypass), activated abilities (windup/cooldown/stun/knockback),
 // boss specials, ballistic projectiles, boss summon reinforcements, the
 // carrotWall/junkWall blockers, the Circus trapeze carried-grab (grabberOf), and the
-// Beach crab carry-off (crabOf). The trapeze and crab are CLIENT-ONLY — the server
-// verifier replays the un-harassed fight and the client concedes via clientWin.
+// Beach crab carry-off (crabOf). Both are simulated by the server verifier too (ruleset 97).
 // NOTE: a ground-crossing obstacle/grab hazard once lived here. It was NOT a base-game
 // mechanic — it was fabricated during development — and has been removed entirely.
 // Do not reintroduce it without ground truth from the binary.
@@ -40,7 +39,7 @@ import type {
 } from "./types";
 import { emptyRaidFeats } from "./types";
 import { isReindeer } from "../zombie/christmasZombies";
-import { ACTIVATED_ABILITY, activatedGroupsOf, teamAbilitiesIn } from "../zombie/abilities";
+import { ACTIVATED_ABILITY, HEAL_ABILITIES, activatedGroupsOf, teamAbilitiesIn } from "../zombie/abilities";
 import type {
   DuelConfig, BubbleAction, BubbleConfig, BigTopConfig, Ruling, SignConfig, SignOffer,
 } from "./dualInvasion";
@@ -50,7 +49,7 @@ import {
   ENEMY_SPAWN_X, ENGAGE, EPIC_BOSS_FALL_SPEED, EPIC_BOSS_FALL_Y, EPIC_BOSS_HOLD_X,
   EPIC_BOSS_LAND_MS, GRAVITY, LASER_SPEED, MAX_DEPLOY_REDUCTION, MAX_OPENING_ESCORT,
   MEGA_CHARGE_MS, SLEIGH_BASE_SPEED, SLEIGH_SPACING, SLEIGH_SPEED_PER_REINDEER, MINI_CARRIER_SPEED_MULT, RAID_MAX_TIME_LIMIT_MS, RAID_TIME_LIMIT_MS,
-  RESCUE_TAP_CD_MS, SHIELD_REGEN_FRAC_PER_SEC, SOLO_WAVE, STEP_SPEED, TELEPORT_PX, THROW_WINDUP_MS,
+  SHIELD_REGEN_FRAC_PER_SEC, SOLO_WAVE, STEP_SPEED, TELEPORT_PX, THROW_WINDUP_MS,
   clamp, hash,
 } from "./sim/constants";
 import { toSim } from "./sim/units";
@@ -121,13 +120,6 @@ export class BattleSim {
    *  renderer can pick the authored impact cue (the alien bolt plays stun.wav, not the
    *  generic splat). Cleared with the count above. */
   lastProjectileImpactSprite = "";
-  /** Minimum gap between rescue-hazard taps that register (Trapeze Artist, Beach crab).
-   *  Defaults to the authored touch pace; the live scene lowers it for a mouse, which
-   *  clicks two to three times faster than the gate allows and had most of those clicks
-   *  silently discarded. Safe to vary because BOTH hazards are client-only and neither
-   *  one's taps are transcribed — the verifier never calls tapCrab/tapGrabber at all, so
-   *  it keeps this default forever. See src/raid/hazardTaps.ts. */
-  hazardTapCooldownMs = RESCUE_TAP_CD_MS;
   players: SimUnit[];
   enemies: SimUnit[];
   boss: SimUnit | null;
@@ -232,12 +224,12 @@ export class BattleSim {
   grabberCfg: GrabberConfig | null;
   grabberTimer: number; // ms until the next trapeze sweeps in
   grabSeq = 0;
-  // ---- Beach crab hazard (client-only; see the ctor param) ----
+  // ---- Beach crab hazard (see the ctor param) ----
   readonly crabs: SimCrab[] = [];
   crabCfg: CrabConfig | null;
   crabTimer: number; // ms until the next crab scuttles in
   crabSeq = 0;
-  // ---- Mega-Robot hazard (client-only; see the ctor param) ----
+  // ---- Mega-Robot hazard (see the ctor param) ----
   /** The robot, or null on every raid that has none. Read by the renderer. */
   megaBot: SimMegaBot | null;
   /** The round clock's full length, so the robot can read time ELAPSED on it. */
@@ -307,9 +299,7 @@ export class BattleSim {
     engageDistance = ENGAGE,
     /** Carried-grab hazard (Circus Trapeze Artist) for this raid (null = none). */
     grabber: GrabberConfig | null = null,
-    /** Beach crab hazard (null = none). CLIENT-ONLY by design: the server verifier
-     *  omits it, so the authoritative replay is the un-harassed run and a crab can only
-     *  ever make the player's own result WORSE. See RaidManager.crabOf. */
+    /** Beach crab hazard (null = none). See fightConfig.crabFor. */
     crab: CrabConfig | null = null,
     /** How this stage feeds its wave in. Only Zombies vs Aliens departs from the
      *  one-at-a-time default; see types.WaveCadence. */
@@ -338,8 +328,7 @@ export class BattleSim {
      *  that one belongs to a BOSS ACTION and the saucer has no `wall` in its list — raid
      *  15 borrows the JunkBot's (see fightConfig.bubbleWallFor). */
     public bubbleWall: CombatUnit | null = null,
-    /** The Mega-Robot (raid 5; null = none). CLIENT-ONLY, like the crab: the verifier
-     *  builds without it. See types.MegaBotConfig. */
+    /** The Mega-Robot (raid 5; null = none). See types.MegaBotConfig. */
     megaBot: MegaBotConfig | null = null,
     /** THIS fight's clock (see RAID_TIME_LIMIT_MS): four minutes for every ordinary fight,
      *  six for the dual invasions. Part of the pinned config, so both sides stop on the same
@@ -458,7 +447,7 @@ export class BattleSim {
   }
 
   isHealer(p: SimUnit): boolean {
-    return p.abilities.includes("heal") || p.abilities.includes("healAOE");
+    return HEAL_ABILITIES.some((key) => p.abilities.includes(key));
   }
 
   /** Is this healer's cast HELD this instant — i.e. is it busy swinging?
@@ -635,9 +624,7 @@ export class BattleSim {
       // alive and still a survivor, but it neither walks nor swings until it is back.
       if (p.taken) continue;
       // The fire burns on a WALL CLOCK, so it is ticked ahead of every other gate —
-      // including the trapeze's. The trapeze and crab are client-only, so a burn the
-      // client paused while a zombie dangled would run out earlier on the server; ticking
-      // it here keeps the burn bit-identical on both sides whatever the hazards do.
+      // including the trapeze's: dangling does not put the fire out.
       stepBurn(this, p, dtMs);
       stepDot(this, p, dtMs);
       if (!p.alive) continue; // the burn can be the killing blow
@@ -1473,11 +1460,10 @@ export class BattleSim {
 
   // src/raid/sim/hazards.ts
   /** Player tapped a crab: one tap of damage (rate-limited). Ground truth is 100 damage a
-   *  tap against 1000 HP — ten taps; the shipped HP is tuned down per input device (seven
-   *  taps on touch, four with a mouse — see RaidManager.crabOf and raid/hazardTaps.ts),
-   *  and the rate limit likewise. Killing it releases any zombie it holds back onto the lane
+   *  tap against 1000 HP — ten taps; the shipped hazard takes seven taps on touch and four
+   *  clicks with a mouse (raid/hazardTaps.ts), and the rate limit follows the same split. Killing it releases any zombie it holds back onto the lane
    *  (source state 9 → 10, invincibility off) and frees its spawn slot. */
-  tapCrab(id: string): boolean { return tapCrab(this, id); }
+  tapCrab(id: string, mouse = false): boolean { return tapCrab(this, id, mouse); }
   /** Crabs the renderer can draw / the player can tap. */
   activeCrabs(): SimCrab[] { return activeCrabs(this); }
   stepMegaBot(dtMs: number) { return stepMegaBot(this, dtMs); }
@@ -1491,13 +1477,13 @@ export class BattleSim {
    *  other tap land inside the gate, so 12 taps took ~5 s of an 8 s fuse whose eyes only
    *  light up ~3 s in — and could not fit the 4 s enraged fuse at all. Player report
    *  2026-09-28: "tapping quite a bit" and the blast still fires. */
-  tapMegaBotEyes(): boolean { return tapMegaBotEyes(this); }
+  tapMegaBotEyes(mouse = false): boolean { return tapMegaBotEyes(this, mouse); }
   /** The robot while its eyes can be tapped, else null. For HUDs and pilots. */
   megaBotCharging(): SimMegaBot | null { return megaBotCharging(this); }
   /** Player tapped a Trapeze Artist: deal one tap of damage (rate-limited by tapDelay).
    *  Killing it frees (drops) the zombie it carried back onto the lane. Returns true if a
    *  tap registered (drives tap feedback). */
-  tapGrabber(id: string): boolean { return tapGrabber(this, id); }
+  tapGrabber(id: string, mouse = false): boolean { return tapGrabber(this, id, mouse); }
   /** The live Trapeze Artist currently carrying a zombie (renderer taps it), or null. */
   activeGrabber(): SimGrabber | null { return activeGrabber(this); }
   /** Player tapped a converted PIXEL ZOMBIE: beat one tap's worth out of it. Sized off its

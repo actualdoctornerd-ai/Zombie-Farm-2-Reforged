@@ -17,8 +17,8 @@ import type { RaidDef } from "./types";
 // (base and Brain Ticket) and tiers 1/5/10 of every dual invasion. Each tick checks the
 // invariants below; each flight is then REPLAYED from its transcript on a fresh fight (the
 // Worker's path) and RESUMED from a JSON checkpoint taken mid-fight (the checkpoint path), and
-// both must reproduce the flight exactly. Hazards are off: client-only taps never reach a
-// transcript, so a hazard flight is not meant to replay.
+// both must reproduce the flight exactly. The rescue hazards have their own replay suite
+// (hazardReplay.test.ts), so they are off here.
 //
 // STRESS_SEEDS=4 npx vitest run src/raid/bossVariants.stress.test.ts for a heavier pass.
 
@@ -112,7 +112,6 @@ describe.each(Object.keys(ARMIES))("boss-variant stress: %s army", (army) => {
       const w = watch(sim);
       const f = flyFight(sim, makePilot(EXPERT), { seed });
       expect(w.violation(), seed).toBeNull();
-      expect(f.untranscribed, seed).toBe(0);
       // The flight's own result. A retreat is never issued by the pilot.
       const flown = outcomeKey(f.outcome as never);
 

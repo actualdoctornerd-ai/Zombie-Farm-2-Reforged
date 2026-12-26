@@ -25,6 +25,7 @@ export interface InventoryInput {
   oc?: number;
   or?: number;
   target?: "zombie_pot";
+  plots?: { oc: number; or: number }[]; // Insta-Grow on many plots: one use each
 }
 
 export type RosterInput =
@@ -160,7 +161,7 @@ export class EconomyClient {
   onWriterAvailable: (() => void) | null = null;
   /** True when the server's presentation (the farm layout) is newer than the one this
    *  document loaded or last wrote — another copy of the game saved in the meantime. */
-  isPresentationStale: ((serverVersion: number) => boolean) | null = null;
+  isPresentationStale: ((serverVersion: number, data?: unknown) => boolean) | null = null;
   /** A suspended document woke to a free lease but a NEWER layout: rebuild from the server
    *  (main reloads the page) rather than reclaim the lease and write its stale farm. */
   onStaleResume: (() => void) | null = null;
@@ -237,6 +238,7 @@ export class EconomyClient {
       // boot, so a raid the server still holds open belongs to a previous page load and
       // has no scene left to finish it.
       bootstrap = await this.recoverResumableRaid(bootstrap, true);
+      if (this.resumedStale(bootstrap)) return;
       this.queue.adoptBootstrap(bootstrap);
       this.ready = true;
       this.adoptGameplay(bootstrap.gameplay, {}, {}, [], bootstrap.serverTime);
@@ -270,6 +272,9 @@ export class EconomyClient {
   }
 
   get available(): boolean { return this.ready && this.queue.available; }
+
+  /** Commands the server has not answered yet, including any left over from before a reload. */
+  get commandsPending(): boolean { return this.queue.size > 0; }
 
   /** Whether the deployed Worker accepts friend invasions (bootstrap `pvpEnabled`).
    *  False until the first successful bootstrap. */
@@ -349,10 +354,7 @@ export class EconomyClient {
       // never seen onto the first free tiles from (0,0), and its stale layout then won the
       // presentation write wholesale. A document that missed another copy's saves must
       // start over from the server instead of writing what it remembers.
-      if (this.onStaleResume && this.isPresentationStale?.(bootstrap.presentation.version)) {
-        this.onStaleResume();
-        return true;
-      }
+      if (this.resumedStale(bootstrap)) return true;
       // Only now does the raid recovery in the caller's bootstrap become reachable: it
       // no-ops while the lease is unowned. Resend-only — this path exists BECAUSE the
       // document was suspended mid-session, which is precisely when the fight is still
@@ -371,6 +373,18 @@ export class EconomyClient {
       // A real second device answers 423 writer_active here; fall back to the gate.
       return false;
     }
+  }
+
+  /** The check described in reclaimFreeWriter, for EVERY path that adopts a whole bootstrap
+   *  as the writer. It guarded only the free-lease one, and a farm was stacked into the corner
+   *  again (player report, 2026-12-26): a boot from this device's cached copy, or a recovery
+   *  after a network drop, reached the same reconcile without passing it. A document that does
+   *  not hold the lease cannot write, so it has nothing to spoil. */
+  private resumedStale(bootstrap: BootstrapResponse): boolean {
+    if (!this.onStaleResume || bootstrap.writer.status !== "mine") return false;
+    if (!this.isPresentationStale?.(bootstrap.presentation.version, bootstrap.presentation.data)) return false;
+    this.onStaleResume();
+    return true;
   }
 
   private async refreshReadOnly(): Promise<void> {
@@ -523,6 +537,7 @@ export class EconomyClient {
     try {
       let bootstrap = await api.bootstrap(true);
       bootstrap = await this.recoverResumableRaid(bootstrap);
+      if (this.resumedStale(bootstrap)) return;
       this.queue.adoptBootstrap(bootstrap);
       this.ready = true;
       this.adoptGameplay(bootstrap.gameplay, {}, {}, [], bootstrap.serverTime);
@@ -574,6 +589,7 @@ export class EconomyClient {
     try {
       let bootstrap = await api.bootstrap(true);
       bootstrap = await this.recoverResumableRaid(bootstrap);
+      if (this.resumedStale(bootstrap)) return;
       this.queue.rebaseAfterConflict(bootstrap);
       this.ready = true;
       // The commands are kept and retried, so their spends will book again when the
@@ -757,6 +773,7 @@ export class EconomyClient {
     if (input.type === "grant") return; // grants are emitted only by server subsystems
     const command: GameplayCommand = input.type === "buy"
       ? { type: "power.buy", key: input.key, ...(input.qty && input.qty > 1 ? { count: input.qty } : {}) }
+      : input.plots ? { type: "power.grow_many", plots: input.plots }
       : { type: "power.use", key: input.key, oc: input.oc, or: input.or, target: input.target,
           ...(input.skipZombies ? { skipZombies: true } : {}) };
     const sequence = this.enqueue(command, {
@@ -1078,6 +1095,7 @@ export class EconomyClient {
     }
 
     const bootstrap = await api.bootstrap(true);
+    if (this.resumedStale(bootstrap)) throw new Error("writer_replaced"); // the page is reloading
     this.queue.adoptBootstrap(bootstrap);
     this.ready = true;
     this.adoptGameplay(bootstrap.gameplay, {}, {}, [], bootstrap.serverTime);
@@ -1096,6 +1114,7 @@ export class EconomyClient {
   async prepareExternalMutation(): Promise<number> {
     await this.queue.settle();
     const bootstrap = await api.bootstrap(true);
+    if (this.resumedStale(bootstrap)) throw new Error("writer_replaced"); // the page is reloading
     this.queue.adoptBootstrap(bootstrap);
     this.ready = true;
     this.adoptGameplay(bootstrap.gameplay, {}, {}, [], bootstrap.serverTime);
@@ -1153,6 +1172,7 @@ export class EconomyClient {
   async refreshInventory(opts: { unbook?: { gold: number; brains: number } } = {}): Promise<void> {
     let bootstrap = await api.bootstrap(true);
     bootstrap = await this.recoverResumableRaid(bootstrap);
+    if (this.resumedStale(bootstrap)) return;
     this.queue.adoptBootstrap(bootstrap);
     this.ready = true;
     // Applied inside the adoption, in the same synchronous run as the balance it

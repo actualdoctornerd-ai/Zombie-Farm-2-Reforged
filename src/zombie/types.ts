@@ -38,6 +38,8 @@ export interface OwnedZombie {
   dex: number;
   con: number;
   focus: number;
+  /** The player starred this one: it cannot be sold on the Black Market until unstarred. */
+  favorite?: boolean;
   invasions: number; // survived invasions (drives veterancy rank + its +5%/rank stat bonus)
   col: number; // farm tile (resting/spawn position)
   row: number;

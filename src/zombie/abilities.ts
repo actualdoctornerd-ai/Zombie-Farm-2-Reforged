@@ -30,6 +30,10 @@ import type { OwnedZombie } from "./types";
 //                 in the strip as a tappable button with a ready-count badge.
 export type AbilityKind = "self" | "team" | "activated";
 
+/** The abilities that restore Life to the living (Resurrect brings back the dead, a different
+ *  job). Every "is this a healer?" question reads this one list. */
+export const HEAL_ABILITIES: readonly string[] = ["heal", "healAOE", "healBloom"];
+
 export const ABILITY_KIND: Record<string, AbilityKind> = {
   // self (hidden from the strip)
   buffAllStats: "self", attackSpeedBuff: "self", powerBuff: "self",
@@ -39,7 +43,7 @@ export const ABILITY_KIND: Record<string, AbilityKind> = {
   stoneGaze: "self", petrify: "self", boundlessVitality: "self",
   naughtyList: "self", stampede: "self", herd: "self",
   // team (shown, automatic)
-  heal: "team", healAOE: "team", protect: "team", tankHitPointsBuff: "team", ressurect: "team", ressurectV2: "team",
+  heal: "team", healAOE: "team", healBloom: "team", protect: "team", tankHitPointsBuff: "team", ressurect: "team", ressurectV2: "team",
   chivalry: "team", grace: "team", lastLaugh: "team", support: "team",
   // activated (shown, tappable — one zombie per tap)
   slayRide: "activated", attachMini: "activated", bash: "activated", bashV2: "activated", block: "activated",
@@ -167,6 +171,7 @@ export const ABILITY_COMBAT: Record<string, AbilityCombatEffect> = {
   bashV2: {},
   block: {},
   healAOE: {},
+  healBloom: {}, // the Green Flower's; BattleSim's stepHealing performs it
 
   // ---- Prize-only: both are death-time effects BattleSim performs itself ----
   unwrapped: {},

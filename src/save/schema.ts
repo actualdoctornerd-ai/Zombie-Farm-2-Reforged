@@ -377,6 +377,8 @@ export interface OwnedZombieSave {
   pos?: TileRef;
   /** true = in storage, false/absent = out on the farm. */
   stored?: boolean;
+  /** Starred by the player. Absent = not a favorite. */
+  favorite?: boolean;
   /** Mutation BITMASK (mutations.ts). Absent/0 = unmutated. Stats are re-derived
    *  from key + this mask on load. */
   mutation?: number;

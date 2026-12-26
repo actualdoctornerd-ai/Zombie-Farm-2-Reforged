@@ -15,6 +15,7 @@
 // EVERY PILOT IS DETERMINISTIC. Its hesitations and misses come from a seeded generator,
 // so `(ruleset, raid, wave seed, roster, pilot, pilot seed)` reproduces a flight exactly
 // — which is what makes a stored difficulty number worth comparing to a later one.
+import { HEAL_ABILITIES } from "../../zombie/abilities";
 import type { BattleSim, SimUnit } from "../BattleSim";
 import { seededRandom } from "../RaidCatalog";
 import { RAID_TICK_MS } from "../replay";
@@ -42,7 +43,7 @@ export interface PilotProfile {
   /** Tap the three SIMULATED hazards: the boss wall, a burning zombie, a converted
    *  pixel zombie. Every one of these taps is transcribed. */
   tapHazards: boolean;
-  /** Tap the CLIENT-ONLY rescues (trapeze, crab, Mega-Robot eyes). Untranscribed — see pilot.ts. */
+  /** Tap the rescues (trapeze, crab, Mega-Robot eyes). */
   rescueGrabs: boolean;
   /** Answer the Lawyer's placard. */
   pickSigns: boolean;
@@ -282,16 +283,16 @@ export function makePilot(profile: PilotProfile): Pilot {
         }
       }
 
-      // 4. The two client-only rescues. A zombie in a trapeze or a crab is out of the
+      // 4. The rescues. A zombie in a trapeze or a crab is out of the
       //    fight and on its way to being lost.
       if (profile.rescueGrabs) {
         const grabber = sim.activeGrabber();
         if (grabber && acts(`grab:${grabber.id}`, tick) && canTap(`grab:${grabber.id}`, tick)) {
-          return { type: "grabberTap", id: grabber.id };
+          return { type: "grabberTap", unitId: grabber.id };
         }
         const crab = sim.activeCrabs().find((c) => c.grabbedId);
         if (crab && acts(`crab:${crab.id}`, tick) && canTap(`crab:${crab.id}`, tick)) {
-          return { type: "crabTap", id: crab.id };
+          return { type: "crabTap", unitId: crab.id };
         }
         // The Mega-Robot's lit eyes: a zombie dies when the fuse runs out. One fuse is one
         // occurrence, so a miss costs that shot rather than retrying next tick.
@@ -395,7 +396,7 @@ function cheaperBench(sim: BattleSim, offer: SignOffer): 0 | 1 {
       case "overruled": return has(OVERRULED_ABILITIES[r.ability ?? ""] ?? []) ? 0.12 : 0;
       case "immunity": return has(["stun", "bash", "bashV2", "explode", "explodeV2", "attachMini"]) ? 0.1 : 0;
       case "orderInCourt":
-        return army.some((p) => p.abilities.includes("heal") || p.abilities.includes("healAOE")) &&
+        return army.some((p) => p.abilities.some((key) => HEAL_ABILITIES.includes(key))) &&
           army.some((p) => p.hp < p.maxHp) ? 0.2 : 0;
     }
   };

@@ -16,8 +16,9 @@ lease or rate limits.
 Out of scope: cheats that only affect a purely offline/local save (there is no server
 and no other player to defend against there — the client is the authority by design),
 and the known gaps already documented below. In particular, the `clientWin`/`clientLosses`
-raid concession is **intended** — it exists because two hazards are client-only, and it can
-only make the submitting player's own result worse. A report showing it can improve an
+raid concession is **intended** — it is a safety net should the two simulations ever part. It can
+only make the submitting player's own reward worse, and its one upward effect is that a zombie the
+player's own fight brought home is not deleted (see "Casualties and the concession fallback"). A report showing it can improve an
 outcome, affect another account, or yield rewards is very much in scope.
 
 This is a non-commercial hobby project with no bounty and best-effort response times.
@@ -26,7 +27,7 @@ Please give a reasonable window before disclosing publicly.
 ## Scope and status
 
 This document describes the current source tree at gameplay protocol v3 (client integrity
-version 5, raid ruleset version 95). It covers authentication, sessions, the exclusive writer
+version 5, raid ruleset version 97). It covers authentication, sessions, the exclusive writer
 lease, social features, gameplay commands, persistence, economy, farms, quests, raids, Epic
 Boss runs, the Black Market, rate limiting, and operational controls.
 
@@ -44,9 +45,9 @@ blocked valuable/competitive use have been closed:
 1. **Raid outcomes are server-verified by deterministic replay, with one-way concessions.**
    `/raid/finish` replays the pinned combat with the submitted input transcript and derives the
    outcome server-side (`server/src/raidVerifier.ts` → `src/raid/replay.ts`). Since ruleset
-   version 6 it also accepts optional `clientWin` / `clientLosses` fields, because the Beach crab
-   and Circus trapeze hazards are client-only and the verifier deliberately replays the
-   *un-harassed* fight. These are merged **monotonically downward** (`server/src/v3/raid.ts`):
+   version 97 that replay includes the rescue hazards (Mega-Robot, Beach crab, Circus trapeze),
+   whose taps are transcribed. It also accepts optional `clientWin` / `clientLosses` fields as a
+   safety net. For the reward these are merged **monotonically downward** (`server/src/v3/raid.ts`):
    `win = !retreated && replayOutcome.win && !conceded` (AND, never OR), and conceded casualties
    are intersected with the zombies the replay had escaping. A client can therefore make its own
    result worse, never better — it cannot claim a win the replay did not produce, nor save a
@@ -61,7 +62,7 @@ blocked valuable/competitive use have been closed:
 **Remaining posture.** Rewards and progression are server-derived and catalog-bounded, and **raid
 outcomes** admit no upward client assertion — no path lets a client claim a better result than the
 replay produced. Most residual risks below are integrity limitations rather than forgery
-(client-only hazards and their concession fallback, bot-optimal input, deployment-gated
+(the concession fallback and spared casualties, bot-optimal input, deployment-gated
 enforcement, non-deterministic loot rolls, session compromise, offline mutability). The one
 current exception is **client-asserted fertilization**, a bounded but genuinely upward assertion
 documented below. It is an accepted design tradeoff for this non-commercial fan reimplementation:
@@ -181,10 +182,10 @@ them reaches the trail.
 - `/raid/start` pins the entire combat configuration from server-owned roster and catalog state
   (`buildPinnedV3Raid`): player/enemy units, boss throw/specials, summon and wall templates,
   and concentration. The pinned config and `ruleset_version` are stored on the session
-  (migrations `0016`, `0017`, `0027`). The config still carries a `grabber` field, but since
-  ruleset 6 (current version 95) `raidVerifier.grabberOf` returns `null` unconditionally — hazards are client-only
-  and are not simulated server-side at all.
-- `/raid/finish` requires a matching `rulesetVersion` (`RAID_RULESET_VERSION = 95`; a mismatch
+  (migrations `0016`, `0017`, `0027`). Since ruleset
+  97 (current version 97) that includes the rescue hazards: the `grabber`, `crab` and `megaBot` fields
+  are pinned and simulated server-side.
+- `/raid/finish` requires a matching `rulesetVersion` (`RAID_RULESET_VERSION = 97`; a mismatch
   returns `409 stale_ruleset` and closes the session), rejects a `finalTick` beyond the paced
   elapsed real time (`future_finish`), then **replays** the pinned sim with the submitted input
   transcript and derives `win`/`survivors`/`losses`/`retreated`, subject to the one-way
@@ -304,11 +305,19 @@ mode a legacy client bypasses fencing, so single-writer serialization is guarant
 upgraded clients. Set `WRITER_LEASE_MODE=enforce` (and confirm the client integrity version)
 before treating serialization as guaranteed for every request.
 
-### Client-only hazards and the concession fallback
+### Casualties and the concession fallback
 
-Since ruleset 6 the Beach crab and Circus trapeze run only on the client, so the server replays a
-fight that is strictly easier than the one the player saw. The player concedes the difference via
-`clientWin: false` / `clientLosses`. Two consequences:
+From ruleset 6 to 96 the rescue hazards ran only on the client, so the server replayed a different
+fight from the one the player saw. Since ruleset 97 it simulates them, and an honest transcript
+reproduces the player's fight exactly. The client still reports `clientWin: false` / `clientLosses`,
+and the settlement still tolerates a disagreement. Three consequences:
+
+- **A zombie the client reports as alive is never deleted**, even if the replay killed it (owner
+  rule, 2026-12-26: losing a zombie you watched survive is the one mistake that cannot be undone).
+  An edited request can therefore keep its casualties. That saves at most the one brain each a
+  revival costs: a spared zombie earns no win gold and no veterancy, and the fight still counts as
+  imperfect. Each case is written to the `raid_finish` audit row as `divergence.sparedLosses`, which
+  is empty for every honest client, so any account with entries there deserves a look.
 
 - A player who genuinely *would* have won can be forced to report a loss by a hostile local
   modification, but only against their own account — the merge is one-way and zero-reward.
@@ -319,9 +328,6 @@ fight that is strictly easier than the one the player saw. The player concedes t
   forgery rejections. This is self-harming by construction — it grants nothing — but it is a real
   hole in the otherwise absolute claim that every settlement is replay-verified. The fallback is
   recorded in the audit ledger, so its rate is observable.
-
-Closing this properly means simulating the hazards server-side (restoring `grabberOf`) so no
-concession is needed.
 
 ### Client-asserted fertilization (accepted design tradeoff)
 

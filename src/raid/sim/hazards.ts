@@ -2,6 +2,7 @@
 // zombies, fires, walls and boss projectiles. Split out of BattleSim.ts.
 import type { BattleSim } from "../BattleSim";
 import { PIXEL_ZOMBIE_TAPS } from "../videoGameStage";
+import { hazardTapProfile } from "../hazardTaps";
 import {
   CENTER_Y, CHARGE_X, CRAB_CARRY_SPEED, CRAB_EXIT_X, CRAB_HIT_R, CRAB_WALK_SPEED,
   CRAB_WANDER_MAX_X, CRAB_WANDER_MIN_X, CRAB_WANDER_MS, FIELD_W, GRABBER_CARRY_PAUSE_MS,
@@ -187,11 +188,12 @@ export function spawnCrab(sim: BattleSim) {
   });
 }
 
-export function tapCrab(sim: BattleSim, id: string): boolean {
+export function tapCrab(sim: BattleSim, id: string, mouse = false): boolean {
   const c = sim.crabs.find((x) => x.id === id && x.state !== "gone");
   if (!c || c.tapCdMs > 0) return false;
-  c.tapCdMs = sim.hazardTapCooldownMs;
-  c.hp -= c.tapDamage;
+  const tap = hazardTapProfile(mouse);
+  c.tapCdMs = tap.cooldownMs;
+  c.hp -= c.tapDamage * tap.damageScale;
   c.struckThisTick = true;
   if (c.hp <= 0) {
     c.hp = 0;
@@ -316,10 +318,10 @@ export function detonateMegaBot(sim: BattleSim, m: SimMegaBot) {
   if (nearest && nearest.alive) dealDamage(sim, nearest, MEGA_KILL_SHOT, false);
 }
 
-export function tapMegaBotEyes(sim: BattleSim): boolean {
+export function tapMegaBotEyes(sim: BattleSim, mouse = false): boolean {
   const m = sim.megaBot;
   if (!m || m.phase !== "charge") return false;
-  m.eyeHp = Math.max(0, m.eyeHp - m.tapDamage);
+  m.eyeHp = Math.max(0, m.eyeHp - m.tapDamage * hazardTapProfile(mouse).damageScale);
   m.eyeHits++;
   if (m.eyeHp <= 0) {
     m.phase = "disabled";
@@ -367,12 +369,13 @@ export function spawnGrabber(sim: BattleSim, victim: SimUnit) {
   });
 }
 
-export function tapGrabber(sim: BattleSim, id: string): boolean {
-  // The raid-14 trapeze is not a rescue: its tap is `tapTrapeze`, and it is transcribed.
+export function tapGrabber(sim: BattleSim, id: string, mouse = false): boolean {
+  // The raid-14 trapeze is not a rescue: its tap is `tapTrapeze`.
   const g = sim.grabbers.find((x) => x.id === id && x.state !== "gone" && !x.drop);
   if (!g || g.tapCdMs > 0) return false;
-  g.tapCdMs = sim.hazardTapCooldownMs;
-  g.hp -= g.tapDamage;
+  const tap = hazardTapProfile(mouse);
+  g.tapCdMs = tap.cooldownMs;
+  g.hp -= g.tapDamage * tap.damageScale;
   g.struckThisTick = true;
   if (g.hp <= 0) {
     g.hp = 0;

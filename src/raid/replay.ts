@@ -1360,7 +1360,18 @@ import type { RaidOutcome } from "./types";
 // queued reindeer, and all five deploy on the tick he does), Naughty List (+25% to bosses),
 // Stampede (first five swings tripled) and Herd (+10% damage per other reindeer fielded), plus new
 // stat lines. Only a fight fielding a Reindeer or Zanta replays differently.
-export const RAID_RULESET_VERSION = 95;
+// 96 (owner, 2026-12-26): Zanta's focus bar fills at the usual pace with a sleigh harnessed (it
+// took twice as long, so tapping Slay Ride early put him out later than waiting for him did).
+// The Green Flower Zombie's Heal becomes Bloom: 100% Power to every injured zombie on a short
+// timer (HEAL_BLOOM_MS). Only a fight fielding a Zanta or a Green Flower replays differently.
+// 97 (owner, 2026-12-26: "we never want to kill a zombie that did not die on the player's
+// end"): the verifier now fights the SAME fight as the player on raids 5, 7 and 8. The
+// Mega-Robot, the Beach crab and the Circus trapeze were client-only since v6, so the server
+// replayed a fight in which nobody was ever carried off: a zombie dangling safely on screen
+// kept fighting there, and could be recorded dead. All three are pinned at /raid/start and
+// their taps are transcribed (`grabberTap`, `crabTap`, `megaBotTap`), each saying whether it
+// was a mouse click (hazardTaps.ts). Those three invasions replay differently from v96.
+export const RAID_RULESET_VERSION = 97;
 export const RAID_TICK_MS = 50;
 /** The ORDINARY fight's clock in ticks (four minutes). A fight carries its own
  *  (`BattleSim.timeLimitMs`, six minutes on the dual invasions); `maxTicksFor` reads it. */
@@ -1374,7 +1385,7 @@ export function maxTicksFor(sim: BattleSim): number {
 /** Raised with the six-minute clock (from 512 / 32 KB): a longer fight with rulings, cancels,
  *  trapeze drops and fire taps transcribes more inputs. */
 export const RAID_MAX_INPUTS = 768;
-export const RAID_MAX_TRANSCRIPT_BYTES = 48 * 1024;
+export const RAID_MAX_TRANSCRIPT_BYTES = 64 * 1024;
 
 export type RaidReplayInput =
   | { seq: number; tick: number; type: "bubble"; unitId: string }
@@ -1386,6 +1397,9 @@ export type RaidReplayInput =
   | { seq: number; tick: number; type: "signPick"; offer: number; option: number }
   | { seq: number; tick: number; type: "castCancel"; slot?: number }
   | { seq: number; tick: number; type: "trapezeTap"; unitId: string }
+  | { seq: number; tick: number; type: "grabberTap"; unitId: string; mouse?: boolean }
+  | { seq: number; tick: number; type: "crabTap"; unitId: string; mouse?: boolean }
+  | { seq: number; tick: number; type: "megaBotTap"; mouse?: boolean }
   | { seq: number; tick: number; type: "retreat" };
 
 /** How far the server's replay had to depart from the client's account of the fight.
@@ -1413,9 +1427,10 @@ export type SegmentResult =
 /** Advance an existing verifier snapshot. Input ticks/sequences remain global, while
  * only the new segment is simulated. A checkpoint never accepts retreat.
  *
- * `runToCompletion` is for the FINISH path only. Client-only hazards (the Circus
- * trapeze, the Beach crab) mean the player's fight and the server's are not the same
- * LENGTH, and transcript ticks are coordinates in the CLIENT's timeline. `finalTick`
+ * `runToCompletion` is for the FINISH path only. Until ruleset 97 the Circus trapeze and
+ * the Beach crab existed only on the client, so the player's fight and the server's were not
+ * the same LENGTH. They are now, and this is the safety net should the two ever part again:
+ * transcript ticks are coordinates in the CLIENT's timeline, and `finalTick`
  * therefore says when the player's fight ended, which is no reason to stop the server's
  * — but stopping there is what voided ~6% of all Circus/Beach victories. So the server
  * finishes its own fight, and a tap that arrives after it has done so is dropped rather
@@ -1563,6 +1578,20 @@ export function advanceRaidSegment(
         if (typeof input.unitId !== "string") return { ok: false, error: "illegal_trapeze_tap" };
         if (!sim.tapTrapeze(input.unitId)) {
           const fatal = refuse("illegal_trapeze_tap");
+          if (fatal) return fatal;
+        }
+      } else if (input.type === "grabberTap" || input.type === "crabTap") {
+        // Beating a trapeze or a crab off the zombie it holds. Both refuse anything that is
+        // not a live hazard of their own, or that lands inside the tap's own cooldown.
+        if (typeof input.unitId !== "string") return { ok: false, error: "illegal_rescue_tap" };
+        const mouse = input.mouse === true;
+        if (!(input.type === "crabTap" ? sim.tapCrab(input.unitId, mouse) : sim.tapGrabber(input.unitId, mouse))) {
+          const fatal = refuse("illegal_rescue_tap");
+          if (fatal) return fatal;
+        }
+      } else if (input.type === "megaBotTap") {
+        if (!sim.tapMegaBotEyes(input.mouse === true)) {
+          const fatal = refuse("illegal_rescue_tap");
           if (fatal) return fatal;
         }
       } else if (input.type === "retreat") {

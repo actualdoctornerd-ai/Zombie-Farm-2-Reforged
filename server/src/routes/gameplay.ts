@@ -145,7 +145,8 @@ export function registerGameplayRoutes(app: App): void {
     const validRosterLayout = rosterLayout === undefined || (Array.isArray(rosterLayout) &&
       rosterLayout.length <= 512 && rosterLayout.every((entry) => {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
-        const row = entry as { id?: unknown; name?: unknown };
+        const row = entry as { id?: unknown; name?: unknown; favorite?: unknown };
+        if (row.favorite !== undefined && typeof row.favorite !== "boolean") return false;
         if (typeof row.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(row.id)) return false;
         return row.name === undefined || (typeof row.name === "string" &&
           [...row.name].length <= 24 && !/[\u0000-\u001f\u007f]/.test(row.name));

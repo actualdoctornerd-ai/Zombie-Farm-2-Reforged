@@ -8,6 +8,7 @@ import { errCode } from "../net/epicBossFinish";
 import * as auth from "../net/auth";
 import { enterVisit } from "../net/visit";
 import { EconomyClient } from "../net/economy";
+import { completeMarketTrade } from "./marketTrade";
 import { serverTimestampToClient } from "../net/clock";
 import { crumb } from "../breadcrumbs";
 import type { PlayMode } from "../playMode";
@@ -113,6 +114,7 @@ export function createSocialHooks(deps: SocialHooksDeps) {
   deps.hud.getBlackMarketOrders = (query) => api.blackMarketOrders(query);
   deps.hud.onCreateBlackMarketOrder = async (input) => {
     if (!deps.economy) throw new Error("online_gameplay_unavailable");
+    if (input.kind === "SELL_ZOMBIE" && deps.hud.isZombieFavorite?.(input.unitId)) throw new Error("zombie_favorited");
     const expectedAccountVersion = await deps.economy.prepareExternalMutation();
     const operationId = crypto.randomUUID();
     const result = input.kind === "SELL_ZOMBIE"
@@ -149,26 +151,16 @@ export function createSocialHooks(deps: SocialHooksDeps) {
   };
   deps.hud.onFulfillBlackMarketOrder = async (order, unitId) => {
     if (!deps.economy) throw new Error("online_gameplay_unavailable");
-    const expectedAccountVersion = await deps.economy.prepareExternalMutation();
+    if (unitId && deps.hud.isZombieFavorite?.(unitId)) throw new Error("zombie_favorited");
+    const economy = deps.economy;
+    const expectedAccountVersion = await economy.prepareExternalMutation();
     const operationId = crypto.randomUUID();
-    let result: Awaited<ReturnType<typeof api.fulfillBlackMarketOrder>> | undefined;
-    // The seller may be completing a command batch at the exact instant the buyer
-    // accepts the listing. That lock is transient; retry the same idempotent market
-    // operation instead of making an affordable listing look unpurchasable.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        result = await api.fulfillBlackMarketOrder(order.id, operationId, expectedAccountVersion,
-          unitId ? deps.economy.authoritativeUnitId(unitId) : undefined);
-        break;
-      } catch (error) {
-        if (!(error instanceof api.ApiError) || error.code !== "counterparty_busy" || attempt === 2) throw error;
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 150 * (attempt + 1)));
-      }
-    }
-    if (!result) throw new Error("market_fulfillment_failed");
-    await deps.economy.refreshAuthoritative();
-    deps.saveManager.flushCritical();
-    return result;
+    const soldId = unitId ? economy.authoritativeUnitId(unitId) : undefined;
+    return completeMarketTrade({
+      send: () => api.fulfillBlackMarketOrder(order.id, operationId, expectedAccountVersion, soldId),
+      adopt: async () => { await economy.refreshAuthoritative(); deps.saveManager.flushCritical(); },
+      wait: (ms) => new Promise<void>((resolve) => window.setTimeout(resolve, ms)),
+    });
   };
   deps.hud.getBlackMarketFulfillments = async () => (await api.blackMarketFulfillments()).fulfillments;
   deps.hud.onCollectBlackMarketOrder = async (orderId, awaitingClaim) => {

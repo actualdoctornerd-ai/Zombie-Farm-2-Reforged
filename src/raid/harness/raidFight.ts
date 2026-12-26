@@ -7,12 +7,9 @@
 // a 23-argument constructor and therefore measured the four post-45 dual invasions with
 // their signature mechanics switched off.
 //
-// The one axis the harness gets that the game does not is `hazards`. The trapeze and the
-// crab are client-only, so the CLIENT's fight and the VERIFIER's fight genuinely differ
-// in length on raids 8 and 10 — and conflating the two is what voided ~6% of Circus and
-// Beach victories. Difficulty is a question about the fight the player has, so the
-// harness defaults to hazards ON; a flight whose transcript is meant to be replayed
-// against the server's rules turns them off. Both are available because both are real.
+// The one axis the harness gets that the game does not is `hazards`: turning the trapeze,
+// the crab and the Mega-Robot off prices what they cost. Every real fight has them, on the
+// client and on the server (ruleset 97), so the default is ON.
 import { nightStage } from "../halloweenNights";
 import raidsJson from "../../../public/assets/raids/raids.json";
 import enemyStatsJson from "../../../public/assets/raids/enemy_stats.json";
@@ -53,7 +50,7 @@ export interface HarnessFightOptions {
   /** The Concentration boost: no focus-bubble minigame. Off by default — the minigame is
    *  one of the things the pilot ladder is measuring. */
   concentration?: boolean;
-  /** Client-only hazards (trapeze, crab, Mega-Robot). See the header. */
+  /** The rescue hazards (trapeze, crab, Mega-Robot). See the header. */
   hazards?: boolean;
   /** MULTIPLY THE FIGHT'S LETHALITY — and only its lethality.
    *

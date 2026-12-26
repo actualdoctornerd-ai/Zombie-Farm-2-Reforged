@@ -59,9 +59,8 @@ export interface FightContext {
    *  bulk and damage arrive through `elite` (raidProfile); the one thing it decides here
    *  is the clock, two minutes from stage 2. */
   nightStage?: number;
-  /** Include the CLIENT-ONLY hazards (trapeze, crab, Mega-Robot). False on the server, which deliberately
-   *  simulates the un-harassed fight so its replay is a ceiling the live game can only
-   *  fall short of. See raidVerifier and pilot.ts. */
+  /** Include the rescue hazards (trapeze, crab, Mega-Robot). True for every real fight, on
+   *  the client and the server alike; only a measurement turns them off. */
   hazards: boolean;
 }
 

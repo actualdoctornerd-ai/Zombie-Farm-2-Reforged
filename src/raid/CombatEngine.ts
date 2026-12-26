@@ -15,7 +15,7 @@
 import type { OwnedZombie } from "../zombie/types";
 import { MAX_VET_RANK, veterancyMultiplier } from "../zombie/traits";
 import { mutationBonus } from "../zombie/mutations";
-import { activeAbilities, combatEffect, type AbilitySlotGate } from "../zombie/abilities";
+import { HEAL_ABILITIES, activeAbilities, combatEffect, type AbilitySlotGate } from "../zombie/abilities";
 import { eliteEnemyStat, type EliteProfile } from "./eliteInvasion";
 import { weightedPopulation } from "./RaidCatalog";
 import {
@@ -262,7 +262,7 @@ export function buildPlayerUnits(
     // a unit that can actually heal or revive stations; the rest fight in the line.
     // Ruleset v40(a) — see replay.ts.
     const supportsFromRear = z.group === "Garden" &&
-      ["heal", "healAOE", "ressurect", "ressurectV2"].some((ability) => keys.includes(ability));
+      [...HEAL_ABILITIES, "ressurect", "ressurectV2"].some((ability) => keys.includes(ability));
     const u = unit(
       z.id, z.key, "player", z.name,
       str, dex, con, focus,
