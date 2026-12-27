@@ -321,15 +321,18 @@ export class EnemyActor {
         base.sp.scale.set(base.sx, base.sy);
       }
     }
-    // The clip authors the lunge in the rig's own default facing (art faces left, so the
-    // engine's `forward` is -1 there): its root.dx IS the engine's `forward * lunge` at
-    // facing +1. Multiplying by facing re-points it when the actor has turned around,
-    // rather than negating a value that already carries the sign.
-    this.root.x = this.facing * pose.root.dx;
-    this.root.y = pose.root.dy;
-    this.root.rotation = pose.root.rot;
-    this.root.scale.set(pose.root.sx, pose.root.sy);
+    const { dx, dy, rot, sx, sy } = pose.root;
+    this.poseRoot(dx, dy, rot, sx, sy);
     return true;
+  }
+
+  // Reflect the entire pose, including the clip's lunge and rotation. Reset
+  // scale and rotation on procedural frames after a clip handed control back.
+  private poseRoot(dx: number, dy: number, rot = 0, sx = 1, sy = 1) {
+    this.root.x = this.facing * dx + (this.facing < 0 ? this.mirrorOffsetX : 0);
+    this.root.y = dy;
+    this.root.rotation = this.facing * rot;
+    this.root.scale.set(this.facing * sx, sy);
   }
 
   /**
@@ -395,11 +398,9 @@ export class EnemyActor {
     // Lunge the whole rig toward the target (screen-forward = the way it faces); this
     // carries the held tool + body together. Cock back a touch, then jab.
     const lunge = LUNGE_PX * thrust - LUNGE_PX * LUNGE_COCK * cock;
-    const forward = -this.facing; // facing +1 = art/target to screen-left
 
     // Whole-body bob — a breathe when idle, a stronger hover for legless floaters.
-    this.root.x = forward * lunge + (this.facing < 0 ? this.mirrorOffsetX : 0);
-    this.root.y = Math.sin(this.t * BOB_FREQ) * (this.hasLegs ? BOB_IDLE : BOB_HOVER);
+    this.poseRoot(-lunge, Math.sin(this.t * BOB_FREQ) * (this.hasLegs ? BOB_IDLE : BOB_HOVER));
 
     // Head nod about the neck (rocks back/forth; faster while moving).
     if (this.neck && this.headParts.length) {
@@ -505,8 +506,6 @@ export class EnemyActor {
     else if (pirateAttack && attack) this.posePirateAttack(attack);
     else if (ninjaAttack && attack) this.poseNinjaStab(attack);
     else if (robotAttack && attack) this.poseRobotAttack(attack);
-
-    this.root.scale.x = this.facing;
   }
 
   /**

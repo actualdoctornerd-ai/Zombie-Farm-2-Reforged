@@ -1,6 +1,7 @@
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { EnemyModel } from "../assets";
+import { setRigClips } from "./clipRuntime";
 import { EnemyActor } from "./EnemyActor";
 
 const arm = (px: number, py: number, back: boolean) => ({
@@ -32,6 +33,41 @@ describe("boss turns on the way off the perch", () => {
       actor.update(1 / 60, true);
       expect(x(78)).toBeCloseTo(78 * 1.5);
       expect(x(60)).toBeCloseTo((dir < 0 ? 60 : 96) * 1.5);
+    }
+  });
+
+  it("keeps an authored idle and swing mirrored between procedural walk frames", () => {
+    setRigClips("enemy", {
+      turningBoss: {
+        idle: { duration: 1, tracks: [] },
+        attack: { duration: 1, tracks: [
+          { target: "root", channel: "x", keys: [[0, -7]] },
+          { target: "root", channel: "rot", keys: [[0, 20]] },
+          { target: "root", channel: "scaleY", keys: [[0, 1.2]] },
+        ] },
+      },
+    });
+    try {
+      const model: EnemyModel = {
+        parts: [part("leg", 60, 100, true), part("leg", 96, 100)], neck: null,
+      };
+      const actor = new EnemyActor(Texture.EMPTY, model, "turningBoss", true);
+      const rig = actor.container.children[0];
+      const point = () => rig.toGlobal({ x: 60, y: 100 });
+      const attack = { atkProg: 0.5, damageTiming: 0.5 };
+      actor.update(0, false, attack);
+      const left = point();
+      actor.setFacingFromDelta(1);
+      actor.update(0, true);
+      expect(point().x).toBeCloseTo(96);
+      expect(point().y).toBeCloseTo(100);
+      actor.update(0, false);
+      expect(point().x).toBeCloseTo(96);
+      actor.update(0, false, attack);
+      expect(point().x).toBeCloseTo(2 * 78 - left.x);
+      expect(point().y).toBeCloseTo(left.y);
+    } finally {
+      setRigClips("enemy", null);
     }
   });
 
