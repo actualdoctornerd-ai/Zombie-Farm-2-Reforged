@@ -4147,6 +4147,159 @@
    ]
   }
  },
+ "FarmStageActorFarmhand": {
+  "attack:FarmhandPoke": {
+   "duration": 0.5,
+   "loop": true,
+   "timeBase": "source",
+   "damageTiming": 0.33,
+   "attackName": "FarmhandPoke",
+   "note": "Poke (5). Slide the fork along the shaft while the hand reaches forward from the shoulder.",
+   "tracks": [
+    {
+     "name": "breathe (free-running)",
+     "target": "root",
+     "channel": "y",
+     "wave": {
+      "amp": 0.6,
+      "cycles": 1,
+      "phase": 0
+     },
+     "free": {
+      "period": 4.488
+     }
+    },
+    {
+     "name": "head rock (free-running)",
+     "target": "head",
+     "channel": "rot",
+     "pivot": "neck",
+     "keys": [
+      [
+       0,
+       2.578
+      ],
+      [
+       0.3,
+       0
+      ],
+      [
+       0.6,
+       -2.578
+      ],
+      [
+       0.8,
+       0
+      ],
+      [
+       1,
+       2.578
+      ]
+     ],
+     "free": {
+      "period": 4
+     }
+    },
+    {
+     "name": "head flail",
+     "target": "head",
+     "channel": "x",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.25,
+       -8
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "head dip",
+     "target": "head",
+     "channel": "y",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.25,
+       1
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "extend hand",
+     "target": "arm.front.1",
+     "channel": "rot",
+     "pivot": "shoulder",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.25,
+       45
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "level thrust",
+     "target": "arm.front.0",
+     "channel": "x",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.25,
+       -30
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    }
+   ]
+  }
+ },
  "FarmStageActorLumberjack": {
   "attack:LumberjackSpecial": {
    "duration": 0.5,
@@ -4555,7 +4708,7 @@
    "timeBase": "source",
    "damageTiming": 0.75,
    "attackName": "LumberjackSlice",
-   "note": "Lift the axe above the head, then cut down to contact at 0.75. Rotate the forearm about the elbow before turning the whole arm at the shoulder.",
+   "note": "Slice (17). Rotate the axe fist at the elbow before carrying it with the sleeve. The blade passes through contact at 0.75 and continues down to 0.90.",
    "tracks": [
     {
      "name": "breathe (free-running)",
@@ -4602,97 +4755,10 @@
      }
     },
     {
-     "name": "step into the cut",
-     "target": "root",
+     "name": "head flail",
+     "target": "head",
      "channel": "x",
-     "ease": "smooth",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.47,
-       2
-      ],
-      [
-       0.75,
-       -6
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "fold axe forearm",
-     "target": "arm.front.0",
-     "channel": "rot",
-     "pivot": "elbow",
-     "ease": "smooth",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.42,
-       -44
-      ],
-      [
-       0.55,
-       -42
-      ],
-      [
-       0.75,
-       -22
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "overhead chop",
-     "target": "arm.front",
-     "channel": "rot",
-     "pivot": "shoulder",
-     "ease": "smooth",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.44,
-       159
-      ],
-      [
-       0.51,
-       162
-      ],
-      [
-       0.75,
-       19
-      ],
-      [
-       0.81,
-       16
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "brace",
-     "target": "arm.back",
-     "channel": "rot",
-     "pivot": "shoulder-back",
-     "ease": "smooth",
+     "ease": "linear",
      "keys": [
       [
        0,
@@ -4700,11 +4766,102 @@
       ],
       [
        0.5,
-       -24
+       -8
       ],
       [
-       0.75,
-       12
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "head dip",
+     "target": "head",
+     "channel": "y",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       1
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "axe wrist",
+     "target": "arm.front.0",
+     "channel": "rot",
+     "pivot": "elbow",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.6,
+       25
+      ],
+      [
+       0.9,
+       -85
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "lift and cut",
+     "target": "arm.front",
+     "channel": "rot",
+     "pivot": "shoulder",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       150
+      ],
+      [
+       0.9,
+       0
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "rear arm counterweight",
+     "target": "arm.back",
+     "channel": "rot",
+     "pivot": "shoulder-back",
+     "ease": "linear",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       0.9,
+       50
       ],
       [
        1,
@@ -5212,10 +5369,58 @@
      ]
     },
     {
-     "name": "secondary arm spin",
+     "name": "elbow extension",
+     "target": "arm.front.1",
+     "channel": "y",
+     "keys": [
+      [
+       0,
+       0
+      ],
+      [
+       0.9,
+       15.3
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "elbow follows upper arm",
      "target": "arm.front.1",
      "channel": "rot",
      "pivot": "auto",
+     "keys": [
+      [
+       0,
+       90
+      ],
+      [
+       0.12,
+       0
+      ],
+      [
+       0.65,
+       180
+      ],
+      [
+       0.95,
+       -270
+      ],
+      [
+       1,
+       90
+      ]
+     ],
+     "posOnly": true
+    },
+    {
+     "name": "secondary arm spin",
+     "target": "arm.front.1",
+     "channel": "rot",
+     "pivot": "self",
      "keys": [
       [
        0,

@@ -298,9 +298,9 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
   }
   return {
     root, actor, enemyActor, frameActor, epicActor, epicAnim: epicActor ? epicAnim : undefined,
-    primaryPoseName: enemyActor ? primaryPoseName(scene, u) : undefined,
     ufoParts: ufoParts.length ? ufoParts : undefined,
     pilotBars,
+    primaryPoseName: enemyActor ? primaryPoseName(scene, u) : undefined,
     hp, hpText, charge, base, hpCenterX, topY, atkCount: 0,
     atkPhase: newAttackPhase(u.cooldownMs),
     hitFlash: 0, chargeSwell: 0, heldAt: null, dropT: 0, deathAnim: -1, emerged: false, hpKey: -1, chargeKey: -1,

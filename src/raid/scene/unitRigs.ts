@@ -252,7 +252,8 @@ export function animateEnemyRig(
       }
     }
     const jumpingFromPerch = u.state === "descending" && u.sourceKey === CIRCUS_BOSS_KEY;
-    tok.enemyActor.update(f.dtSec, u.alive && simMoving && !jumpingFromPerch, attack);
+    tok.enemyActor.update(f.dtSec, u.alive && simMoving && !jumpingFromPerch, attack,
+      u.state === "structure" || u.state === "descending");
   }
 }
 
