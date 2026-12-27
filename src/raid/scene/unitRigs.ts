@@ -246,12 +246,12 @@ export function animateEnemyRig(
       } else {
         let sw = scene.sim.bossThrowSwing(THROW_WINDUP_MS, f.visualLeadMs);
         if (u.sourceKey === "FarmStageActorBoss") {
-          // The sim has already armed its NEXT action on the release tick.
-          // Finish the previous swing before returning the hand to rest.
+          // The original starts McDonnell's arm action at release. The sim
+          // has already armed the next action on this tick.
           const age = scene.sim.throwCount !== scene.drawnThrowCount ? 0
             : scene.sim.elapsed + f.visualLeadMs - scene.lastThrowMs;
-          if (age < 150) sw = 0.9 + 0.1 * age / 150;
-          else if (sw !== null) sw *= 0.9;
+          const duration = Math.min(1000, (scene.sim.bossThrow?.intervalMs ?? 2000) * 2 / 3);
+          sw = age < duration ? age / duration : null;
         }
         attack = sw === null
           ? null
