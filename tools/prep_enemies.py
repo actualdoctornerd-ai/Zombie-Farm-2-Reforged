@@ -855,6 +855,10 @@ def preserve_manual_pivots():
             if not q:
                 continue
             pp = q.pop(0)
+            # This rig has two held props and glasses. Preserve the hand and
+            # face assignments alongside the tuned grips when repacking it.
+            if key == "CityStageActorCrazedWorker":
+                part["group"], part["back"] = pp["group"], pp["back"]
             for f in ("px", "py", "rot", "ax", "ay", "z"):
                 if f in pp and pp[f] != part.get(f):
                     part[f] = pp[f]; npart += 1
