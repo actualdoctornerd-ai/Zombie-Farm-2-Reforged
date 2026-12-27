@@ -17,6 +17,34 @@ const part = (
   rot: 0, group, back,
 });
 
+describe("boss turns on the way off the perch", () => {
+  it("mirrors about the hips even when a long weapon skews the bounds", () => {
+    const model: EnemyModel = {
+      parts: [part("leg", 60, 100, true), part("leg", 96, 100), arm(210, 32, false)],
+      neck: null,
+    };
+    const actor = new EnemyActor(Texture.EMPTY, model, "FarmStageActorBoss", true);
+    actor.container.scale.set(1.5);
+    const rig = actor.container.children[0];
+    const x = (local: number) => rig.toGlobal({ x: local, y: 100 }).x;
+    for (const dir of [-1, 1, 0, -1]) {
+      actor.setFacingFromDelta(dir);
+      actor.update(1 / 60, true);
+      expect(x(78)).toBeCloseTo(78 * 1.5);
+      expect(x(60)).toBeCloseTo((dir < 0 ? 60 : 96) * 1.5);
+    }
+  });
+
+  it("keeps a legless boss centred on its resting bounds", () => {
+    const model: EnemyModel = { parts: [part("body", 63, 20)], neck: null };
+    const actor = new EnemyActor(Texture.EMPTY, model, "BeachStageActorBoss", true);
+    actor.setFacingFromDelta(1);
+    actor.update(0, true);
+    const b = actor.container.getLocalBounds();
+    expect(b.x + b.width / 2).toBeCloseTo(63);
+  });
+});
+
 describe("EnemyActor pirate attacks", () => {
   it("rotates both Pirate Boss arms around their authored shoulders", () => {
     const model: EnemyModel = {

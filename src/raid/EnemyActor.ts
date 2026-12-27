@@ -179,6 +179,7 @@ export class EnemyActor {
   private chopSign = 1; // sign of the weapon-chop rotation (−1 for a cross-body swing)
   /** Art faces LEFT; enemies attack leftward (toward the zombies), so no flip by default. */
   private facing = 1;
+  private readonly mirrorOffsetX: number = 0;
   private tiltPhase = 0;
   private stepPhase = 0;
   private t = 0;
@@ -196,7 +197,7 @@ export class EnemyActor {
   private readonly model: EnemyModel;
   private readonly sourceKey: string;
 
-  constructor(strip: Texture, model: EnemyModel, sourceKey = "") {
+  constructor(strip: Texture, model: EnemyModel, sourceKey = "", isBoss = false) {
     this.model = model;
     this.sourceKey = sourceKey;
     this.container.addChild(this.root);
@@ -241,6 +242,17 @@ export class EnemyActor {
       else if (p.group === "wheel") this.wheels.push({ sp, baseRot: p.rot });
     }
     this.hasLegs = this.legs.length > 0;
+    // A boss turns right to leave its perch. Its rig sits to the right of x=0,
+    // so flipping there jumps the whole body left. Mirror x to 2 * centre - x
+    // about the resting hips, independent of weapon reach and the walk cycle.
+    if (isBoss) {
+      if (this.hasLegs) {
+        this.mirrorOffsetX = 2 * this.legs.reduce((sum, leg) => sum + leg.baseX, 0) / this.legs.length;
+      } else {
+        const b = this.container.getLocalBounds();
+        this.mirrorOffsetX = 2 * b.x + b.width;
+      }
+    }
     // Shoulder the front-arm assembly (upper arm + held tool) swings about, so the
     // weapon thrusts WITH the arm instead of spinning about its own centre. The rig
     // gives it explicitly for weapon-holders (the arm bone, not the raised blade tip);
@@ -386,7 +398,7 @@ export class EnemyActor {
     const forward = -this.facing; // facing +1 = art/target to screen-left
 
     // Whole-body bob — a breathe when idle, a stronger hover for legless floaters.
-    this.root.x = forward * lunge;
+    this.root.x = forward * lunge + (this.facing < 0 ? this.mirrorOffsetX : 0);
     this.root.y = Math.sin(this.t * BOB_FREQ) * (this.hasLegs ? BOB_IDLE : BOB_HOVER);
 
     // Head nod about the neck (rocks back/forth; faster while moving).
