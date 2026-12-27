@@ -157,6 +157,9 @@ function layoutStage(scene: RaidScene, W: number, H: number, r: LayoutFrame["r"]
   // projectiles cannot leak outside the authored stage image.
   const right = r.left + r.w;
   const bottom = r.top + r.h;
+  // The right jamb starts 26 design points from the edge of the 480-wide
+  // stage. Only the two barn rigs use this mask. Keep controls and HP clear.
+  scene.barnDoorMask?.clear().rect(r.left, r.top, r.w - 26 * r.scale, r.h).fill(0xffffff);
   scene.stageMatte.clear();
   if (r.left > 0) {
     scene.stageMatte

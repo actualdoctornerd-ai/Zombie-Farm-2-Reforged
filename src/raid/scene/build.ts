@@ -1,7 +1,7 @@
 // Building the raid scene: loading the stage, background and perch, and creating every
 // layer before the fight starts. Split out of RaidScene.ts.
 import type { RaidScene } from "../RaidScene";
-import { Rectangle, Sprite, Texture } from "pixi.js";
+import { Graphics, Rectangle, Sprite, Texture } from "pixi.js";
 import { raidImage, zombiePortrait } from "../../assets";
 import { isEpicBossKey } from "../../epicBoss/combat";
 import { ALIEN_LASER_SPRITE, SimUnit } from "../BattleSim";
@@ -44,6 +44,14 @@ export async function build(scene: RaidScene) {
     sp.eventMode = "none";
     scene.stageLayers.push({ sp, asset });
     scene.stageLayer.addChild(sp);
+    if (asset.sprite === "fightBGFarm_barn.png" && scene.sim.enemies.some(u =>
+      !u.isSummon && !u.isBoss && (u.sourceKey === "FarmStageActorFarmhand" || u.sourceKey === "FarmStageActorLumberjack")
+    )) {
+      // Only create the shared aperture for a wave with barn rigs.
+      scene.barnDoorMask = scene.container.addChild(new Graphics());
+      scene.barnDoorMask.includeInBuild = false;
+      scene.barnDoorMask.eventMode = "none";
+    }
   }
   computePerch(scene);
   // Move the perch structure into a FRONT layer, with the boss layer just behind

@@ -12,7 +12,7 @@ import { newAttackPhase } from "../attackPhase";
 import {
   ALIEN_BOSS_KEY, BOSS_COLOR, BOSS_H, BOSS_H_SCALE, EPIC_ART_TOP_F, ENEMY_COLOR, ENEMY_FORWARD_FX, ENEMY_H,
   ENEMY_H_SCALE, STUN_PRIMED, UFO_ANCHOR_DY, UFO_BACK_ANCHOR, UFO_FRONT_ANCHOR, UFO_GROUP_H,
-  UFO_GROUP_W, UFO_PILOT_BOX, UFO_PILOT_SCALE, UFO_SHIP_BOX, ZOMBIE_H,
+  SIZE_REF_SCALE, UFO_GROUP_W, UFO_PILOT_BOX, UFO_PILOT_SCALE, UFO_SHIP_BOX, ZOMBIE_H,
 } from "./constants";
 import type { Token } from "./constants";
 
@@ -122,7 +122,18 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
       // Pull an over-wide rig forward (screen-left) so it doesn't overhang the stage's
       // right edge at the doorway hold spot. Fraction of the RENDERED width, so it
       // tracks the contain-fit stage automatically.
-      const forwardX = (ENEMY_FORWARD_FX[u.sourceKey] ?? 0) * b.width * s;
+      let forwardX = (ENEMY_FORWARD_FX[u.sourceKey] ?? 0) * b.width * s;
+      if (scene.barnDoorMask && !u.isSummon && !u.isBoss) {
+        // The two rigs' resting hips land at x=438 and x=470 in the
+        // 480-point farm. Align both at ~433 in the doorway. Keep the
+        // simulation's hold line, approach speed and melee gap intact.
+        const shift = u.sourceKey === "FarmStageActorFarmhand" ? 5
+          : u.sourceKey === "FarmStageActorLumberjack" ? 37 : 0;
+        if (shift) {
+          forwardX += shift * SIZE_REF_SCALE;
+          ea.container.mask = scene.barnDoorMask;
+        }
+      }
       ea.container.x = -forwardX;
       root.addChild(ea.container);
       base = Math.max(16, (b.width * s) / 2);

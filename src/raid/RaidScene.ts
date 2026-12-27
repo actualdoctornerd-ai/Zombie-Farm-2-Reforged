@@ -84,6 +84,7 @@ export class RaidScene {
   perchFX = PERCH_FX; // boss perch, computed from the stage's structure
   perchFY = PERCH_FY;
   tokenLayer = new Container();
+  barnDoorMask?: Graphics;
   tokens = new Map<string, Token>();
   texByUnit = new Map<string, Texture | null>(); // fallback portrait tokens
   enemyTex = new Map<string, Texture | null>(); // composited enemy sprites
