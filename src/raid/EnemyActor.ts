@@ -55,7 +55,7 @@ const HEAVY_CHOP_KEY = "PirateStageActorScallywag";
 // Packed part index, then a point in that part's own unrotated texture.
 // The front-most sprite can be a weapon or a sleeve. Pick the actual grip.
 export const THROW_GRIPS: Readonly<Record<string, readonly [number, number, number]>> = {
-  FarmStageActorBoss: [5, 10, 16],
+  FarmStageActorBoss: [0, 10, 15],
   CityStageActorBoss: [5, 10, 13],
   PirateStageActorBoss: [5, 14, 21],
   NinjaStageActorBoss: [7, 16, 65],
@@ -453,16 +453,19 @@ export class EnemyActor {
     const droop = this.punch ? ARM_PUNCH_DROOP : 0;
     // Front-arm rotation about the shoulder: a puncher jabs (droop→extended + thrust);
     // a weapon-holder chops the tool up then down. Both stay ROOTED at the shoulder.
-    // McDonnell's fist rests down by his hip. A melee chop leaves it there
-    // at release. Reach across the body, then lower it on the recovery.
-    const frontAngle = this.sourceKey === "FarmStageActorBoss" && attack?.clip === "throw"
-      ? keyframe((attack.atkProg - 0.28) / SWING_FRAC, [[0, 0], [0.44, -0.32], [0.9, 1.65], [1, 0]])
-      : this.punch ? droop * (1 - thrust) + swing : chop;
+    const frontAngle = this.punch ? droop * (1 - thrust) + swing : chop;
+    // McDonnell's far hand reaches out past his face. Launching from the
+    // near arm instead would put a tomato over his nose at release.
+    const toss = this.sourceKey === "FarmStageActorBoss" && attack?.clip === "throw"
+      ? keyframe((attack.atkProg - 0.28) / SWING_FRAC, [[0, 0], [0.44, -0.32], [0.9, 0.92], [1, 0]])
+      : null;
     const sway = (a: { back: boolean }) =>
       this.hasLegs ? 0 : Math.sin(this.t * ARM_FREQ + (a.back ? Math.PI : 0)) * (moving ? ARM_SWAY_MOVE : ARM_SWAY_IDLE);
     for (const a of this.arms) {
       a.sp.scale.set(a.baseScaleX, a.baseScaleY);
-      if (this.slam && genericAttack) {
+      if (toss !== null) {
+        this.swingArm(a, a.back ? toss : -0.25 * toss);
+      } else if (this.slam && genericAttack) {
         // Overhead slam: BOTH arm assemblies rotate about their authored shoulders.
         // Rotating at the sprite anchors made the Pirate Boss's arms detach and orbit.
         const pivot = a.back ? this.backShoulder : this.shoulder;

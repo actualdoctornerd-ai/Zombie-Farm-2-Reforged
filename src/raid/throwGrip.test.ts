@@ -31,6 +31,7 @@ describe("perched throw release", () => {
     actor.container.scale.set(0.75);
     actor.update(0.05, false, { clip: "throw", atkProg: 0.928, damageTiming: 0.9 });
     const hand = actor.throwGrip(layer)!;
+    expect(hand.x).toBeLessThan(actor.container.x + models[key].neck.x * 0.75 - 25);
     const pr = { id: "a", sprite: "bucket", x: 300, y: 120, vx: -10, vy: -2, gravity: 20, rot: 0, spriteSize: 20 };
     const scene = {
       sim: { projectiles: [pr], elapsed: 100, throwCount: 1, boss: { id: "b", state: "structure" },
