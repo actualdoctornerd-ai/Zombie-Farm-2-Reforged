@@ -51,6 +51,23 @@ const CHOP_STRIKE = 0.4; // rad past rest on the downstroke at the hit
 const CHOP_RAISE_FRAC = 0.6; // fraction of the pre-hit window spent raising (rest chops down)
 // The Scallywag's club uses a longer, higher wind-up and a shorter downstroke.
 const HEAVY_CHOP_KEY = "PirateStageActorScallywag";
+
+// Packed part index, then a point in that part's own unrotated texture.
+// The front-most sprite can be a weapon or a sleeve. Pick the actual grip.
+export const THROW_GRIPS: Readonly<Record<string, readonly [number, number, number]>> = {
+  FarmStageActorBoss: [5, 10, 16],
+  CityStageActorBoss: [5, 10, 13],
+  PirateStageActorBoss: [5, 14, 21],
+  NinjaStageActorBoss: [7, 16, 65],
+  RobotStageActorBrainBot: [4, 17, 57],
+  RobotStageActorBroBot: [8, 13, 25],
+  RobotStageActorJunkBot: [6, 18, 21],
+  BeachStageActorBoss: [1, 60, 63],
+  CircusStageActorBoss: [1, 91, 50], // the free arm extends beyond the right edge
+  TreeWorldStageBossActor: [4, 5, 25],
+  ValentinesDayStageActorBoss: [4, 53, 35],
+  HalloweenStageActorBoss: [5, 7, 27],
+};
 const HEAVY_CHOP_RAISE = 1.45;
 const HEAVY_CHOP_STRIKE = 0.55;
 const HEAVY_CHOP_RAISE_FRAC = 0.72;
@@ -272,6 +289,17 @@ export class EnemyActor {
     else if (dx < -0.01) this.facing = 1;
   }
 
+  /** Sample after posing, in the projectile layer's coordinate space. */
+  throwGrip(layer: Container) {
+    const grip = THROW_GRIPS[this.sourceKey];
+    if (!grip) return null;
+    const [i, x, y] = grip;
+    const sp = this.partSprites[i]?.sp;
+    const part = this.model.parts[i];
+    if (!sp || part.group !== "arm") return null;
+    return layer.toLocal({ x: x - part.ax * part.rw, y: y - part.ay * part.rh }, sp);
+  }
+
   /**
    * Pose from an authored clip. Returns false when the rig has none for this state, in
    * which case the caller runs the procedural pose exactly as it always has.
@@ -425,7 +453,11 @@ export class EnemyActor {
     const droop = this.punch ? ARM_PUNCH_DROOP : 0;
     // Front-arm rotation about the shoulder: a puncher jabs (droop→extended + thrust);
     // a weapon-holder chops the tool up then down. Both stay ROOTED at the shoulder.
-    const frontAngle = this.punch ? droop * (1 - thrust) + swing : chop;
+    // McDonnell's fist rests down by his hip. A melee chop leaves it there
+    // at release. Reach across the body, then lower it on the recovery.
+    const frontAngle = this.sourceKey === "FarmStageActorBoss" && attack?.clip === "throw"
+      ? keyframe((attack.atkProg - 0.28) / SWING_FRAC, [[0, 0], [0.44, -0.32], [0.9, 1.65], [1, 0]])
+      : this.punch ? droop * (1 - thrust) + swing : chop;
     const sway = (a: { back: boolean }) =>
       this.hasLegs ? 0 : Math.sin(this.t * ARM_FREQ + (a.back ? Math.PI : 0)) * (moving ? ARM_SWAY_MOVE : ARM_SWAY_IDLE);
     for (const a of this.arms) {

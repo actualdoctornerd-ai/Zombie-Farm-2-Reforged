@@ -244,7 +244,15 @@ export function animateEnemyRig(
         // atkProg alone (see raid/clipRuntime.ts). Ignored unless the rig has one.
         attack = { atkProg: 0.28 + 0.64 * summon, damageTiming: 0.98, clip: "ability" };
       } else {
-        const sw = scene.sim.bossThrowSwing(THROW_WINDUP_MS, f.visualLeadMs);
+        let sw = scene.sim.bossThrowSwing(THROW_WINDUP_MS, f.visualLeadMs);
+        if (u.sourceKey === "FarmStageActorBoss") {
+          // The sim has already armed its NEXT action on the release tick.
+          // Finish the previous swing before returning the hand to rest.
+          const age = scene.sim.throwCount !== scene.drawnThrowCount ? 0
+            : scene.sim.elapsed + f.visualLeadMs - scene.lastThrowMs;
+          if (age < 150) sw = 0.9 + 0.1 * age / 150;
+          else if (sw !== null) sw *= 0.9;
+        }
         attack = sw === null
           ? null
           : { atkProg: 0.28 + 0.72 * sw, damageTiming: 0.9, clip: "throw" };

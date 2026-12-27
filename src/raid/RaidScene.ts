@@ -140,6 +140,10 @@ export class RaidScene {
   projLayer = new Container();
   projTex = new Map<string, Texture | null>();
   projSprites = new Map<string, Sprite>();
+  drawnThrowCount = 0;
+  lastThrowMs = -Infinity;
+  // Per-flight launch correction in viewport-independent stage coordinates.
+  throwOffsets = new Map<string, { dx: number; dy: number; start: number }>();
   // Screen position of the perched boss's throwing hand (updated in layout), so
   // projectiles visually leave his hand rather than a separately-mapped sim origin.
   bossHandX = 0;

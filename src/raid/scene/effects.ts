@@ -724,6 +724,29 @@ export function planThrownZombie(scene: RaidScene, sprite: string, url: string, 
 
 export function syncProjectiles(scene: RaidScene) {
   const live = new Set<string>();
+  const sim = scene.sim;
+  const now = sim.elapsed + scene.simAccumulatorMs;
+  if (sim.throwCount !== scene.drawnThrowCount) {
+    scene.drawnThrowCount = sim.throwCount;
+    scene.lastThrowMs = sim.elapsed;
+    const boss = sim.boss;
+    const hand = boss?.state === "structure"
+      ? scene.tokens.get(boss.id)?.enemyActor?.throwGrip(scene.projLayer) : null;
+    if (hand) {
+      // Sim projectiles have already travelled for a tick on their first
+      // render. Sample that frame, then let the hand move independently.
+      for (const pr of sim.projectiles) {
+        if (scene.projSprites.has(pr.id) || !pr.gravity ||
+            !sim.bossThrow?.options.some(option => option.sprite === pr.sprite)) continue;
+        const p = extrapolatePosition(pr.x, pr.y, pr.vx, pr.vy, scene.simAccumulatorMs, RAID_TICK_MS);
+        scene.throwOffsets.set(pr.id, {
+          dx: (hand.x - scene.mapX(p.x)) / scene.sizeScale(),
+          dy: (hand.y - scene.mapProjY(p.y)) / scene.sizeScale(),
+          start: now,
+        });
+      }
+    }
+  }
   const s = scene.scaleX();
   // Tokens are laid out at `tok.root.scale.set(sizeScale())`, so a unit's real
   // on-screen height is its authored height TIMES this viewport factor. It cannot be
@@ -765,7 +788,14 @@ export function syncProjectiles(scene: RaidScene) {
     const visual = extrapolatePosition(pr.x, pr.y, pr.vx, pr.vy, scene.simAccumulatorMs, RAID_TICK_MS);
     let px = scene.mapX(visual.x);
     let py = scene.mapProjY(visual.y);
-    {
+    const launch = scene.throwOffsets.get(pr.id);
+    if (launch) {
+      // Rejoin the sim arc well before touchdown, including very short lobs.
+      const t = Math.min(1, Math.max(0, (now - launch.start) / 450));
+      const fade = (1 - t * t * (3 - 2 * t)) * szs;
+      px += launch.dx * fade;
+      py += launch.dy * fade;
+    } else {
       // Boss throw/laser: re-anchor the ORIGIN to the boss's hand, fading the shift
       // to zero as the projectile nears the ground so the LANDING still tracks the
       // target zombie. (The raw sim origin maps to a point down-left of the boss.)
@@ -781,6 +811,7 @@ export function syncProjectiles(scene: RaidScene) {
     if (!live.has(id)) {
       sp.destroy();
       scene.projSprites.delete(id);
+      scene.throwOffsets.delete(id);
     }
   }
 }
