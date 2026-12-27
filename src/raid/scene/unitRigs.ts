@@ -176,7 +176,8 @@ export function animateEnemyRig(
       tok.enemyActor.container.tint = tok.chargeSwell > 0
         ? chargeTint(tok.chargeSwell)
         : NO_TINT;
-      tok.root.scale.set(szs * (1 + (CHARGE_SWELL_BY_KEY[u.sourceKey] ?? CHARGE_SWELL) * tok.chargeSwell));
+      const scale = u.state === "structure" ? tok.placement?.perchScale : tok.placement?.groundScale;
+      tok.root.scale.set(szs * (scale ?? 1) * (1 + (CHARGE_SWELL_BY_KEY[u.sourceKey] ?? CHARGE_SWELL) * tok.chargeSwell));
     }
     // THE SMOKE BOMB WIND-UP (Endless ninjas): smoke gathers round the ninja and it greys
     // out, thicker and faster as the bomb nears, so the player sees it coming for the
@@ -200,11 +201,11 @@ export function animateEnemyRig(
     }
     // Remember where a flanking ninja stands, for the cloud when it bombs back.
     if (u.alive && u.isFlanker) scene.flankAt.set(u.id, { x: sx, y: sy + tok.topY * 0.5 * szs });
-    // The Ringmaster's direct hop travels slightly right from the circus car.
-    // Using that delta as his facing mirrors the asymmetric rig, leaving his
-    // body to the zombies' left and his long whip over the combat origin.
-    if (u.sourceKey === CIRCUS_BOSS_KEY &&
-        (u.state === "descending" || u.state === "hold" || u.state === "fight")) {
+    // Face the attackers during the Ringmaster's hop and when backing up
+    // for the pirate duel. Mirroring on the retreat detaches the HP bar.
+    const backingAway = u.state === "hold" && scene.sim.duel && !u.chargeCfg && !u.isBoss;
+    if (backingAway || (u.sourceKey === CIRCUS_BOSS_KEY &&
+        (u.state === "descending" || u.state === "hold" || u.state === "fight"))) {
       tok.enemyActor.setFacingFromDelta(-1);
     } else if (Math.abs(u.vx) > 6) {
       tok.enemyActor.setFacingFromDelta(u.vx);
@@ -304,9 +305,9 @@ export function animateFrameActor(
       tok.chargeSwell = vgFrac;
       const kind = u.magicCfg ? "magic" : u.chargeCfg?.effect;
       tok.frameActor.sprite.tint = vgFrac > 0 ? vgChargeTint(kind, vgFrac) : NO_TINT;
-      // Only the knight swells. The dragon gathers fire at its mouth and Zedzox swirls
-      // magic above his fist instead (owner, 2026-11-13; stepVideoGameFx).
-      tok.root.scale.set(szs * (1 + (kind === "shieldSlam" ? 0.14 : 0) * vgFrac));
+      // Only the knight swells. Magic and fire tint without undoing
+      // the wizard's window fit (owner, 2026-11-13; stepVideoGameFx).
+      if (kind === "shieldSlam") tok.root.scale.set(szs * (1 + 0.14 * vgFrac));
     }
     const seen = tok.frameActor.seenSlamSeq;
     tok.frameActor.seenSlamSeq = u.chargeSlamSeq;
@@ -382,7 +383,7 @@ export function drawUnitBars(scene: RaidScene, f: LayoutFrame, u: SimUnit, tok: 
   // Shield Bar: a blue strip over the top of the Life bar, its own quantity. It brings
   // an owned zombie's bar up even at full Life, since there is something to read.
   const shieldFrac = Math.min(1, Math.max(0, (u.shield ?? 0) / u.maxHp));
-  const hpShown = u.alive && u.state !== "carried" &&
+  const hpShown = u.alive && u.state !== "carried" && !tok.heldAt &&
     (u.team === "enemy" || frac < 1 || shieldFrac > 0);
   const hpKey = hpShown ? Math.round(frac * 400) + 401 * Math.round(shieldFrac * 100) : -1;
   if (hpKey !== tok.hpKey) {

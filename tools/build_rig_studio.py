@@ -64,8 +64,8 @@ SCENE = {
     "groundNudgeF": 0.2,
     "unitGroundNudgeF": 0.22,
     "fieldInsetFX": 0.1,
-    "bossHScale": {"FarmStageActorBoss": 0.8, "HalloweenStageActorBoss": 0.9},
-    "enemyHScale": {"HalloweenStageActorMinion1": 0.63},
+    "bossHScale": {"FarmStageActorBoss": 0.8, "RobotStageActorBroBot": 0.8, "HalloweenStageActorBoss": 0.9},
+    "enemyHScale": {"HalloweenStageActorMinion1": 0.63, "ValentinesDayStageActorMinion1": 0.52},
     # Where a unit actually STANDS in an invasion, from src/raid/BattleSim.ts. The lane is
     # FIELD_W wide and RaidScene.mapX insets it by fieldInsetFX at each end.
     "fieldW": 1000,

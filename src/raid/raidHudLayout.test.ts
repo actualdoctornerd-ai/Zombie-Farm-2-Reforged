@@ -1,9 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { computeRaidHudLayout } from "./raidHudLayout";
+import { clearRaidPerch, computeRaidHudLayout } from "./raidHudLayout";
 
 const noInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 describe("raid HUD layout", () => {
+  it("keeps the header off a high perch without moving the controls", () => {
+    const hud = computeRaidHudLayout(844, 390, { ...noInsets, left: 47, right: 47 }, true);
+    const original = { ...hud };
+    clearRaidPerch(hud, 640, 32);
+    expect(hud.headerWidth).toBeLessThan(640);
+    expect(hud.rightFaceX + 24).toBeLessThan(hud.headerWidth);
+    expect(hud.rightBarX - hud.leftBarX - hud.barWidth).toBeGreaterThanOrEqual(170);
+    expect(hud.leftBarX).toBeGreaterThanOrEqual(55);
+    expect(hud.retreatRightMargin).toBe(original.retreatRightMargin);
+    expect(hud.abilityLeft).toBe(original.abilityLeft);
+  });
+
+  it("retains the full header when a perch already clears it", () => {
+    const hud = computeRaidHudLayout(960, 540, noInsets, false);
+    const original = { ...hud };
+    clearRaidPerch(hud, 690, 90);
+    expect(hud).toEqual(original);
+  });
+
   it("keeps raid chrome outside notches and the home indicator", () => {
     const layout = computeRaidHudLayout(
       844,

@@ -433,9 +433,8 @@ export interface MegaBotView {
   /** Screen points the fireballs left from, captured at launch. */
   launchFrom: { x: number; y: number }[];
 }
-// Approximate attachment/contact point along hazard_trapeze_girl.png's 358px width.
-// The ropes occupy x=0..~280 and the artist's grabbing body is centered near x=300.
-export const TRAPEZE_ARTIST_X = 300;
+// Midpoint of the two palms in the 358x70 trapeze, relative to the rope anchor (0,31).
+export const TRAPEZE_GRIP = { x: 350, y: 45 - 31 };
 // Per-boss height multipliers (by enemy source key) for bosses that read wrong at the
 // shared BOSS_H. Old McDonnell is a chunky sprite that looms too large on his silo —
 // scaled down 20% to sit better on the structure.
@@ -464,9 +463,15 @@ export const ENEMY_H_SCALE: Record<string, number> = {
   // Halloween's succubus: fitted to the full enemy height her wide, flying silhouette
   // dwarfed the mummy and the hulk. Owner 2026-10-24: 30% smaller, then 10% more.
   HalloweenStageActorMinion1: 0.63,
+  // The chocolate serpent's cell is over three times wider than tall.
+  // At full height it covers more than half the field and the melee line.
+  ValentinesDayStageActorMinion1: 0.52,
 };
 export const BOSS_H_SCALE: Record<string, number> = {
   FarmStageActorBoss: 0.8, // Old McDonnell — 20% smaller
+  // The connected elbow and fist span nearly two body widths at full reach.
+  RobotStageActorBroBot: 0.8,
+  BeachStageActorBoss: 0.78,
   // Zedzox. Measured against the others: every boss fits to BOSS_H, but the rig bounds
   // are what render, and his came out 174px where Felix Wonky and Goffy are both 161 —
   // 8% over, which on a pixel-art wizard standing against pixel-art masonry reads as a
@@ -524,9 +529,11 @@ export const PERCH_TWEAK: Record<number, { dx?: number; dy?: number }> = {
   2: { dy: 0.32 }, // Lawyers: existing correction + another half-height down
   3: { dy: 0.095 }, // Pirates: about one quarter of the boss's rendered height down
   4: { dy: 0.12 }, // Ninjas: too high on the structure
-  5: { dy: 0.31 }, // Robots: another ~40% of the boss's rendered height down
-  6: { dx: -0.03, dy: 0.2 }, // Aliens (sky perch): too high; rides a UFO
-  7: { dx: -0.18, dy: 0.28 }, // Summer Break (sky perch): squid boss too far right + too high
+  5: { dy: 0.245 }, // Robot platform top at y=127..154, above the striped lip.
+  // The UFO is centred on its pilot, the squid starts at the board's
+  // left edge. Leave about 14 points beyond each complete silhouette.
+  6: { dx: 0.02, dy: 0.2 },
+  7: { dx: -0.12, dy: 0.28 },
   8: { dx: -0.14 }, // Circus: boss too far right on the car
   // Video Games: Zedzox belongs INSIDE the ruined wall's black window (top-right of
   // the gatehouse, above the arch dome), not standing on the bricks — his 96×96 frames
@@ -668,6 +675,7 @@ export interface EnemyFrameSet {
 
 export interface Token {
   root: Container;
+  placement?: import("./enemyPlacement").EnemyPlacement;
   actor?: RaidActor; // player zombie rig (walk animation)
   enemyActor?: EnemyActor; // enemy rig (idle bob / walk / limb animation)
   frameActor?: {
@@ -715,6 +723,7 @@ export interface Token {
   /** Where on screen the Trapeze Artist last carried this zombie (null when not held), and
    *  the seconds it has been falling since she let go. See heldDropOffset. */
   heldAt: { x: number; y: number } | null;
+  swingFrom?: { x: number; y: number };
   dropT: number;
   stoned?: boolean;
   /** Zanta's sleigh, built the first time he boards it (Slay Ride). */
