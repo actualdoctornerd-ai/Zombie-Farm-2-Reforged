@@ -1,15 +1,28 @@
 import { describe, expect, it } from "vitest";
+import zombies from "../../public/assets/zombies.json";
+import models from "../../public/assets/zombie/models.json";
 import {
   zombieFarmScale,
   zombieRaidHeightScale,
 } from "./displayScale";
 
 describe("zombie display sizing", () => {
-  it("keeps regular, brute, and headless bodies on the same actor scale", () => {
+  it("keeps Regular and Headless bodies on the same scale", () => {
     expect(zombieFarmScale("Regular", "Green", "ZombieActorRegularTier1")).toBe(0.9);
-    expect(zombieFarmScale("Large", "Green", "ZombieActorLargeTier1")).toBe(0.9);
     expect(zombieFarmScale("Headless", "Green", "ZombieActorHeadlessTier1")).toBe(0.9);
   });
+
+  // Use the catalog class as well as the group. Zomviking is a Special, but
+  // Zanta and the scarecrow are also Large Specials with Regular-sized rigs.
+  const rigs: Record<string, { scale: number }> = models;
+  const families = ["Regular", "Female", "Small", "Large"];
+  it.each(zombies.filter(z => families.includes(z.group) && rigs[z.key]))(
+    "preserves the prepared scale of $key on the farm and in raids", ({ group, className, key }) => {
+      expect(zombieFarmScale(group, className, key)).toBeCloseTo(rigs[key].scale);
+      expect(zombieRaidHeightScale(group, className, key, 82, 82))
+        .toBeCloseTo(rigs[key].scale / rigs.ZombieActorRegularTier1.scale);
+    }
+  );
 
   it("steps female, garden, and small families down in order", () => {
     const female = zombieFarmScale("Female", "Green", "ZombieActorGirlTier1");

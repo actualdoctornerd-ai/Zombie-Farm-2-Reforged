@@ -541,6 +541,11 @@ the section headings stick to the top of the column.
 
 #### Labelling a zombie's top (raid sizing)
 
+Farm and raid sizing share the proportions in `src/zombie/displayScale.ts`.
+Brutes (including Zomviking) use 1.15 and Amazombie uses 1.10 against a Regular's
+0.90, matching `scale_of` in `tools/prep_zombie_models.py`. A Special's combat
+group alone doesn't determine its silhouette. Zanta, for instance, stays at 0.90.
+
 A raid fits every zombie's whole silhouette into one unit box, which is right until a rig
 CARRIES something: the Admiral's plume, Zomtar's horns, the Master Ninjombie's raised
 blade. Measured flag and all, the zombie under it is squeezed small to make the prop fit.
