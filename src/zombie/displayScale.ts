@@ -25,7 +25,6 @@ const SPECIAL_SCALE: Readonly<Record<string, number>> = {
 };
 
 export function zombieFarmScale(group: string, className: string, key: string): number {
-  if (key === "ZombieActorGirlTier3") return 1.1; // Amazombie's taller body
   if (className === "Special" || className === "Yellow") {
     // A named special keeps Regular size whatever family it fights as (a Large
     // MerZombie, a Headless Zombie Bot) — its rig was authored at that size. The one

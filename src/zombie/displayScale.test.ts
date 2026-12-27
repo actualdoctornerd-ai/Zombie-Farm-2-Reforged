@@ -16,7 +16,13 @@ describe("zombie display sizing", () => {
   // Zanta and the scarecrow are also Large Specials with Regular-sized rigs.
   const rigs: Record<string, { scale: number }> = models;
   const families = ["Regular", "Female", "Small", "Large"];
-  it.each(zombies.filter(z => families.includes(z.group) && rigs[z.key]))(
+  const amazon = "ZombieActorGirlTier3";
+  it("keeps Amazombie at the Girl display size despite her larger model metadata", () => {
+    const { group, className } = zombies.find(z => z.key === amazon)!;
+    expect(zombieFarmScale(group, className, amazon)).toBe(0.8);
+    expect(zombieRaidHeightScale(group, className, amazon, 82, 82)).toBeCloseTo(0.8 / 0.9);
+  });
+  it.each(zombies.filter(z => families.includes(z.group) && rigs[z.key] && z.key !== amazon))(
     "preserves the prepared scale of $key on the farm and in raids", ({ group, className, key }) => {
       expect(zombieFarmScale(group, className, key)).toBeCloseTo(rigs[key].scale);
       expect(zombieRaidHeightScale(group, className, key, 82, 82))
