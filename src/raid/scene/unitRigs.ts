@@ -220,16 +220,17 @@ export function animateEnemyRig(
     // carry a tail, while the generic thrust is driven by the cooldown window and has
     // none. Holding McDonnell's generic thrust at his 0.6 tail parks him 98% of the
     // way through the lunge, frozen there until his first blow lands.
-    const enemyBase = attackClipTimeBase("enemy", u.sourceKey, u.attackName);
+    const attackName = u.attackName || tok.primaryPoseName;
+    const enemyBase = attackClipTimeBase("enemy", u.sourceKey, attackName);
     const enemySourceRotated = enemyBase === null
-      ? enemyProceduralPoseIsSourceRotated(u.attackName)
+      ? enemyProceduralPoseIsSourceRotated(attackName)
       : enemyBase === "source";
     const atkProg = attackProgress(
       tok.atkPhase, visualAttackMs,
       postContactTail(u.attackDamageTiming, enemySourceRotated)
     );
     let attack: EnemyAttackPose | null = enemyFighting
-      ? { atkProg, damageTiming: u.attackDamageTiming, attackName: u.attackName }
+      ? { atkProg, damageTiming: u.attackDamageTiming, attackName }
       : null;
     // Perched boss: a simple throw swing — the arm cocks and swings forward as the
     // throw winds up, releasing (peak reach) as the projectile launches. Map the

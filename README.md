@@ -596,6 +596,10 @@ substitution is a no-op until the clip itself differs, and `src/rigClips.test.ts
 that both ways (installing the BUILT-IN clip changes nothing; an edited one moves the
 rig). `src/raid/clipRuntime.ts` is the seam.
 
+An enemy with an averaged, unnamed basic attack uses its primary catalog move for
+the pose and its timing. For example, the Lumberjack can play `attack:LumberjackSlice`.
+An explicit move takes precedence. The renderer never rolls combat effects.
+
 Two known gaps: the named "special" zombies are composed at runtime by
 `mergeSpecialZombieModel` and so are not in the rig list, and the ABILITY clips are still
 reference material — a zombie's heal/smash/wind-up and a perched boss's throw/ability are
