@@ -3,8 +3,8 @@
 > **Security status (2026-07-28):** the anti-cheat gaps that made protocol v3 fun-only are
 > closed — raid/Epic Boss outcomes are server-verified by deterministic replay, all mutation
 > routes are serialized through the writer lease's active-operation lock, and the free-plow XP
-> loop is gone. The rescue hazards are simulated by the server since raid ruleset version 97
-> (current version **97**); `/raid/finish` still accepts `clientWin`/`clientLosses`, which can
+> loop is gone. The rescue hazards are simulated by the server since raid ruleset 97
+> (current version **98**); `/raid/finish` still accepts `clientWin`/`clientLosses`, which can
 > only worsen the submitting player's own reward or keep a zombie alive; see the concession-fallback limitation in `../SECURITY.md`. Fertilization remains
 > client-asserted by design so its animation is immediate without another server request. This
 > accepted exception can only inflate time-gated vegetable gold; Life Force raises the fertilized

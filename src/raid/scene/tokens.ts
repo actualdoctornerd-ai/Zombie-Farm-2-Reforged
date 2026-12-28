@@ -292,7 +292,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
     hitFlash: 0, chargeSwell: 0, heldAt: null, dropT: 0, deathAnim: -1, emerged: false, hpKey: -1, chargeKey: -1,
     smashSlam: -1, wasSmashWindup: 0, actorBaseScale, actorBaseY,
     healFxSeq: 0, healCastSeq: 0, healPose: 0, laserFxSeq: 0,
-    explodeFxSeq: 0, unwrapFxSeq: 0, lastLaughFxSeq: 0, phaseFxSeq: 0, teleportFxSeq: 0, fuseT: 0, stunT: STUN_PRIMED,
+    explodeFxSeq: 0, reviveFxSeq: 0, unwrapFxSeq: 0, lastLaughFxSeq: 0, phaseFxSeq: 0, teleportFxSeq: 0, fuseT: 0, stunT: STUN_PRIMED,
   };
 }
 

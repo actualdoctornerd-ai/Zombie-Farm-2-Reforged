@@ -122,6 +122,7 @@ export interface SimUnit {
   usedAbilities: string[]; // one-use activated abilities already consumed
   resurrectUsed: boolean; // automatic Resurrect latch: every banked revive is spent
   resurrectsUsed: number; // revives cast this fight (Resurrect II banks two)
+  reviveFxSeq: number; // increments when a Resurrect stands this unit back up (renderer trigger)
   unwrapUsed: boolean; // Unwrapped spent: the next killing blow is final
   unwrapFxSeq: number; // increments when this unit gets back up from Unwrapped (renderer trigger)
   lastLaughFxSeq: number; // increments when this unit's Last Laugh goes off (renderer trigger)
@@ -619,6 +620,7 @@ export function toSim(u: CombatUnit, i: number): SimUnit {
     usedAbilities: [],
     resurrectUsed: false,
     resurrectsUsed: 0,
+    reviveFxSeq: 0,
     unwrapUsed: false,
     unwrapFxSeq: 0,
     lastLaughFxSeq: 0,

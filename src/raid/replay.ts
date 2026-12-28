@@ -1371,7 +1371,11 @@ import type { RaidOutcome } from "./types";
 // kept fighting there, and could be recorded dead. All three are pinned at /raid/start and
 // their taps are transcribed (`grabberTap`, `crabTap`, `megaBotTap`), each saying whether it
 // was a mouse click (hazardTaps.ts). Those three invasions replay differently from v96.
-export const RAID_RULESET_VERSION = 97;
+// 98 (owner, 2026-12-26: "enemies dying so fast that the resurrect does not happen"): when a
+// fight ends, every living zombie with a Resurrect still banked spends it on whoever is down,
+// even one that never left the deploy queue (resurrectAtFightEnd). A retreat does not count.
+// The fight itself is unchanged; only who survives it can differ from v97.
+export const RAID_RULESET_VERSION = 98;
 export const RAID_TICK_MS = 50;
 /** The ORDINARY fight's clock in ticks (four minutes). A fight carries its own
  *  (`BattleSim.timeLimitMs`, six minutes on the dual invasions); `maxTicksFor` reads it. */

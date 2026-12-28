@@ -740,6 +740,7 @@ export interface Token {
   healPose: number; // seconds remaining in the arms-overhead healing pose
   laserFxSeq: number; // last automatic laser event rendered for this unit
   explodeFxSeq: number; // last self-destruct blast rendered for this unit
+  reviveFxSeq: number; // last Resurrect rendered for this unit
   unwrapFxSeq: number; // last Unwrapped get-up rendered for this unit (the Mummy)
   lastLaughFxSeq: number; // last Last Laugh burst rendered for this unit (JackoZombie)
   phaseFxSeq: number; // last Phase save rendered (Secret Boss Zombie)

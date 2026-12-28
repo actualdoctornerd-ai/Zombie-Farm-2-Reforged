@@ -60,7 +60,7 @@ import { snapshot, restore } from "./sim/snapshot";
 import {
   activatedStatus, nextInGroup, activatedGroupStatus, teamAbilityStatus, teamTotals,
   refreshTeamAuras, activate, stepWindup, ramTargetFor, deployMiniBuddy, resurrectsLeft,
-  canResurrect, stepResurrect, stepDefenderResurrect, stepHealing, sleighCrash,
+  canResurrect, stepResurrect, resurrectAtFightEnd, stepDefenderResurrect, stepHealing, sleighCrash,
 } from "./sim/abilities";
 import {
   standsDown, stepDuel, stepSlamCharge, stepStacks, bubbleCast, bubbleAction, bubbleProgress,
@@ -1027,6 +1027,7 @@ export class BattleSim {
       this.outOfTime = !wiped && !cleared && !healersOnly;
       this.finished = true;
     }
+    if (this.finished) resurrectAtFightEnd(this);
     return !this.finished;
   }
 

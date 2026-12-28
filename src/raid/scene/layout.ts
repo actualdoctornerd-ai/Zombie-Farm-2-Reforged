@@ -472,12 +472,14 @@ function updateUnitLife(
     // Without this the rig stayed in its head-pop pose for the rest of the fight
     // (a revived zombie stood up headless), and a second death played no poof
     // because `deathAnim` never returned to its "not dying" value.
-    if (tok.deathAnim >= 0) {
+    //
+    // `reviveFxSeq` catches the revive with no death on screen before it: a zombie that
+    // fell on the deciding tick and was stood up on that same tick (resurrectAtFightEnd).
+    if (tok.deathAnim >= 0 || u.reviveFxSeq > tok.reviveFxSeq) {
+      tok.reviveFxSeq = u.reviveFxSeq;
       tok.deathAnim = -1;
       tok.actor?.markAlive();
-      // …and the pillar the source raises over the revived zombie. This edge IS the
-      // revival (only Resurrect brings a unit back out of the dead branch), so no
-      // separate sim signal is needed for it.
+      // …and the pillar the source raises over the revived zombie.
       spawnLightPillar(scene, sx + tok.hpCenterX * szs);
       scene.onStrike?.({ team: "player", sfxFile: "resurrect.mp3" });
     }

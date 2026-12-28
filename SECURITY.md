@@ -27,7 +27,7 @@ Please give a reasonable window before disclosing publicly.
 ## Scope and status
 
 This document describes the current source tree at gameplay protocol v3 (client integrity
-version 5, raid ruleset version 97). It covers authentication, sessions, the exclusive writer
+version 5, raid ruleset version 98). It covers authentication, sessions, the exclusive writer
 lease, social features, gameplay commands, persistence, economy, farms, quests, raids, Epic
 Boss runs, the Black Market, rate limiting, and operational controls.
 
@@ -183,9 +183,9 @@ them reaches the trail.
   (`buildPinnedV3Raid`): player/enemy units, boss throw/specials, summon and wall templates,
   and concentration. The pinned config and `ruleset_version` are stored on the session
   (migrations `0016`, `0017`, `0027`). Since ruleset
-  97 (current version 97) that includes the rescue hazards: the `grabber`, `crab` and `megaBot` fields
+  97 (current version 98) that includes the rescue hazards: the `grabber`, `crab` and `megaBot` fields
   are pinned and simulated server-side.
-- `/raid/finish` requires a matching `rulesetVersion` (`RAID_RULESET_VERSION = 97`; a mismatch
+- `/raid/finish` requires a matching `rulesetVersion` (`RAID_RULESET_VERSION = 98`; a mismatch
   returns `409 stale_ruleset` and closes the session), rejects a `finalTick` beyond the paced
   elapsed real time (`future_finish`), then **replays** the pinned sim with the submitted input
   transcript and derives `win`/`survivors`/`losses`/`retreated`, subject to the one-way

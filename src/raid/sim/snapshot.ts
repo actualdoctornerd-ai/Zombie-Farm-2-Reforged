@@ -97,6 +97,7 @@ export function restore(sim: BattleSim, snapshot: BattleSimSnapshot): void {
     blastSpin: u.blastSpin ?? 0,
     usedAbilities: [...(u.usedAbilities ?? [])],
     resurrectUsed: u.resurrectUsed ?? false,
+    reviveFxSeq: u.reviveFxSeq ?? 0,
     resurrectsUsed: u.resurrectsUsed ?? (u.resurrectUsed ? 1 : 0),
     unwrapUsed: u.unwrapUsed ?? false,
     unwrapFxSeq: u.unwrapFxSeq ?? 0,

@@ -102,6 +102,11 @@ Everything else in this section is implemented faithfully as of ruleset 26
 (`BattleSim.stepResurrect` / `resurrect`); the earlier ruleset-21 re-arm, which handed
 a revived exploder its fuse back, has been removed along with `SimUnit.abilityRearms`.
 
+**One deliberate addition (ruleset 98, owner 2026-12-26):** when a fight ends, every living
+holder with a revive still banked spends it on whoever is down, wherever the holder stands
+(`resurrectAtFightEnd`). Quick wins used to end before a healer left the deploy queue. A retreat
+does not count.
+
 ## The beam-down pillar (2026-08-14)
 
 Reported from play: "a large pillar of white light that shrinks and fades horizontally"

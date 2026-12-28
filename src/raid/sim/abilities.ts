@@ -2,11 +2,12 @@
 // auras, Mini Buddy, resurrection and healing. Split out of BattleSim.ts.
 import type { BattleSim } from "../BattleSim";
 import { ACTIVATED_ABILITY, resurrectCharges } from "../../zombie/abilities";
+import { getsBackUp } from "../../zombie/boundlessVitality";
 import {
   deriveAttackIntervalMs, deriveHitDamage, deriveMaxHp, protectReduction, POWER_PER_STR,
 } from "../combatStats";
 import {
-  CENTER_Y, COMBAT_ZONE_DEPTH, ENEMY_SPAWN_X, HEAL_AOE_MS, HEAL_BLOOM_MS, HEAL_BLOOM_POWER_MULT, HEAL_POWER_MULT, MINI_CARRIER_STUN_MS,
+  CENTER_Y, CHARGE_X, COMBAT_ZONE_DEPTH, ENEMY_SPAWN_X, HEAL_AOE_MS, HEAL_BLOOM_MS, HEAL_BLOOM_POWER_MULT, HEAL_POWER_MULT, MINI_CARRIER_STUN_MS,
   MINI_ENEMY_STUN_MS, MINI_MOUNT_MS, SLAY_RIDE_STUN_MS_PER_REINDEER, SLAY_RIDE_TEAM, advanceSpeed,
 } from "./constants";
 import type { SimUnit } from "./units";
@@ -384,6 +385,41 @@ export function stepResurrect(sim: BattleSim): Set<string> {
   }
   return cast;
 }
+
+/** Settle the backlog when the fight is over (owner, 2026-12-26, ruleset 98): every revive
+ *  still banked is spent on whoever is still down. `stepResurrect` only sees holders already
+ *  out on the field, before the tick's blows land, so a fight won quickly used to bury
+ *  zombies a healer still queued at the back could have saved, along with anyone who fell on
+ *  the deciding tick. The fight is over, so where the holder stands does not matter: queued,
+ *  stunned, behind a wall or carried off, it casts as long as it is alive and unspent.
+ *
+ *  Zombies that will be lost come first, latest to fall first as in battle. One that gets up
+ *  by itself (Boundless Vitality) is never worth a revive, and a loaned zombie goes last.
+ *  A revived holder is spent, so nothing chains. A retreat never gets here: the army ran. */
+export function resurrectAtFightEnd(sim: BattleSim): void {
+  const corpses = sim.fallen
+    .map((id) => sim.players.find((p) => p.id === id))
+    .filter((p): p is SimUnit => !!p && !p.alive && !getsBackUp(p.abilities))
+    .reverse()
+    .sort((a, b) => Number(!!a.loaned) - Number(!!b.loaned));
+  if (!corpses.length) return;
+  const holders = sim.players.filter((p) => p.alive && !p.resurrectUsed && resurrectCharges(p.abilities) > 0);
+  let revived = 0;
+  for (const healer of holders) {
+    while (!healer.resurrectUsed && corpses.length) {
+      const corpse = corpses.shift()!;
+      resurrect(sim, healer, corpse);
+      // Every revive lands on the charge spot. In battle they walk off it one by one; here
+      // they would march out stacked on top of each other, so they file up behind it.
+      corpse.x = corpse.prevX = CHARGE_X - REVIVE_FILE_GAP * revived;
+      corpse.y = corpse.prevY = CENTER_Y + (revived % 2 ? REVIVE_FILE_GAP / 2 : 0);
+      revived++;
+    }
+  }
+}
+
+/** Spacing between zombies stood up together by `resurrectAtFightEnd` (sim px). */
+const REVIVE_FILE_GAP = 44;
 
 /** A PvP DEFENDER's Resurrect: a living defending holder brings back the most recent
  *  fallen defender at full Life. It walks back in from the edge to its station (or

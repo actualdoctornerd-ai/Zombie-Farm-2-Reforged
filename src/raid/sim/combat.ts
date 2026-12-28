@@ -513,6 +513,7 @@ export function resurrect(sim: BattleSim, healer: SimUnit, defeated: SimUnit): v
   }
   if (resurrectCharges(defeated.abilities)) defeated.resurrectUsed = true;
   defeated.healFxSeq++;
+  defeated.reviveFxSeq++;
 }
 
 /** Apply an ordinary enemy hit through the recovered player-zombie one-shot floor. */
