@@ -85,4 +85,14 @@ describe("Rocky Rhino rung 5 pays Brock Coley", () => {
       expect.objectContaining({ key: "ZombieActorBrockColey", stored: true, received: true }),
     ]);
   });
+
+  it("binds every settlement statement correctly and stores no copy of the shed", async () => {
+    const { db, batched } = fakeDb(rows([], 3));
+    const res = await finish(db, "acct", { sessionId: "sess", finalTick: 200, inputs: [] }, 30_000, () => 0.99);
+    const statements = batched.flat();
+    for (const s of statements) expect(s.args.length, s.sql).toBe(s.sql.split("?").length - 1);
+    const stored = statements.find((s) => s.sql.includes("UPDATE epic_boss_sessions_v3"))!.args[1] as string;
+    expect(JSON.parse(stored)).not.toHaveProperty("storage");
+    expect(res.body.storage).toBeDefined();
+  });
 });

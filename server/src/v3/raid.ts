@@ -24,6 +24,7 @@ import objectRows from "../../../public/assets/placeables.json";
 import { shouldStoreEpicReward } from "../../../src/epicBoss/rewards";
 import { encodeReceivedZombie } from "../../../src/zombie/receivedReward";
 import { isLiveSessionCollision } from "./liveSessionRace";
+import { replaySettledResult, storedResultJson } from "./settledResult";
 import { FIRST_NIGHT, MAX_NIGHT, NIGHT_CONTINUE_WINDOW_MS, clampNight, hasNights, invasionRewardScale, nightBrainLuck, nightGoldShare, nightZombieLuck } from "../../../src/raid/halloweenNights";
 
 const DEFAULT_COOLDOWN_MS = 2 * 60 * 60 * 1000;
@@ -498,7 +499,7 @@ export async function finishRaid(
     .bind(body.sessionId, accountId).first<SessionRow>();
   if (!session) return { status: 404, body: { error: "bad_session" } };
   if (session.result_json) {
-    return { status: 200, body: { ...parse<Record<string, unknown>>(session.result_json, {}), serverTime: now } };
+    return replaySettledResult(db, accountId, session.result_json, now);
   }
   if (session.finished_at) return { status: 409, body: { error: "already_finished" } };
   // NO expiry gate here on purpose — see RAID_TTL_MS. A session still holding its
@@ -906,7 +907,7 @@ export async function finishRaid(
     inventory: core.inventory, storage: core.storage, raidProgress: progress, raidTiers: tiers, cropUnlocks, revival,
     periodicQuests, ...(night > FIRST_NIGHT ? { night } : {}), ...(nightOffer ? { nightOffer } : {}),
     rulesetVersion: RAID_RULESET_VERSION };
-  const resultJson = JSON.stringify(result);
+  const resultJson = storedResultJson(result);
   const guard = "EXISTS (SELECT 1 FROM raid_sessions_v3 s WHERE s.id = ? AND s.result_json = ?)";
   const statements: D1PreparedStatement[] = [
     db.prepare(`UPDATE raid_sessions_v3 SET finished_at = ?, result_json = ?, config_json = ${CONFIG_SPENT}
@@ -983,7 +984,7 @@ export async function finishRaid(
   if ((committed[0]?.meta.changes ?? 0) !== 1) {
     const raced = await db.prepare("SELECT result_json FROM raid_sessions_v3 WHERE id = ?").bind(session.id).first<{ result_json: string | null }>();
     return raced?.result_json
-      ? { status: 200, body: { ...parse<Record<string, unknown>>(raced.result_json, {}), serverTime: now } }
+      ? replaySettledResult(db, accountId, raced.result_json, now)
       : { status: 409, body: { error: "state_conflict" } };
   }
   return { status: 200, body: result };
@@ -1022,7 +1023,7 @@ async function settlePractice(
     raidTiers: parse<Record<string, number>>(raidState.tier_json ?? "{}", {}),
     revival: null, rulesetVersion: RAID_RULESET_VERSION,
   };
-  const resultJson = JSON.stringify(result);
+  const resultJson = storedResultJson(result);
   const guard = "EXISTS (SELECT 1 FROM raid_sessions_v3 s WHERE s.id = ? AND s.result_json = ?)";
   const committed = await db.batch([
     db.prepare(`UPDATE raid_sessions_v3 SET finished_at = ?, result_json = ?, config_json = ${CONFIG_SPENT}
@@ -1041,7 +1042,7 @@ async function settlePractice(
     const raced = await db.prepare("SELECT result_json FROM raid_sessions_v3 WHERE id = ?").bind(session.id)
       .first<{ result_json: string | null }>();
     return raced?.result_json
-      ? { status: 200, body: { ...parse<Record<string, unknown>>(raced.result_json, {}), serverTime: now } }
+      ? replaySettledResult(db, accountId, raced.result_json, now)
       : { status: 409, body: { error: "state_conflict" } };
   }
   return { status: 200, body: result };

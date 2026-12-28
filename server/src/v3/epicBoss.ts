@@ -24,6 +24,7 @@ import { ARMY_CAP, CONCENTRATION_KEY } from "../../../src/raid/RaidCatalog";
 import { BRAIN_TICKET_KEY } from "../../../src/raid/eliteInvasion";
 import { RAID_RULESET_VERSION } from "../../../src/raid/replay";
 import { isLiveSessionCollision } from "./liveSessionRace";
+import { replaySettledResult, storedResultJson } from "./settledResult";
 import { mergeRaidLosses, readClientLosses } from "./raid";
 import { encodeReceivedZombie } from "../../../src/zombie/receivedReward";
 import { endlessMaxVetRankOf } from "../../../src/raid/endlessPerks";
@@ -391,7 +392,7 @@ export async function finish(
     .bind(body.sessionId, accountId).first<SessionRow>();
   if (!session) return { status: 404, body: { error: "bad_session" } };
   if (session.result_json) {
-    return { status: 200, body: { ...parse<Record<string, unknown>>(session.result_json, {}), serverTime: now } };
+    return replaySettledResult(db, accountId, session.result_json, now);
   }
   if (session.finished_at) return { status: 409, body: { error: "already_finished" } };
   if (now >= session.expires_at) {
@@ -596,7 +597,7 @@ export async function finish(
     storage: core.storage, ownedPets: core.ownedPets, survivors, losses, quests, questChanges, newZombies,
     ...(spared.length ? { sparedLosses: spared } : {}) };
   if (leveledUp) Object.assign(result, { lastRaidAt: 0 });
-  const resultJson = JSON.stringify(result);
+  const resultJson = storedResultJson(result);
   const guard = "EXISTS(SELECT 1 FROM epic_boss_sessions_v3 s WHERE s.id=? AND s.result_json=?)";
   const statements: D1PreparedStatement[] = [
     db.prepare(`UPDATE epic_boss_sessions_v3 SET finished_at=?,result_json=?, config_json=${CONFIG_SPENT}
@@ -613,7 +614,7 @@ export async function finish(
       .bind(JSON.stringify({completed:quests.completed,progress:quests.progress}),now,accountId,session.id,resultJson),
   ];
   if (leveledUp) statements.push(db.prepare(`UPDATE raid_state_v3 SET last_started_at=0
-    WHERE account_id=? AND ${guard}`).bind(accountId,accountId,session.id,resultJson));
+    WHERE account_id=? AND ${guard}`).bind(accountId,session.id,resultJson));
   // The graveyard. An epic boss kills exactly as permanently as an invasion does, so
   // its dead are written to fallen_v3 on the same terms — otherwise the Memorial
   // Statue, which reads the authoritative graveyard and nothing else, tells a player
@@ -656,7 +657,7 @@ export async function finish(
     const raced = await db.prepare("SELECT result_json FROM epic_boss_sessions_v3 WHERE id=? AND account_id=?")
       .bind(session.id, accountId).first<{ result_json: string | null }>();
     return raced?.result_json
-      ? { status: 200, body: { ...parse<Record<string, unknown>>(raced.result_json, {}), serverTime: now } }
+      ? replaySettledResult(db, accountId, raced.result_json, now)
       : { status: 409, body: { error: "state_conflict" } };
   }
   return { status: 200, body: result };
