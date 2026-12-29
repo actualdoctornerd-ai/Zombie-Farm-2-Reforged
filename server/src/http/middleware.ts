@@ -68,3 +68,21 @@ export const haltSocialMutations: MiddlewareHandler<AppEnv> = async (
   if (await mutationsHalted(c)) return c.json({ error: "mutations_disabled" }, 503);
   await next();
 };
+
+/** Run `work` to its end even if the player's connection drops partway through.
+ *
+ *  Cloudflare cancels a request whose client has gone, `finally` blocks included. For a
+ *  writer-protected route that left `active_batch_id` set, and every raid start in the
+ *  next two minutes was answered `operation_in_progress` (players' reports, 2026-12-28).
+ *  Nothing here changes what a connected client receives. */
+export function surviveDisconnect<T>(
+  c: { executionCtx: { waitUntil(promise: Promise<unknown>): void } },
+  work: () => Promise<T>,
+): Promise<T> {
+  const running = work();
+  // The caller still sees a failure through `running`; this copy only keeps it alive.
+  const settled = running.then(() => undefined, () => undefined);
+  // Hono throws on `executionCtx` when a request is dispatched without one (unit tests).
+  try { c.executionCtx.waitUntil(settled); } catch { /* nothing to keep alive */ }
+  return running;
+}

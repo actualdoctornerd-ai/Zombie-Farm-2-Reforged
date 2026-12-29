@@ -41,7 +41,7 @@ import { MAX_PRESENTATION_BYTES, REQUEST_ENVELOPE_BYTES } from "./presentationLi
 import { CLIENT_INTEGRITY_VERSION, GAMEPLAY_PROTOCOL } from "../../src/net/protocol";
 import * as writer from "./v3/writer";
 import {
-  haltSocialMutations, requireAuth, writerCredential, writerProtectedMutation,
+  haltSocialMutations, requireAuth, surviveDisconnect, writerCredential, writerProtectedMutation,
 } from "./http/middleware";
 import {
   accountHash, endlessEnabled, rateLimit, slog, type App, type AppEnv,
@@ -276,24 +276,28 @@ app.use("*", async (c, next) => {
     }
     return next();
   }
-  const operationId = crypto.randomUUID();
-  const began = await writer.beginOperation(
-    c.env.DB, c.get("accountId"), c.get("sessionId"), credential, operationId, Date.now()
-  );
-  if (began === "writer_replaced") return c.json({ error: "writer_replaced" }, 423);
-  if (began === "operation_in_progress") {
-    slog("writer_operation_rejected", {
-      account: accountHash(c.get("accountId")),
-      path: c.req.path,
-      reason: began,
-    }, "warn");
-    return c.json({ error: "operation_in_progress", retryAfterMs: 250 }, 409);
-  }
-  try {
-    await next();
-  } finally {
-    await writer.endOperation(c.env.DB, c.get("accountId"), operationId, Date.now());
-  }
+  // Everything from taking the account's marker to clearing it outlives a dropped
+  // connection (see surviveDisconnect), so a player who loses signal is not locked out.
+  return surviveDisconnect(c, async () => {
+    const operationId = crypto.randomUUID();
+    const began = await writer.beginOperation(
+      c.env.DB, c.get("accountId"), c.get("sessionId"), credential, operationId, Date.now()
+    );
+    if (began === "writer_replaced") return c.json({ error: "writer_replaced" }, 423);
+    if (began === "operation_in_progress") {
+      slog("writer_operation_rejected", {
+        account: accountHash(c.get("accountId")),
+        path: c.req.path,
+        reason: began,
+      }, "warn");
+      return c.json({ error: "operation_in_progress", retryAfterMs: 250 }, 409);
+    }
+    try {
+      await next();
+    } finally {
+      await writer.endOperation(c.env.DB, c.get("accountId"), operationId, Date.now());
+    }
+  });
 });
 // The friend graph and gifts are account state too, and a gift claimed after a player
 // exported their farm would silently make their exported copy wrong. Freeze them on the

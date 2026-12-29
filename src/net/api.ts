@@ -352,6 +352,24 @@ async function req<T>(
   return data as T;
 }
 
+/** Waits between attempts to start a fight while the account is still saving. */
+export const START_BUSY_RETRY_MS = [300, 700, 1_500, 3_000];
+
+/** POST that starts a fight, waiting out `operation_in_progress`: the farm's own save is
+ *  still on the server, which refused this before doing anything, so asking again is safe.
+ *  Nothing else is retried. A lost connection in particular may have started the fight. */
+async function reqStart<T>(path: string, body: unknown): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await req<T>("POST", path, body);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== "operation_in_progress" ||
+          attempt >= START_BUSY_RETRY_MS.length) throw error;
+      await new Promise<void>((resolve) => setTimeout(resolve, START_BUSY_RETRY_MS[attempt]));
+    }
+  }
+}
+
 // ---- auth (called by auth.ts) -------------------------------------------
 /** Exchange a Google ID token (or a dev sub) for our session. Stores + returns it. */
 export async function authenticate(
@@ -843,7 +861,7 @@ export const raidStart = (
    *  the cooldown. Absent on every ordinary launch. */
   continueFrom?: string
 ) =>
-  req<{
+  reqStart<{
     ok: boolean;
     sessionId?: string;
     bypassed?: boolean;
@@ -879,7 +897,7 @@ export const raidStart = (
     expiresAt?: number;
     /** The Halloween night the server pinned (continuations only). */
     night?: number;
-  }>("POST", "/raid/start", {
+  }>("/raid/start", {
     useVoucher,
     raidId,
     orderedUnitIds,
@@ -915,11 +933,11 @@ export const endlessStart = (mode: "endless" | "nightmare", orderedUnitIds: stri
       if (location) dev = { devStartLocation: location, ...(devKey ? { devKey } : {}) };
     } catch { /* no storage */ }
   }
-  return req<{
+  return reqStart<{
     ok: boolean; sessionId?: string; mode?: "endless" | "nightmare"; wave?: number;
     fight?: Record<string, unknown>; brainCost?: number;
     rulesetVersion?: number; error?: string; stage?: "battle" | "boss-choice";
-  } & Partial<EndlessBossView>>("POST", "/endless/start", { mode, orderedUnitIds, startTier, ...(concentration ? { concentration: true } : {}), rulesetVersion: RAID_RULESET_VERSION, ...dev });
+  } & Partial<EndlessBossView>>("/endless/start", { mode, orderedUnitIds, startTier, ...(concentration ? { concentration: true } : {}), rulesetVersion: RAID_RULESET_VERSION, ...dev });
 };
 
 /** The brain revival an Endless run's end offers: the same shape as an invasion's. */
@@ -1053,7 +1071,7 @@ export const raidRevive = (sessionId: string, reviveIds: string[]) =>
  *  reward tiers — and returns it. The client ADOPTS this config wholesale (it builds
  *  its BattleSim from these exact units), so the verified replay cannot diverge. */
 export const pvpStart = (defenderId: string, orderedUnitIds: string[]) =>
-  req<{
+  reqStart<{
     ok: boolean;
     sessionId?: string;
     error?: string;
@@ -1063,7 +1081,7 @@ export const pvpStart = (defenderId: string, orderedUnitIds: string[]) =>
     serverTime?: number;
     /** Present on a `pair_limit` refusal. */
     limit?: number;
-  }>("POST", "/raid/pvp/start", {
+  }>("/raid/pvp/start", {
     defenderId,
     orderedUnitIds,
     rulesetVersion: RAID_RULESET_VERSION,
@@ -1281,7 +1299,7 @@ export const epicBossStart = (
   orderedUnitIds: string[],
   payment: import("../epicBoss/tokens").EpicBossPayment,
   concentration = false,
-) => req<{
+) => reqStart<{
   ok: true;
   sessionId: string;
   event: import("./protocol").EpicBossProjection;
@@ -1298,7 +1316,7 @@ export const epicBossStart = (
   /** The Life Force level the session's ability slots were pinned with (resumes echo the
    *  pinned one). Absent on a session opened before slots followed Life Force. */
   lifeForceLevel?: number;
-}>("POST", "/epic-boss/start", {
+}>("/epic-boss/start", {
   orderedUnitIds, payment, rulesetVersion: RAID_RULESET_VERSION,
   ...(concentration ? { concentration: true } : {}),
 });

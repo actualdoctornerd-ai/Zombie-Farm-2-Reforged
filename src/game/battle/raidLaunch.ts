@@ -225,7 +225,7 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
           if (gate.error === "locked") {
             deps.hud.showToast(`That invasion unlocks at level ${gate.unlockLevel ?? "?"}.`);
           } else if (gate.error === "raid_in_progress") {
-            deps.hud.showToast("Another invasion is already in progress.");
+            deps.hud.showToast("Another invasion is already in progress. If you aren't in one, reload the game.");
           } else if (gate.error === "no_voucher") {
             deps.hud.showToast("No Invasion Voucher to skip the cooldown.");
           } else if (gate.error === "no_brain_ticket") {
@@ -286,7 +286,7 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
           if (error.code === "cooldown") {
             deps.hud.showToast(`Invasion on cooldown — about ${Math.ceil((body.cooldownRemaining ?? 0) / 60000)} min left.`);
           } else if (error.code === "locked") deps.hud.showToast(`That invasion unlocks at level ${body.unlockLevel ?? "?"}.`);
-          else if (error.code === "raid_in_progress") deps.hud.showToast("Another invasion is already in progress.");
+          else if (error.code === "raid_in_progress") deps.hud.showToast("Another invasion is already in progress. If you aren't in one, reload the game.");
           else if (error.code === "no_voucher") deps.hud.showToast("No Invasion Voucher to skip the cooldown.");
           else if (error.code === "no_brain_ticket") deps.hud.showToast("No Brain Ticket for an elite invasion.");
           else if (error.code === "elite_unavailable") deps.hud.showToast("This invasion has tiers instead of Brain Tickets.");
@@ -302,6 +302,8 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
             deps.hud.showToast("The game has updated. Reload to keep raiding.", 6000);
             promptReload("The game has updated. Reload to keep raiding.");
           }
+          else if (error.code === "operation_in_progress") deps.hud.showToast("Your farm is still saving. Try again in a moment.");
+          else if (error.code === "offline") deps.hud.showToast("Couldn't reach the server. Check your connection, then try again.");
           else deps.hud.showToast(`The server could not start that invasion (${error.code}).`);
           // A dropped connection, a Worker hiccup or a rate-limit blip refuses nothing for
           // good: a Halloween night may simply be asked for again (see retryNightLaunch).
