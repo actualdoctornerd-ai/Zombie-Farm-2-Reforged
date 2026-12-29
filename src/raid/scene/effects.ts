@@ -3,10 +3,12 @@
 import type { RaidScene } from "../RaidScene";
 import { Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import {
-  ALIEN_LASER_SPRITE, BOSS_STRUCT_X, BOSS_STRUCT_Y, FIELD_W, laserInterval, SimUnit,
+  ALIEN_LASER_SPRITE, BOSS_STRUCT_X, BOSS_STRUCT_Y, FIELD_W, laserInterval, SimProjectile, SimUnit,
 } from "../BattleSim";
 import { RAID_TICK_MS } from "../replay";
 import { extrapolatePosition } from "../renderInterpolation";
+import { throwTarget } from "../sim/targeting";
+import { GARDEN_STATION_X, PROJ_HIT_FACTOR, ZOMBIE_HIT_R, hash, stringSeed } from "../sim/constants";
 import { newDamageTally, tallyDamage } from "../combatNumbers";
 import {
   BEAM_FADE_IN_S, BEAM_FADE_OUT_S, BEAM_LINGER_S, BEAM_PULSE_RAD_S, BEAM_SMOKE_S, BEAM_SMOKE_SCALE,
@@ -722,8 +724,97 @@ export function planThrownZombie(scene: RaidScene, sprite: string, url: string, 
   });
 }
 
+// Measure from the resting assembly on the actual perch. A fixed world
+// mark can land behind a wide boss once the stage fits him to the deck.
+function throwOrigin(scene: RaidScene) {
+  const boss = scene.sim.boss;
+  if (boss?.state !== "structure") return null;
+  const tok = scene.tokens.get(boss.id);
+  if (!tok?.enemyActor) return null;
+  // Layout has already fitted the token for this frame. Read its scale
+  // directly so this works with either the default or a fitted perch.
+  const scale = tok.root.scale.x;
+  const height = -tok.topY * scale;
+  const centre = tok.root.x + tok.hpCenterX * scale;
+  // The whip pulls the ringmaster's centre to the left. On the balcony,
+  // snow wall and board, clear the face with the larger thrown props.
+  const forward = boss.sourceKey === "HalloweenStageActorBoss" ||
+    boss.sourceKey === "NinjaStageActorBoss" || boss.sourceKey === "BeachStageActorBoss";
+  const reach = boss.sourceKey === "CircusStageActorBoss" ? 0.14 : forward ? 0.44 : 0.27;
+  return { x: centre - height * reach, y: tok.root.y - height * 0.54 };
+}
+
+export interface ThrowArc {
+  x: number; y: number;
+  start: number; duration: number;
+  aimX: number; aimY: number; vy: number; gravity: number;
+}
+
+function planThrow(
+  scene: RaidScene, pr: SimProjectile, origin: { x: number; y: number }, subTick: number, now: number,
+): ThrowArc | null {
+  // Sample the same back rank once. This is a visual hint, not a lock:
+  // a faster zombie can still outrun the shot or another can intercept.
+  const target = throwTarget(scene.sim);
+  const tok = target && scene.tokens.get(target.id);
+  // The sim uses semi-implicit Euler. Its y at a tick boundary
+  // lies on y0 + (vy + g*dt/2)t + gt²/2. Solve once for the
+  // descending crossing of the first row that can register a hit.
+  const vy = pr.vy + pr.gravity * RAID_TICK_MS / 2000;
+  const row = target && tok ? target.y - ZOMBIE_HIT_R - pr.spriteSize * PROJ_HIT_FACTOR : CENTER_Y;
+  const seconds = (Math.sqrt(vy * vy + 2 * pr.gravity * (row - pr.y)) - vy) / pr.gravity;
+  if (!(seconds > 0)) return null;
+  const r = bgRect(scene);
+  const x = (origin.x - r.left) / r.scale;
+  const y = (origin.y - r.top) / r.scale;
+  let aimX = (scene.mapX(pr.x + pr.vx * seconds) - r.left) / r.scale;
+  let aimY = (scene.mapProjY(CENTER_Y) - r.top) / r.scale;
+  let crossingMs = seconds * 1000;
+  if (target && tok) {
+    // Collision is tested at tick boundaries. The classic catch box
+    // sits above the feet. Match its upper edge to the rendered rig,
+    // leaving room for antennae and aiming lower on a Headless.
+    crossingMs = Math.ceil(crossingMs / RAID_TICK_MS) * RAID_TICK_MS;
+    const height = -tok.topY * scene.sizeScale() / r.scale;
+    const crown = target.isHeadless ? 0.72 : target.sourceKey === "ZombieActorGardenTier4" ? 0.8 : 0.91;
+    aimY = (tok.root.y - r.top) / r.scale - height * crown;
+    // Station Gardens stay in the shifted queue. For advancing units
+    // retain the capped lead and account for the first integration step.
+    const fixed = target.isGarden && Math.abs(target.x - GARDEN_STATION_X) < 1;
+    const leadX = pr.x + pr.vx * (crossingMs + RAID_TICK_MS) / 1000;
+    aimX = ((fixed ? tok.root.x : scene.mapX(leadX)) - r.left) / r.scale;
+    // A small velocity spread, stable across replays and independent
+    // of combat RNG. Never perturb the sprite after it leaves the hand.
+    aimX += (hash(stringSeed(pr.id)) * 2 - 1) * Math.min(4, height * 0.09);
+  }
+  // Project gravity with one isotropic field scale. Only initial
+  // velocity varies with the range, the perch and the flight time.
+  const gravity = pr.gravity * scene.scaleX() / r.scale;
+  const duration = Math.max(RAID_TICK_MS, crossingMs - subTick);
+  const time = duration / 1000;
+  return { x, y, aimX, aimY, gravity, vy: (aimY - y) / time - gravity * time / 2, start: now, duration };
+}
+
 export function syncProjectiles(scene: RaidScene) {
   const live = new Set<string>();
+  const sim = scene.sim;
+  const subTick = Math.min(RAID_TICK_MS, Math.max(0, scene.simAccumulatorMs));
+  const now = sim.elapsed + subTick;
+  if (sim.throwCount !== scene.drawnThrowCount) {
+    scene.drawnThrowCount = sim.throwCount;
+    scene.lastThrowMs = sim.elapsed;
+    const origin = throwOrigin(scene);
+    if (origin) {
+      // Sim projectiles have already travelled for a tick on their first
+      // render. Only correct newly launched ordinary lobs, never lasers.
+      for (const pr of sim.projectiles) {
+        if (scene.projSprites.has(pr.id) || !pr.gravity ||
+            !sim.bossThrow?.options.some(option => option.sprite === pr.sprite)) continue;
+        const arc = planThrow(scene, pr, origin, subTick, now);
+        if (arc) scene.throwArcs.set(pr.id, arc);
+      }
+    }
+  }
   const s = scene.scaleX();
   // Tokens are laid out at `tok.root.scale.set(sizeScale())`, so a unit's real
   // on-screen height is its authored height TIMES this viewport factor. It cannot be
@@ -761,11 +852,21 @@ export function syncProjectiles(scene: RaidScene) {
       sp.width = size;
       sp.height = size;
     }
-    sp.rotation = pr.rot;
-    const visual = extrapolatePosition(pr.x, pr.y, pr.vx, pr.vy, scene.simAccumulatorMs, RAID_TICK_MS);
-    let px = scene.mapX(visual.x);
-    let py = scene.mapProjY(visual.y);
-    {
+    const launch = scene.throwArcs.get(pr.id);
+    let px: number, py: number;
+    if (launch) {
+      // A miss continues below the line until the sim retires it. Neither
+      // the boss moving nor resizing the viewport changes the flight.
+      const r = bgRect(scene);
+      const ms = Math.max(0, now - launch.start), t = ms / 1000;
+      px = r.left + (launch.x + (launch.aimX - launch.x) * ms / launch.duration) * r.scale;
+      py = r.top + (launch.y + launch.vy * t + 0.5 * launch.gravity * t * t) * r.scale;
+      sp.rotation = pr.rot + pr.rotSpeed * subTick / 1000;
+    } else {
+      sp.rotation = pr.rot;
+      const visual = extrapolatePosition(pr.x, pr.y, pr.vx, pr.vy, scene.simAccumulatorMs, RAID_TICK_MS);
+      px = scene.mapX(visual.x);
+      py = scene.mapProjY(visual.y);
       // Boss throw/laser: re-anchor the ORIGIN to the boss's hand, fading the shift
       // to zero as the projectile nears the ground so the LANDING still tracks the
       // target zombie. (The raw sim origin maps to a point down-left of the boss.)
@@ -781,6 +882,7 @@ export function syncProjectiles(scene: RaidScene) {
     if (!live.has(id)) {
       sp.destroy();
       scene.projSprites.delete(id);
+      scene.throwArcs.delete(id);
     }
   }
 }

@@ -149,6 +149,10 @@ export class RaidScene {
   projLayer = new Container();
   projTex = new Map<string, Texture | null>();
   projSprites = new Map<string, Sprite>();
+  drawnThrowCount = 0;
+  lastThrowMs = -Infinity;
+  // One ballistic curve per ordinary throw, in design coordinates.
+  throwArcs = new Map<string, import("./scene/effects").ThrowArc>();
   // Screen position of the perched boss's throwing hand (updated in layout), so
   // projectiles visually leave his hand rather than a separately-mapped sim origin.
   bossHandX = 0;

@@ -246,7 +246,15 @@ export function animateEnemyRig(
         // atkProg alone (see raid/clipRuntime.ts). Ignored unless the rig has one.
         attack = { atkProg: 0.28 + 0.64 * summon, damageTiming: 0.98, clip: "ability" };
       } else {
-        const sw = scene.sim.bossThrowSwing(THROW_WINDUP_MS, f.visualLeadMs);
+        let sw = scene.sim.bossThrowSwing(THROW_WINDUP_MS, f.visualLeadMs);
+        if (u.sourceKey === "FarmStageActorBoss") {
+          // The original starts McDonnell's arm action at release. The sim
+          // has already armed the next action on this tick.
+          const age = scene.sim.throwCount !== scene.drawnThrowCount ? 0
+            : scene.sim.elapsed + f.visualLeadMs - scene.lastThrowMs;
+          const duration = Math.min(1000, (scene.sim.bossThrow?.intervalMs ?? 2000) * 2 / 3);
+          sw = age < duration ? age / duration : null;
+        }
         attack = sw === null
           ? null
           : { atkProg: 0.28 + 0.72 * sw, damageTiming: 0.9, clip: "throw" };
