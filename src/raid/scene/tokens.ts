@@ -9,6 +9,8 @@ import { alienTintFor } from "../alienStage";
 import { zombieRaidHeightScale } from "../../zombie/displayScale";
 import { visibleMutations } from "../../zombie/mutationVisibility";
 import { newAttackPhase } from "../attackPhase";
+import { enemyPlacement } from "./enemyPlacement";
+import { stageRaidId } from "../RaidCatalog";
 import {
   ALIEN_BOSS_KEY, BOSS_COLOR, BOSS_H, BOSS_H_SCALE, EPIC_ART_TOP_F, ENEMY_COLOR, ENEMY_FORWARD_FX, ENEMY_H,
   ENEMY_H_SCALE, STUN_PRIMED, UFO_ANCHOR_DY, UFO_BACK_ANCHOR, UFO_FRONT_ANCHOR, UFO_GROUP_H,
@@ -53,6 +55,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
   let actorBaseY = 0;
   const ufoParts: Sprite[] = [];
   let pilotBars: Token["pilotBars"];
+  let restWidth = 0;
 
   // A defender zombie in a friend invasion fights on the ENEMY team but is drawn by
   // the same farm rig path as the player's own — `group` marks a player-zombie
@@ -119,6 +122,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
       const s = targetH / Math.max(1, frames.idle[0].height);
       sp.scale.set(s);
       root.addChild(sp);
+      restWidth = frames.idle[0].width * s;
       base = Math.max(16, frames.idle[0].width * s / 2);
       topY = -targetH;
       frameActor = {
@@ -143,6 +147,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
       // feet/sim origin remains at x=0, so center the HP bar on the rendered rig
       // bounds rather than on that origin (which put nearly every bar to the left).
       hpCenterX = (b.x + b.width / 2) * s - forwardX;
+      restWidth = b.width * s;
       topY = -(b.height * s);
       enemyActor = ea;
       const tint = alienTintFor(u.sourceKey, u.id);
@@ -225,7 +230,18 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
 
   // Weapon reach should not dictate health-bar width. Enemy bars use compact,
   // role-based caps while player bars retain their body-relative sizing.
-  if (u.team === "enemy") base = Math.min(base, u.isBoss ? 55 : 42);
+  if (u.team === "enemy") base = Math.min(base, u.sourceKey === "FarmStageActorBoss" ? 51 : u.isBoss ? 55 : 42);
+  // Keep the saucer and its separately mapped laser muzzles, special targets
+  // and formation defenders on their own coordinate paths.
+  const placement = restWidth && scene.raid && u.team === "enemy" && !scene.bossFallsFromSky &&
+      !u.isSummon && !u.isWall && !u.isTurned && !ufoParts.length
+    ? enemyPlacement(stageRaidId(scene.raid), u.sourceKey, scene.perchFX, {
+        width: restWidth, hpX: hpCenterX, halfBar: base,
+        rig: enemyActor && u.isBoss ? {
+          x: enemyActor.container.x, y: enemyActor.container.y, scale: enemyActor.container.scale.x,
+        } : undefined,
+      })
+    : undefined;
   // Health bar sits ABOVE the head (enemies red, players green — set in layout).
   const hp = new Graphics();
   hp.x = hpCenterX;
@@ -297,7 +313,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
     });
   }
   return {
-    root, actor, enemyActor, frameActor, epicActor, epicAnim: epicActor ? epicAnim : undefined,
+    root, actor, enemyActor, frameActor, placement, epicActor, epicAnim: epicActor ? epicAnim : undefined,
     ufoParts: ufoParts.length ? ufoParts : undefined,
     pilotBars,
     primaryPoseName: enemyActor ? primaryPoseName(scene, u) : undefined,

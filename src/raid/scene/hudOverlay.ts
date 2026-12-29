@@ -68,11 +68,12 @@ export function layoutTeamBars(
   const barH = 17;
   const topY = hudLayout.topY;
   const topHudH = hudLayout.topHudHeight;
+  const end = hudLayout.headerWidth;
   if (resized) {
     scene.topHudBack.clear()
-      .rect(0, 0, W, topHudH).fill({ color: 0x15130f, alpha: 0.78 })
-      .rect(0, topHudH - 4, W, 4).fill({ color: 0x090a08, alpha: 0.5 })
-      .moveTo(0, topHudH - 1).lineTo(W, topHudH - 1)
+      .rect(0, 0, end, topHudH).fill({ color: 0x15130f, alpha: 0.78 })
+      .rect(0, topHudH - 4, end, 4).fill({ color: 0x090a08, alpha: 0.5 })
+      .moveTo(0, topHudH - 1).lineTo(end, topHudH - 1)
       .stroke({ width: 2, color: 0xc7b78b, alpha: 0.48 });
     scene.pWrap.position.set(hudLayout.leftBarX, topY);
     scene.eWrap.position.set(hudLayout.rightBarX, topY);
@@ -82,7 +83,8 @@ export function layoutTeamBars(
     scene.eFace.position.set(hudLayout.rightFaceX, hudLayout.faceY);
     scene.pFace.visible = !hudLayout.hidePortraits;
     scene.eFace.visible = !hudLayout.hidePortraits;
-    scene.roundLabel.position.set(W / 2, topY);
+    const clockX = end === W ? W / 2 : (hudLayout.leftBarX + barW + hudLayout.rightBarX) / 2;
+    scene.roundLabel.position.set(clockX, topY);
     scene.doOrDieBanner.position.set(W / 2, H * 0.42);
     scene.doOrDieBanner.scale.set(Math.min(1, (W * 0.6) / Math.max(1, scene.doOrDieBanner.width / scene.doOrDieBanner.scale.x)));
     // Below the whole top block, not 22px under the countdown: at that height it landed
@@ -127,6 +129,10 @@ export function layoutTeamBars(
   );
   scene.pLabel.text = `Zombies  ${totals.playerAlive}`;
   scene.eLabel.text = `${scene.raid.bossName || "Enemies"}  ${totals.enemyAlive}`;
+  if (end < W) {
+    const natural = scene.eLabel.width / scene.eLabel.scale.x;
+    scene.eLabel.scale.set(Math.min(1, (barW + 20) / Math.max(1, natural)));
+  } else if (resized) scene.eLabel.scale.set(1);
   scene.eLabel.x = barW - scene.eLabel.width;
 }
 
@@ -187,6 +193,10 @@ export function layoutFightClock(scene: RaidScene, hudLayout: RaidHudLayout): vo
       ? 0xff5a3c
       : leftS <= 60 ? 0xffcc33
       : scene.sim.enraged ? 0xffb0a0 : 0xffffff;
+  }
+  if (hudLayout.headerWidth < scene.app.screen.width) {
+    const gap = hudLayout.rightBarX - hudLayout.leftBarX - hudLayout.barWidth - 16;
+    if (scene.roundLabel.width > gap) scene.roundLabel.scale.set(scene.roundLabel.scale.x * gap / scene.roundLabel.width);
   }
 }
 

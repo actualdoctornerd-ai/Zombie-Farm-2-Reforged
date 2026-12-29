@@ -177,7 +177,9 @@ export function buildTeamBars(scene: RaidScene) {
     wrap.addChild(bar, fill);
     const label = new Text({
       text: "",
-      style: { fontFamily: "sans-serif", fontSize: 16, fontWeight: "700", fill: 0xffffff },
+      // Leave room for the final digit when the system fallback has
+      // wider glyphs than the canvas text measurement on Windows.
+      style: { fontFamily: ["Arial", "sans-serif"], padding: 4, fontSize: 16, fontWeight: "700", fill: 0xffffff },
     });
     label.y = 21;
     wrap.addChild(label);
