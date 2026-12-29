@@ -114,7 +114,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
       };
     } else if (strip && model) {
       // Animated rig: assemble from the part strip and fit to the role height.
-      const ea = new EnemyActor(strip, model, u.sourceKey);
+      const ea = new EnemyActor(strip, model, u.sourceKey, u.isBoss);
       const b = ea.container.getLocalBounds();
       const s = targetH / Math.max(1, b.height);
       ea.container.scale.set(s);
