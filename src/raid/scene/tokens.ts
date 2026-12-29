@@ -26,6 +26,19 @@ export function getRegularZombieNativeHeight(scene: RaidScene): number {
   return scene.regularZombieNativeHeight;
 }
 
+// CombatEngine averages the damage of a raid enemy's attacks into one unnamed
+// swing. Recover the primary pose once, using the contact time it kept. As in
+// primaryDamageTiming, the highest frequency wins, then the first entry on ties.
+// This never rolls a second attack or attributes a special effect to a swing.
+function primaryPoseName(scene: RaidScene, u: SimUnit): string | undefined {
+  let best: { name: string; frequency: number } | undefined;
+  for (const move of scene.assets.enemyStats[u.sourceKey]?.attacks ?? []) {
+    if (scene.assets.raidAttacks[move.name]?.damageTiming !== u.attackDamageTiming) continue;
+    if (!best || move.frequency > best.frequency) best = move;
+  }
+  return best?.name;
+}
+
 export function makeToken(scene: RaidScene, u: SimUnit): Token {
   const root = new Container();
   let actor: RaidActor | undefined;
@@ -287,6 +300,7 @@ export function makeToken(scene: RaidScene, u: SimUnit): Token {
     root, actor, enemyActor, frameActor, epicActor, epicAnim: epicActor ? epicAnim : undefined,
     ufoParts: ufoParts.length ? ufoParts : undefined,
     pilotBars,
+    primaryPoseName: enemyActor ? primaryPoseName(scene, u) : undefined,
     hp, hpText, charge, base, hpCenterX, topY, atkCount: 0,
     atkPhase: newAttackPhase(u.cooldownMs),
     hitFlash: 0, chargeSwell: 0, heldAt: null, dropT: 0, deathAnim: -1, emerged: false, hpKey: -1, chargeKey: -1,

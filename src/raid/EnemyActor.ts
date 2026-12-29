@@ -15,6 +15,7 @@
 import { Container, Rectangle, Sprite, Texture } from "pixi.js";
 import { EnemyModel } from "../assets";
 import { attackClipPhase, poseForFrame } from "./clipRuntime";
+import { pivotPoint } from "./rigClips.js";
 import { type TiltShape, advanceTilt, rotateHead, tiltAngle } from "../zombie/walkCycle";
 
 // Enemies nod a touch less than zombies (ZOMBIE_TILT) and stride further.
@@ -207,8 +208,9 @@ export class EnemyActor {
     this.slam = !!model.slam;
     this.heavyChop = sourceKey === HEAVY_CHOP_KEY;
     this.strikeBack = STRIKE_BACK_ARM_KEYS.has(sourceKey);
-    const backShoulder = model.pivots?.find((p) => p.name === "back-shoulder");
-    if (backShoulder) this.backShoulder = { x: backShoulder.x, y: backShoulder.y };
+    // Use the clip evaluator's pivot lookup for both spellings in the
+    // shipped rigs, including its fallback for unlabelled assemblies.
+    this.backShoulder = pivotPoint(model, "auto", true);
     if (model.chopSign) this.chopSign = model.chopSign < 0 ? -1 : 1;
     for (const p of model.parts) {
       const tex = new Texture({
@@ -262,12 +264,6 @@ export class EnemyActor {
     } else {
       this.shoulder = topOfAssembly(this.arms, false);
     }
-    // The SAME fallback for the rear assembly. Without it a rig that authors no
-    // `back-shoulder` turned each of its back-arm parts about its own anchor, and a
-    // multi-part rear arm came apart exactly as the front ones used to — the Ninja
-    // girl's two-part back arm separated by up to 38 px mid-stab. For a one-part rear
-    // arm the top-most part IS the part, so this changes nothing at all.
-    if (!this.backShoulder) this.backShoulder = topOfAssembly(this.arms, true);
   }
 
   /** Tint the actor's body, the way `-[Actor resetColor]` walks the attachments and
@@ -341,8 +337,12 @@ export class EnemyActor {
    *   `damageTiming` is where in the swing the hit connects. Null = not attacking
    *   (rest). The lunge/thrust peaks near the hit, then recovers to rest by cycle end.
    */
-  update(dt: number, moving: boolean, attack: EnemyAttackPose | null = null) {
+  update(dt: number, moving: boolean, attack: EnemyAttackPose | null = null, onPerch = false) {
     this.t += dt;
+    const lawyer = this.sourceKey === "CityStageActorBoss";
+    // The flexed biceps are baked into the arm art. Reveal them when he
+    // walks through the ground door, including after a clip takes over.
+    if (lawyer) for (const arm of this.arms) arm.sp.visible = !onPerch;
     // An authored clip, if the Rig Studio has been used on this rig, replaces the whole
     // procedural pose below — it carries the bob and the head rock as well as the swing,
     // so it has to be all or nothing. Rigs nobody has edited never reach this.
@@ -359,7 +359,12 @@ export class EnemyActor {
     const robotAttack = attack?.attackName === ROBOT_BRO_ATTACK
       || attack?.attackName === ROBOT_JUNK_ATTACK;
     const authoredAttack = circusAttack || lawyersAttack || pirateAttack || ninjaAttack || robotAttack;
-    const genericAttack = authoredAttack ? null : attack;
+    // A throw rotates the front shoulder only. Feeding the same progress
+    // into the melee envelope also shoved the whole body into the barn roof.
+    const farmThrow = this.sourceKey === "FarmStageActorBoss" && attack?.clip === "throw";
+    const captain = this.sourceKey === "PirateStageActorBoss";
+    const captainThrow = captain && attack?.clip === "throw";
+    const genericAttack = authoredAttack || farmThrow || captainThrow || (lawyer && onPerch) ? null : attack;
 
     // Attack swing envelopes (0 when not attacking): a forward-then-back thrust that
     // peaks at the attack's damageTiming so the reach lands with the sim's hit.
@@ -439,11 +444,25 @@ export class EnemyActor {
     // Front-arm rotation about the shoulder: a puncher jabs (droop→extended + thrust);
     // a weapon-holder chops the tool up then down. Both stay ROOTED at the shoulder.
     const frontAngle = this.punch ? droop * (1 - thrust) + swing : chop;
+    // His front arm sweeps through 130 degrees and returns. The throw is
+    // launched independently at the start of this action, not at full reach.
+    const toss = farmThrow
+      ? keyframe((attack.atkProg - 0.28) / SWING_FRAC, [[0, 0], [0.25, 130 * Math.PI / 180], [1, 0]])
+      : null;
     const sway = (a: { back: boolean }) =>
       this.hasLegs ? 0 : Math.sin(this.t * ARM_FREQ + (a.back ? Math.PI : 0)) * (moving ? ARM_SWAY_MOVE : ARM_SWAY_IDLE);
     for (const a of this.arms) {
       a.sp.scale.set(a.baseScaleX, a.baseScaleY);
-      if (this.slam && genericAttack) {
+      if (captain && (!attack || captainThrow)) {
+        // The strip is painted with both hooks raised. Rest them below
+        // the shoulders and lift only the throwing hook during wind-up.
+        const lift = captainThrow && !a.back
+          ? keyframe((attack.atkProg - 0.28) / SWING_FRAC, [[0, 0], [0.68, 68], [1, 0]])
+          : 0;
+        this.swingArm(a, ((a.back ? -57 : -93) + lift) * DEG);
+      } else if (toss !== null) {
+        this.swingArm(a, a.back ? 0 : toss);
+      } else if (this.slam && genericAttack) {
         // Overhead slam: BOTH arm assemblies rotate about their authored shoulders.
         // Rotating at the sprite anchors made the Pirate Boss's arms detach and orbit.
         const pivot = a.back ? this.backShoulder : this.shoulder;
@@ -462,8 +481,7 @@ export class EnemyActor {
         // Back-arm striker: the BACK arm swings the strike, the front assembly only
         // rests/sways. Rotate about the part's OWN anchor rather than the rig's
         // `shoulder` — that pivot is authored for the front assembly, and these rigs
-        // carry no back-shoulder pivot. The squid's back tentacle anchors at its top
-        // centre, so an in-place rotation reads as it whipping down from the base.
+        // carry no back-shoulder pivot. The raised tentacle anchors at its base.
         a.sp.position.set(a.baseX, a.baseY);
         a.sp.rotation = a.baseRot + (a.back && genericAttack ? frontAngle : sway(a));
       } else if (!a.back && this.shoulder && (this.punch || genericAttack)) {
@@ -710,13 +728,21 @@ export class EnemyActor {
       [0, 0], [0.01, 0], [0.61, 140 * DEG],
       [0.96, -275 * DEG], [1, 0],
     ]);
-    front.forEach((arm, i) => {
-      this.swingArm(arm, i === 0 ? primary : secondary);
-      const scale = i === 0
-        ? keyframe(t, [[0, 1], [0.9, 1.2], [1, 1]])
-        : 1;
-      arm.sp.scale.set(arm.baseScaleX * scale, arm.baseScaleY * scale);
-    });
+    const [upper, lower] = front;
+    if (upper) {
+      this.swingArm(upper, primary);
+      const scale = keyframe(t, [[0, 1], [0.9, 1.2], [1, 1]]);
+      upper.sp.scale.set(upper.baseScaleX * scale, upper.baseScaleY * scale);
+      if (lower) {
+        // The forearm turns independently at the elbow. Its anchor travels
+        // with the upper arm, including the stretch at the end of the swing.
+        const dx = (lower.baseX - upper.baseX) * scale;
+        const dy = (lower.baseY - upper.baseY) * scale;
+        const c = Math.cos(primary), s = Math.sin(primary);
+        lower.sp.position.set(upper.sp.x + dx * c - dy * s, upper.sp.y + dx * s + dy * c);
+        lower.sp.rotation = lower.baseRot + secondary;
+      }
+    }
     for (const arm of this.arms.filter((item) => item.back)) {
       this.swingArm(arm, keyframe(t, [[0, 0], [0.9, 10 * DEG], [1, -20 * DEG]]));
     }

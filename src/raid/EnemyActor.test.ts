@@ -392,3 +392,33 @@ describe("EnemyActor Robot raid attacks", () => {
     expect(rig.headParts[0].sp.rotation).toBeCloseTo(100 * Math.PI / 180, 4);
   });
 });
+
+describe("perch and lane poses", () => {
+  const model: EnemyModel = {
+    parts: [arm(0, 0, true), part("body", 4, 4), arm(6, 0, false)],
+    neck: null, shoulder: { x: 8, y: 4 }, pivots: [{ name: "back-shoulder", x: 2, y: 4 }],
+  };
+  it("reveals both flexed arms only after leaving the office window", () => {
+    const boss = new EnemyActor(Texture.EMPTY, model, "CityStageActorBoss");
+    const parts = boss.container.children[0].children;
+    for (const high of [true, false, true, false]) {
+      boss.update(0.05, false, high ? { clip: "throw", atkProg: 0.7, damageTiming: 0.9 } : null, high);
+      expect(parts.map(p => p.visible)).toEqual([!high, true, !high]);
+    }
+  });
+
+  it("lowers the captain's hooks and brings the throwing arm back to rest", () => {
+    const boss = new EnemyActor(Texture.EMPTY, model, "PirateStageActorBoss");
+    const [far,, near] = boss.container.children[0].children;
+    boss.update(0, false);
+    const rest = near.rotation;
+    expect(rest).toBeLessThan(-1);
+    expect(far.rotation).toBeLessThan(-0.5);
+    const farRest = far.rotation;
+    boss.update(0, false, { clip: "throw", atkProg: 0.77, damageTiming: 0.9 }, true);
+    expect(near.rotation).toBeGreaterThan(rest + 1);
+    expect(far.rotation).toBeCloseTo(farRest);
+    boss.update(0, true);
+    expect(near.rotation).toBeCloseTo(rest);
+  });
+});

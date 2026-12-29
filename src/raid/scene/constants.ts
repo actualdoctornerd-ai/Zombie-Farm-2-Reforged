@@ -670,6 +670,7 @@ export interface Token {
   root: Container;
   actor?: RaidActor; // player zombie rig (walk animation)
   enemyActor?: EnemyActor; // enemy rig (idle bob / walk / limb animation)
+  primaryPoseName?: string; // visual fallback for enemies with an averaged, unnamed attack
   frameActor?: {
     sprite: Sprite;
     idle: Texture[];
