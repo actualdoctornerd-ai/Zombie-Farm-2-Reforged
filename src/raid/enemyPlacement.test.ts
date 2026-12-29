@@ -4,9 +4,11 @@ import enemyModels from "../../public/assets/raids/enemies/models.json";
 import enemies from "../../public/assets/raids/enemy_stats.json";
 import type { RaidScene } from "./RaidScene";
 import { ENEMY_HOLD_X, ENEMY_SPAWN_X, type SimUnit } from "./BattleSim";
+import { ENGAGE } from "./sim/constants";
+import { RINGMASTER_STATION_X } from "./dualInvasion";
 import { makeToken } from "./scene/tokens";
 import { BOSS_H, SIZE_REF_SCALE } from "./scene/constants";
-import { enemyPlacement, entranceShift, laneShift } from "./scene/enemyPlacement";
+import { enemyPlacement, entranceShift, laneShift, stationShift } from "./scene/enemyPlacement";
 import { animateEnemyRig, animateFrameActor } from "./scene/unitRigs";
 import { layoutEntrance, type LayoutFrame } from "./scene/layout";
 
@@ -20,6 +22,17 @@ function draw(sourceKey: string, isBoss: boolean, overrides: Partial<SimUnit> = 
 }
 
 describe("enemy staging in the 480 point frame", () => {
+  it("keeps the Ringmaster as far from his attackers mid-lane as at the doorway", () => {
+    const fit = draw("CircusStageActorBoss", true, {}, 8).placement!;
+    // Screen gap between him and a zombie in contact, less the plain sim distance.
+    const gap = (x: number) => stationShift(fit, 8, x) - laneShift(8, x - ENGAGE);
+    expect(gap(RINGMASTER_STATION_X)).toBeCloseTo(gap(ENEMY_HOLD_X));
+    // The ordinary circus invasion and every walk in are untouched.
+    for (const x of [ENEMY_HOLD_X, 1000, ENEMY_SPAWN_X]) {
+      expect(stationShift(fit, 8, x)).toBeCloseTo(entranceShift(fit, x));
+    }
+  });
+
   const rigs = Object.keys(enemies).filter(k => k in enemyModels);
   it.each(rigs)("bounds the resting body and bar of %s without clamping the entrance", key => {
     const tok = draw(key, "bossActions" in enemies[key as keyof typeof enemies]);

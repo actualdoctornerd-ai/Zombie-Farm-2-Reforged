@@ -506,7 +506,7 @@ export class RaidScene {
   } | null = null;
 
   // Sim→screen mapping, anchored to the background rect + its ground line.
-  private readonly laneStage: number = 0;
+  readonly laneStage: number = 0;
   // Shared by moving targets, their projectiles, carries and hit effects.
   // Entrances instead have their own marks relative to the unshifted field.
   mapX(sx: number): number {

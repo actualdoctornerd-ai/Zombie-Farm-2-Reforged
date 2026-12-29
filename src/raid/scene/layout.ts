@@ -22,7 +22,7 @@ import {
 } from "./constants";
 import { bgRect } from "./build";
 import { makeToken } from "./tokens";
-import { entranceShift } from "./enemyPlacement";
+import { stationShift } from "./enemyPlacement";
 import { standsDown } from "../sim/dualMechanics";
 import { syncFires, syncCrabs, syncMegaBot, syncGrabbers } from "./hazardViews";
 import {
@@ -113,8 +113,9 @@ export function layout(scene: RaidScene, dtSec = 0) {
     if (u.state === "descending") {
       if (u.sourceKey === CIRCUS_BOSS_KEY) {
         const t = Math.max(0, Math.min(1, (y - BOSS_STRUCT_Y) / (CENTER_Y - BOSS_STRUCT_Y)));
-        const groundX = scene.fieldX(u.stationX ?? ENEMY_HOLD_X) + scene.bossGroundOffset.x * scene.sizeScale()
-          + (placement?.ground ?? 0) * r.scale;
+        const landing = u.stationX ?? ENEMY_HOLD_X;
+        const groundX = scene.fieldX(landing) + scene.bossGroundOffset.x * scene.sizeScale()
+          + (placement ? stationShift(placement, scene.laneStage, landing) : 0) * r.scale;
         const groundY = toY(CENTER_Y) +
           (UNIT_GROUND_NUDGE + scene.bossGroundOffset.y) * scene.sizeScale();
         // A small upward arc makes the direct descent read as a jump rather than
@@ -391,7 +392,7 @@ function placeUnit(
       const retreat = standsDown(scene.sim, u) ? (x - ENEMY_HOLD_X) / scene.sim.duel.standDownX : 0;
       x = ENEMY_HOLD_X + retreat * (ENEMY_SPAWN_X - ENEMY_HOLD_X);
     }
-    sx = scene.fieldX(x) + entranceShift(tok.placement, x) * f.r.scale;
+    sx = scene.fieldX(x) + stationShift(tok.placement, scene.laneStage, x) * f.r.scale;
   }
   // The shorter captain still needs the snow ledge after a smoke swap.
   // A fitted ninja already has his own baseline behind the snow.

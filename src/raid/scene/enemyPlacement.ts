@@ -1,4 +1,5 @@
 import { BOSS_STRUCT_X, ENEMY_HOLD_X, ENEMY_SPAWN_X, FIELD_W } from "../BattleSim";
+import { ENGAGE } from "../sim/constants";
 import { BOSS_H_SCALE, DESIGN_W, FIELD_INSET_FX, SIZE_REF_SCALE } from "./constants";
 
 // Measure the resting assembly once, in the stage's 480-point coordinate
@@ -152,6 +153,17 @@ export function enemyPlacement(stage: number, key: string, perchFX: number,
   const exitDistance = Math.max(fieldX(ENEMY_SPAWN_X) - fieldX(BOSS_STRUCT_X),
     DESIGN_W + 5 - (roofX + left * perchScale));
   return { ground, start, perch: roofX - baseX, perchScale, roofY, roofBarX, groundScale, exitDistance };
+}
+
+/** Where a ground enemy stands, for one that may be stationed short of the doorway.
+ *
+ *  `ground` was measured at ENEMY_HOLD_X, where the zombies fighting it carry the lane's
+ *  full shift. Out on the lane they carry less of it (see laneShift), so an enemy parked
+ *  there gives back the same amount. Otherwise the Ringmaster, who fights from mid-lane in
+ *  the big top duel, slides onto the zombies in front of him. */
+export function stationShift(fit: EnemyPlacement, stage: number, x: number): number {
+  return entranceShift(fit, x)
+    + laneShift(stage, x - ENGAGE) - laneShift(stage, ENEMY_HOLD_X - ENGAGE);
 }
 
 export function entranceShift(fit: EnemyPlacement, x: number): number {
