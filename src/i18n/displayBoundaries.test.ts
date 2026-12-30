@@ -7,6 +7,7 @@ import { obtainHint } from "../zombie/almanac";
 import { mutationLabelFor, mutationTipText } from "../zombie/mutationDisplay";
 import type { ZombieDef } from "../assets";
 import { badgeSummary } from "../social/badges";
+import { hollyTimeLeft } from "../ui/panels/hollyBoard";
 import { matchesLocalizedText, message, t, useMessages } from "./translate";
 import original from "./locales/zh-CN.json";
 import extra from "./locales/zh-CN-extra.json";
@@ -34,6 +35,18 @@ describe("localized display paths", () => {
     const pending = { gifts: 1, requests: 2, invaded: true };
     expect(badgeSummary(pending)).toBe("1份礼物待领取，2条好友申请，你的农场被入侵了");
     expect(badgeSummary({ ...pending, gifts: 3, requests: 0 }, "friends")).toBe("3份礼物待领取");
+  });
+
+  it("localizes the Holly leaderboard subtitle and countdown before composing the status", () => {
+    chinese();
+    const hour = 3_600_000;
+    expect(t("The top 1,000 win special Christmas zombies")).toBe("前 1,000 名可获得圣诞限定僵尸");
+    expect(hollyTimeLeft(0)).toBe("");
+    expect(hollyTimeLeft(1)).toBe("还剩 1 小时");
+    expect(hollyTimeLeft(47 * hour)).toBe("还剩 47 小时");
+    expect(hollyTimeLeft(48 * hour)).toBe("还剩 2 天");
+    expect(message("Top {0} win these zombies at New Year · {1}", "1,000", hollyTimeLeft(5 * hour)))
+      .toBe("新年结算，前 1,000 名可获得这些僵尸 · 还剩 5 小时");
   });
 
   it("draws localized work bars while keeping queued job kinds canonical", () => {

@@ -22,8 +22,8 @@ const PRIZE_NAMES: Record<string, string> = {
 export function hollyTimeLeft(ms: number): string {
   if (ms <= 0) return "";
   const hours = Math.ceil(ms / 3_600_000);
-  const [n, unit] = hours >= 48 ? [Math.floor(hours / 24), "day"] : [hours, "hour"];
-  return `${n} ${unit}${n === 1 ? "" : "s"} left`;
+  if (hours >= 48) return trMsg`${Math.floor(hours / 24)} days left`;
+  return hours === 1 ? tr("1 hour left") : trMsg`${hours} hours left`;
 }
 
 export function openHollyBoardPanel(hud: Hud): void {
@@ -88,7 +88,7 @@ function hollyBoardBody(hud: Hud, compact = false): HTMLElement[] {
   const render = (board: HollyBoard) => {
     const left = hollyTimeLeft(board.endsAt - Date.now());
     status.textContent = left
-      ? trMsg`Top ${HOLLY_BOARD_SIZE} win these zombies at New Year · ${left}`
+      ? trMsg`Top ${formatCount(HOLLY_BOARD_SIZE)} win these zombies at New Year · ${left}`
       : tr("Final standings. Prizes are in the winners' Mausoleums.");
     // Every prize is worth seeing early on, so the first ten rows show even when unclaimed.
     for (let rank = 1; rank <= Math.max(10, board.entries.length); rank++) {
