@@ -74,7 +74,7 @@ function volumeRow(label: string, value: number, set: (v: number) => void) {
   slider.max = "100";
   slider.step = "1";
   slider.value = String(Math.round(value * 100));
-  slider.setAttribute("aria-label", trMsg`${tr(label)} volume`);
+  slider.setAttribute("aria-label", lbl.textContent);
   const amount = document.createElement("span");
   amount.className = "set-volume-value";
   amount.textContent = `${slider.value}%`;
@@ -590,7 +590,7 @@ export function openSettings(hud: Hud): void {
       noteEl(tr("Silence the game while its tab or window is in the background.")),
     ],
     display: [
-      settingChoiceRow("UI Scale", UI_SCALES, getUiScale(), setUiScale),
+      settingChoiceRow(tr("UI Scale"), UI_SCALES, getUiScale(), setUiScale),
       noteEl("Makes the menus, buttons and panels bigger. The farm itself keeps its own zoom."),
       fullscreenRow,
       noteEl(canFullscreen ? tr("Press F to toggle fullscreen. Escape also exits.") : tr("This browser doesn't support app-controlled fullscreen.")),
