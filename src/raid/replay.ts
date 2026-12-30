@@ -1375,7 +1375,11 @@ import type { RaidOutcome } from "./types";
 // fight ends, every living zombie with a Resurrect still banked spends it on whoever is down,
 // even one that never left the deploy queue (resurrectAtFightEnd). A retreat does not count.
 // The fight itself is unchanged; only who survives it can differ from v97.
-export const RAID_RULESET_VERSION = 98;
+// 99 (owner, 2026-12-29), Endless only: Green Thumb strengthens every healing ability, whoever
+// carries it. It reached Garden zombies alone, so Old McZombie's Heal All and the Forest
+// Zombie's Heal got nothing, and JackoZombie's Treat ignored healMult altogether. Endless runs
+// holding Green Thumb with one of those three in the army replay differently from v98.
+export const RAID_RULESET_VERSION = 99;
 export const RAID_TICK_MS = 50;
 /** The ORDINARY fight's clock in ticks (four minutes). A fight carries its own
  *  (`BattleSim.timeLimitMs`, six minutes on the dual invasions); `maxTicksFor` reads it. */

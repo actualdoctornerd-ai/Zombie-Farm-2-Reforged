@@ -64,8 +64,8 @@ export function holidayDecorPlaced(
 }
 
 /** The Holly leaderboard's places, and what each wins when the event ends (owner, widened 10x
- *  on 2026-12-11): the top 500 get a Rudolph, the top 100 add Blitzen, the top 30 add Prancer,
- *  and the top 10 add Jack Frost. */
+ *  on 2026-12-11 and doubled on 2026-12-29): the top 1,000 get a Rudolph, the top 200 add
+ *  Blitzen, the top 60 add Prancer, and the top 20 add Jack Frost. */
 /** The Holly Jolly Christmas chain (50 → 2,500 Holly). Their quest popups carry the board. */
 export const HOLLY_JOLLY_QUEST_IDS: readonly string[] = ["20113", "20114", "20115", "20116", "20117"];
 
@@ -104,14 +104,14 @@ export function localHollyMilestoneQuests(last: QuestDef): Record<string, QuestD
   }
   return out;
 }
-export const HOLLY_BOARD_SIZE = 500;
+export const HOLLY_BOARD_SIZE = 1000;
 export function hollyPrizes(rank: number): string[] {
   if (!(rank >= 1 && rank <= HOLLY_BOARD_SIZE)) return [];
   return [
     RUDOLPH_ZOMBIE_KEY,
-    ...(rank <= 100 ? [BLITZEN_ZOMBIE_KEY] : []),
-    ...(rank <= 30 ? [PRANCER_ZOMBIE_KEY] : []),
-    ...(rank <= 10 ? [JACK_FROST_KEY] : []),
+    ...(rank <= 200 ? [BLITZEN_ZOMBIE_KEY] : []),
+    ...(rank <= 60 ? [PRANCER_ZOMBIE_KEY] : []),
+    ...(rank <= 20 ? [JACK_FROST_KEY] : []),
   ];
 }
 

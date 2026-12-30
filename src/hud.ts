@@ -2,6 +2,8 @@
 // player name across the top, an ACTIVE-QUESTS column on the left (toggled by the
 // bottom-left button), menu buttons on the right, and a farming-tool bar at the
 // bottom-center. Resize-safe (fixed positioning).
+import type { Language } from "./i18n";
+import { msg as trMsg, t as tr } from "./i18n";
 import type { FarmLayoutsHooks } from "./ui/panels/farmLayouts";
 import { GameState } from "./GameState";
 import { CropConfig } from "./Field";
@@ -23,7 +25,7 @@ import type { Friend } from "./social/friends";
 import type { SocialBadges } from "./social/badges";
 import { isMobile } from "./platform";
 import type { FarmerStatMults } from "./zombie/statDisplay";
-import type { DayNightMode, FarmBackground, ZombieAppearancePrefs } from "./prefs";
+import type { DayNightMode, FarmBackground, FrameRate, ZombieAppearancePrefs } from "./prefs";
 import { fmtCooldown } from "./formatTime";
 import type { AlmanacGuideTopic } from "./zombie/almanacGuide";
 import type { MutationAlmanacEntry } from "./zombie/mutationAlmanac";
@@ -274,31 +276,31 @@ export class Hud {
     const statusLabel = mode === "local"
       ? "Saved on this device"
       : state === "synced" ? "Everything synced"
-      : state === "saving" ? `${pending || "Some"} change${pending === 1 ? "" : "s"} waiting to sync`
-      : state === "working" ? `The farmer still has ${pending || "some"} job${pending === 1 ? "" : "s"} to finish; if you leave now they are done on your next visit`
+      : state === "saving" ? trMsg`${pending || tr("Some")} change${pending === 1 ? "" : tr("s")} waiting to sync`
+      : state === "working" ? trMsg`The farmer still has ${pending || tr("some")} job${pending === 1 ? "" : tr("s")} to finish; if you leave now they are done on your next visit`
       : state === "reconnecting" ? "Reconnecting; changes may be waiting to sync"
       : "Offline view; changes may be waiting to sync";
     this.playStatusEl.className = `play-status ${mode} ${state}`;
     this.playStatusEl.textContent = mode === "local"
-      ? "LOCAL FARM"
-      : state === "cached" ? "ONLINE · OFFLINE VIEW"
-      : state === "reconnecting" ? "ONLINE · RECONNECTING"
-      : state === "saving" ? `ONLINE · SAVING${pending ? ` (${pending})` : ""}`
-      : state === "working" ? `ONLINE · WORKING${pending ? ` (${pending})` : ""}`
-      : "ONLINE · SYNCED";
-    const action = mode === "online" && this.onSyncRequested ? "Press to sync now." : "Choose Local or Online.";
+      ? tr("LOCAL FARM")
+      : state === "cached" ? tr("ONLINE · OFFLINE VIEW")
+      : state === "reconnecting" ? tr("ONLINE · RECONNECTING")
+      : state === "saving" ? trMsg`ONLINE · SAVING${pending ? trMsg` (${pending})` : ""}`
+      : state === "working" ? trMsg`ONLINE · WORKING${pending ? trMsg` (${pending})` : ""}`
+      : tr("ONLINE · SYNCED");
+    const action = mode === "online" && this.onSyncRequested ? tr("Press to sync now.") : tr("Choose Local or Online.");
     this.playStatusEl.setAttribute(
       "aria-label",
-      `${mode === "local" ? "Local Farm" : "Online Farm"}: ${statusLabel}. ${action}`
+      trMsg`${mode === "local" ? tr("Local Farm") : tr("Online Farm")}: ${tr(statusLabel)}. ${action}`
     );
-    this.playStatusEl.title = `${statusLabel}. ${action}`;
+    this.playStatusEl.title = trMsg`${tr(statusLabel)}. ${action}`;
   }
 
   // Brief top-center banner for quest completion (messageComplete).
   showToast(msg: string, durationMs = 2600) {
     const t = document.createElement("div");
     t.className = "qtoast";
-    t.textContent = msg;
+    t.textContent = tr(msg);
     this.el.appendChild(t);
     window.setTimeout(() => t.classList.add("show"), 10);
     window.setTimeout(() => {
@@ -313,7 +315,7 @@ export class Hud {
   // Falls back to just highlighting if the clipboard API is unavailable/blocked.
   makeCopyable(el: HTMLElement, text: string) {
     el.classList.add("copyable");
-    el.title = "Click to copy";
+    el.title = tr("Click to copy");
     el.onclick = async () => {
       const sel = window.getSelection();
       if (sel) {
@@ -324,9 +326,9 @@ export class Hud {
       }
       try {
         await navigator.clipboard.writeText(text);
-        this.showToast("Friend code copied! 📋");
+        this.showToast(tr("Friend code copied! 📋"));
       } catch {
-        this.showToast("Highlighted — press Ctrl+C to copy");
+        this.showToast(tr("Highlighted — press Ctrl+C to copy"));
       }
     };
   }
@@ -369,14 +371,14 @@ export class Hud {
       const btn = document.createElement("button");
       btn.className = "mbtn";
       btn.dataset.menu = m.label; // stable anchor for the tutorial arrow (menuButton())
-      btn.title = m.shortcut ? `${m.label} (${m.shortcut})` : m.label;
+      btn.title = m.shortcut ? trMsg`${tr(m.label)} (${m.shortcut})` : tr(m.label);
       const icon = document.createElement("img");
       icon.className = "micon";
       icon.src = m.icon;
       icon.alt = "";
       const g = document.createElement("span");
       g.className = "gbtn";
-      g.textContent = m.label;
+      g.textContent = tr(m.label);
       btn.append(icon, g);
       btn.onclick = () =>
         m.label === "Market"
@@ -412,9 +414,9 @@ export class Hud {
   confirmPurchase(name: string, cost: number, brains = false): Promise<boolean> {
     if (cost <= 0) return Promise.resolve(true);
     return this.confirmInGame(
-      `Buy ${name}?`,
-      `This costs ${cost.toLocaleString()} ${brains ? "brains" : "gold"}.`,
-      "Buy"
+      trMsg`Buy ${name}?`,
+      trMsg`This costs ${cost.toLocaleString()} ${brains ? tr("brains") : tr("gold")}.`,
+      tr("Buy")
     );
   }
   confirmBoostQuantity(b: BoostDef): Promise<number> { return promptsPanel.confirmBoostQuantity(this, b); }
@@ -436,7 +438,7 @@ export class Hud {
    *  Resolves once the player acknowledges it, so a caller can await it before
    *  moving on. See ui/TimNotice.ts. */
   timSays(message: string, buttonLabel = "OK"): Promise<void> {
-    return showTimNotice(this.el, message, buttonLabel);
+    return showTimNotice(this.el, tr(message), buttonLabel);
   }
   showWriterLock(onTakeover: () => Promise<boolean>): void { return promptsPanel.showWriterLock(this, onTakeover); }
 
@@ -452,9 +454,9 @@ export class Hud {
     this.bossActive = active;
     const invade = this.el.querySelector<HTMLButtonElement>(".invade-shortcut");
     if (invade) {
-      if (active) invade.dataset.bossTitle = `${label} active — open raids for details (I)`;
+      if (active) invade.dataset.bossTitle = trMsg`${label} active — open raids for details (I)`;
       else delete invade.dataset.bossTitle;
-      invade.title = invade.dataset.bossTitle ?? "Invade (I)";
+      invade.title = tr(invade.dataset.bossTitle ?? "Invade (I)");
     }
   }
   /** Re-read isHoldingObject (an object was picked up, dropped or armed). */
@@ -619,8 +621,8 @@ export class Hud {
   noInstaGrowMark(size: "card" | "popup"): HTMLSpanElement {
     const mark = document.createElement("span");
     mark.className = `no-insta no-insta-${size}`;
-    mark.title = "Insta-Grow can't speed this up: it takes its full grow time";
-    mark.setAttribute("aria-label", "Can't be Insta-Grown");
+    mark.title = tr("Insta-Grow can't speed this up: it takes its full grow time");
+    mark.setAttribute("aria-label", tr("Can't be Insta-Grown"));
     const icon = document.createElement("img");
     icon.src = `${BASE}assets/boosts/insta_grow.png`;
     icon.alt = "";
@@ -904,6 +906,10 @@ export class Hud {
   /** Current independent farm mode and direct switch to the other farm. */
   playMode: PlayMode = "local";
   onSwitchFarm: ((mode: PlayMode) => void) | null = null;
+  /** Cap how many frames are drawn each second. */
+  onSetFrameRate: ((rate: FrameRate) => void) | null = null;
+  /** Save the chosen language on this device and reload into it. */
+  onSetLanguage: ((language: Language) => Promise<void>) | null = null;
   /** Download this farm's progress as a file. Set in BOTH modes: the file is a plain
    *  SaveGame either way, and Local Farm's Import is the only thing that reads one. */
   onExportSave: (() => void) | null = null;
@@ -1078,7 +1084,7 @@ export class Hud {
       this.el.appendChild(this.battleLoading);
     }
     const text = this.battleLoading.querySelector(".battle-loading-label");
-    if (text) text.textContent = label;
+    if (text) text.textContent = tr(label);
   }
 
   // ---- Tim Buckwheat guided tutorial seams (used by TutorialController) ----
@@ -1131,13 +1137,13 @@ export class Hud {
     banner.className = "visit-banner";
     const eye = document.createElement("span");
     eye.className = "vb-eye";
-    eye.textContent = "👁 Visiting";
+    eye.textContent = tr("👁 Visiting");
     const who = document.createElement("span");
     who.className = "vb-name";
-    who.textContent = name ? `${name}'s farm` : "a friend's farm";
+    who.textContent = name ? trMsg`${name}'s farm` : tr("a friend's farm");
     const exit = document.createElement("button");
     exit.className = "vb-exit";
-    exit.textContent = "Exit";
+    exit.textContent = tr("Exit");
     exit.onclick = () => onExit?.();
     banner.append(eye, who, exit);
     this.el.appendChild(banner);
@@ -1269,15 +1275,15 @@ export class Hud {
     img.src = UI("button_invade.png");
     const label = document.createElement("span");
     label.className = "invade-label";
-    label.textContent = "Invade";
+    label.textContent = tr("Invade");
     const timer = document.createElement("span");
     timer.className = "invade-timer";
     const refresh = () => {
       const ms = this.getRaidStatus?.().cooldownMs ?? 0;
       timer.hidden = ms <= 0;
-      timer.textContent = ms > 0 ? fmtCooldown(ms) : "";
-      btn.title = btn.dataset.bossTitle
-        ?? (ms > 0 ? `Next invasion in ${fmtCooldown(ms)} (I)` : "Invade now (I)");
+      timer.textContent = ms > 0 ? tr(fmtCooldown(ms)) : "";
+      btn.title = tr(btn.dataset.bossTitle
+        ?? (ms > 0 ? `Next invasion in ${tr(fmtCooldown(ms))} (I)` : "Invade now (I)"));
     };
     refresh();
     window.setInterval(refresh, 1000);
@@ -1309,7 +1315,7 @@ export class Hud {
     if (def) {
       this.plantingCrop = null;
       this.mode = "place";
-      this.plantLabel.textContent = `Placing: ${def.name}`;
+      this.plantLabel.textContent = trMsg`Placing: ${tr(def.name)}`;
       this.plantLabel.style.display = "flex";
     } else {
       if (this.mode === "place") this.mode = "walk";
@@ -1329,7 +1335,7 @@ export class Hud {
     this.plantingCrop = cfg;
     if (cfg) {
       this.mode = "plant";
-      this.plantLabel.textContent = `Planting: ${cfg.name}`;
+      this.plantLabel.textContent = trMsg`Planting: ${tr(cfg.name)}`;
       this.plantLabel.style.display = "flex";
     } else {
       if (this.mode === "plant") this.mode = "walk";
@@ -1341,21 +1347,21 @@ export class Hud {
 
   update() {
     const compact = this.compactMq?.matches && this.state.gold >= 100_000;
-    this.goldEl.textContent = compact ? compactGold(this.state.gold) : String(this.state.gold);
-    if (this.goldEl.parentElement) this.goldEl.parentElement.title = compact ? this.state.gold.toLocaleString() : "";
-    this.brainsEl.textContent = String(this.state.brains);
-    this.zombiesEl.textContent = `${this.state.zombieCount}/${this.state.zombieMax}`;
-    this.levelEl.textContent = String(this.state.level);
+    this.goldEl.textContent = compact ? tr(compactGold(this.state.gold)) : tr(String(this.state.gold));
+    if (this.goldEl.parentElement) this.goldEl.parentElement.title = compact ? tr(this.state.gold.toLocaleString()) : "";
+    this.brainsEl.textContent = tr(String(this.state.brains));
+    this.zombiesEl.textContent = trMsg`${this.state.zombieCount}/${this.state.zombieMax}`;
+    this.levelEl.textContent = tr(String(this.state.level));
     fitTopBar(this);
     this.xpFill.style.width = `${Math.round(this.state.levelProgress * 100)}%`;
     this.levelChip.style.setProperty("--xp", `${Math.round(this.state.levelProgress * 100)}%`);
     refreshLifeForceChip(this);
     const levelXp = this.state.levelXp;
     const xpText = levelXp
-      ? `${levelXp.current.toLocaleString()} / ${levelXp.required.toLocaleString()} XP`
-      : "Max level";
-    this.xpDetails.textContent = xpText;
-    this.levelChip.setAttribute("aria-label", `Level ${this.state.level}: ${xpText}`);
+      ? trMsg`${levelXp.current.toLocaleString()} / ${levelXp.required.toLocaleString()} XP`
+      : tr("Max level");
+    this.xpDetails.textContent = tr(xpText);
+    this.levelChip.setAttribute("aria-label", trMsg`Level ${this.state.level}: ${xpText}`);
     refreshBoostBadge(this); // keep the equipped-boost uses badge in sync
     refreshName(this);
   }

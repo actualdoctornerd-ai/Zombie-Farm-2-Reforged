@@ -1,5 +1,6 @@
 // Market panel: the tabbed shop (items, zombies, upgrades, grounds/climates) and the
 // Epic Boss army picker opened from it. Takes the Hud instance as its first argument.
+import { html as trHtml, msg as trMsg, t as tr, matchesLocalizedText } from "../../i18n";
 import type { Hud } from "../../hud";
 import { favoriteStar } from "../favoriteStar";
 import { type MktEntry, UI, armyLayout, concentrateButton, magnifierButton, tintMarketPortrait } from "../hudHelpers";
@@ -34,7 +35,7 @@ export function openMarket(hud: Hud, initialTab?: string) {
 
   const title = document.createElement("div");
   title.className = "mkt-title";
-  title.textContent = "Market";
+  title.textContent = tr("Market");
 
   const close = document.createElement("button");
   close.className = "mkt-close";
@@ -47,8 +48,7 @@ export function openMarket(hud: Hud, initialTab?: string) {
   const cur = document.createElement("div");
   cur.className = "mkt-cur";
   cur.innerHTML =
-    `<span><img src="${UI("topbar_money_icon.png")}">${hud.state.gold}</span>` +
-    `<span><img src="${UI("topbar_brain_icon.png")}">${hud.state.brains}</span>`;
+    trHtml`<span><img src="${UI("topbar_money_icon.png")}">${hud.state.gold}</span><span><img src="${UI("topbar_brain_icon.png")}">${hud.state.brains}</span>`;
 
   const tabsEl = document.createElement("div");
   tabsEl.className = "mkt-tabs";
@@ -62,16 +62,16 @@ export function openMarket(hud: Hud, initialTab?: string) {
   const searchInput = document.createElement("input");
   searchInput.className = "mkt-search";
   searchInput.type = "search";
-  searchInput.placeholder = "Search…";
-  searchInput.setAttribute("aria-label", "Search the market");
+  searchInput.placeholder = tr("Search…");
+  searchInput.setAttribute("aria-label", tr("Search the market"));
   const searchToggle = document.createElement("button");
   searchToggle.className = "mkt-search-toggle";
   searchToggle.type = "button";
-  searchToggle.title = "Search the market";
-  searchToggle.setAttribute("aria-label", "Search the market");
+  searchToggle.title = tr("Search the market");
+  searchToggle.setAttribute("aria-label", tr("Search the market"));
   searchToggle.setAttribute("aria-expanded", "false");
   searchToggle.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg>';
+    trHtml`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg>`;
   searchRow.append(searchInput, searchToggle);
   title.appendChild(searchRow);
 
@@ -86,10 +86,10 @@ export function openMarket(hud: Hud, initialTab?: string) {
   pager.className = "mkt-pager";
   const prevBtn = document.createElement("button");
   prevBtn.className = "mkt-page-arrow left";
-  prevBtn.innerHTML = `<img src="${UI("market/arrow_right.png")}" alt="Previous">`;
+  prevBtn.innerHTML = trHtml`<img src="${UI("market/arrow_right.png")}" alt="Previous">`;
   const nextBtn = document.createElement("button");
   nextBtn.className = "mkt-page-arrow";
-  nextBtn.innerHTML = `<img src="${UI("market/arrow_right.png")}" alt="Next">`;
+  nextBtn.innerHTML = trHtml`<img src="${UI("market/arrow_right.png")}" alt="Next">`;
   const pageInfo = document.createElement("span");
   pageInfo.className = "mkt-pageinfo";
   pager.append(prevBtn, pageInfo, nextBtn);
@@ -150,8 +150,7 @@ export function openMarket(hud: Hud, initialTab?: string) {
   // Keep the currency line in sync after an in-panel purchase.
   const refreshCur = () => {
     cur.innerHTML =
-      `<span><img src="${UI("topbar_money_icon.png")}">${hud.state.gold}</span>` +
-      `<span><img src="${UI("topbar_brain_icon.png")}">${hud.state.brains}</span>`;
+      trHtml`<span><img src="${UI("topbar_money_icon.png")}">${hud.state.gold}</span><span><img src="${UI("topbar_brain_icon.png")}">${hud.state.brains}</span>`;
   };
 
   // Search + pagination apply only to the card-list tabs; Upgrade and Epic Boss
@@ -201,7 +200,7 @@ export function openMarket(hud: Hud, initialTab?: string) {
     }
     const all = entriesFor();
     const q = search.trim().toLowerCase();
-    const entries = q ? all.filter((en) => en.name.toLowerCase().includes(q)) : all;
+    const entries = q ? all.filter((en) => matchesLocalizedText(en.name, q)) : all;
 
     // Size each page to exactly the rows that fit the visible grid, so the grid
     // itself never has to scroll (the whole point of paginating). Measured from the
@@ -219,8 +218,8 @@ export function openMarket(hud: Hud, initialTab?: string) {
       e.className = "mkt-empty";
       // Distinguish "no search hits" from a genuinely empty tab.
       e.textContent = q
-        ? `No items match “${search.trim()}”.`
-        : "Coming soon.";
+        ? trMsg`No items match “${search.trim()}”.`
+        : tr("Coming soon.");
       grid.appendChild(e);
     } else {
       for (const en of shown) grid.appendChild(buildMarketCard(hud, en));
@@ -230,7 +229,7 @@ export function openMarket(hud: Hud, initialTab?: string) {
     const showPager = canSearch && pages > 1;
     pager.style.display = showPager ? "flex" : "none";
     if (showPager) {
-      pageInfo.textContent = `${page + 1} / ${pages}`;
+      pageInfo.textContent = trMsg`${page + 1} / ${pages}`;
       prevBtn.disabled = page <= 0;
       nextBtn.disabled = page >= pages - 1;
     }
@@ -298,7 +297,7 @@ export function openMarket(hud: Hud, initialTab?: string) {
     for (const s of list) {
       const b = document.createElement("button");
       b.className = "mkt-subtab" + (s === sub ? " sel" : "");
-      b.textContent = s;
+      b.textContent = tr(s);
       b.onclick = () => {
         hud.audio.play("menuClick");
         sub = s;
@@ -315,7 +314,7 @@ export function openMarket(hud: Hud, initialTab?: string) {
     const b = document.createElement("button");
     b.className = "mkt-tab" + (name === tab ? " sel" : "");
     if (name === tab) selectedTabButton = b;
-    b.textContent = name;
+    b.textContent = tr(name);
     b.onclick = () => {
       hud.audio.play("menuClick");
       tab = name;
@@ -354,59 +353,55 @@ export function openMarket(hud: Hud, initialTab?: string) {
 
 export function renderEpicBossGrid(hud: Hud, grid: HTMLElement, refreshCur: () => void, rerender: () => void) {
   const views = hud.getEpicBossView?.() ?? [];
-  if (!views.length) { grid.innerHTML = `<div class="mkt-empty">Coming soon.</div>`; return; }
+  if (!views.length) { grid.innerHTML = trHtml`<div class="mkt-empty">Coming soon.</div>`; return; }
   const fmt = (ms: number) => {
     const total = Math.max(0, Math.ceil(ms / 1000));
     const days = Math.floor(total / 86400), hours = Math.floor(total % 86400 / 3600);
     const mins = Math.floor(total % 3600 / 60), secs = total % 60;
-    return days ? `${days}d ${hours}h` : hours ? `${hours}h ${mins}m` : `${mins}:${String(secs).padStart(2, "0")}`;
+    return days ? tr(`${days}d ${hours}h`) : hours ? tr(`${hours}h ${mins}m`) : `${mins}:${String(secs).padStart(2, "0")}`;
   };
   for (const view of views) {
   const run = view.run;
   const card = document.createElement("div");
   card.className = "epic-market-card";
-  card.innerHTML = `<img class="epic-market-portrait" src="${view.portrait}" alt="">` +
-    `<div class="epic-market-copy"><h2><img src="${view.questIcon}" alt=""> ${view.name}</h2>` +
+  // Every boss has one crop it cannot leave alone (epicBoss/favoriteCrops.ts). Shown
+  // on the active card too — during the event that crop is where the extra Boss
+  // Tokens come from, which is exactly when the player wants to be told.
+  card.innerHTML = trHtml`<img class="epic-market-portrait" src="${view.portrait}" alt=""><div class="epic-market-copy"><h2><img src="${view.questIcon}" alt=""> ${tr(view.name)}</h2>${
     (view.active && run
-      ? `<b>Level ${run.level}/${view.maxLevel}</b><div>Event: ${fmt(view.eventRemainingMs)}</div>` +
-        `<div class="epic-hp"><span style="width:${Math.max(0, Math.min(100, run.currentHp / Math.max(1, run.maxHp) * 100))}%"></span></div>` +
-        `<div>${run.currentHp.toLocaleString()} / ${run.maxHp.toLocaleString()} life</div>` +
-        `<div><b>${run.tokenCount}</b> Boss Token${run.tokenCount === 1 ? "" : "s"}</div>` +
-        (view.encounterRemainingMs ? `<div>HP resets in ${fmt(view.encounterRemainingMs)}</div>` : "")
-      : `<p>Start a 14-day, ${view.maxLevel}-level Epic Boss event.</p>` +
-        `<p class="${view.levelLocked ? "epic-wait" : ""}">Available at player level ${view.unlockLevel}.</p>` +
-        (view.reconstructed ? `<p class="epic-wait">Recovered static battle art.</p>` : "") +
-        (view.completed ? "<p>Previous run completed!</p>" : view.expired ? "<p>Previous run expired.</p>" : "")) +
-    // Every boss has one crop it cannot leave alone (epicBoss/favoriteCrops.ts). Shown
-    // on the active card too — during the event that crop is where the extra Boss
-    // Tokens come from, which is exactly when the player wants to be told.
-    (view.favoriteCrop
-      ? `<p class="epic-market-favorite">Favourite crop: <b>${view.favoriteCrop}</b>` +
+      ? trHtml`<b>Level ${run.level}/${view.maxLevel}</b><div>Event: ${fmt(view.eventRemainingMs)}</div>` +
+        trHtml`<div class="epic-hp"><span style="width:${Math.max(0, Math.min(100, run.currentHp / Math.max(1, run.maxHp) * 100))}%"></span></div>` +
+        trHtml`<div>${run.currentHp.toLocaleString()} / ${run.maxHp.toLocaleString()} life</div>` +
+        trHtml`<div><b>${run.tokenCount}</b> Boss Token${run.tokenCount === 1 ? "" : "s"}</div>` +
+        (view.encounterRemainingMs ? trHtml`<div>HP resets in ${fmt(view.encounterRemainingMs)}</div>` : "")
+      : trHtml`<p>Start a 14-day, ${view.maxLevel}-level Epic Boss event.</p>` +
+        trHtml`<p class="${view.levelLocked ? "epic-wait" : ""}">Available at player level ${view.unlockLevel}.</p>` +
+        (view.reconstructed ? trHtml`<p class="epic-wait">Recovered static battle art.</p>` : "") +
+        (view.completed ? trHtml`<p>Previous run completed!</p>` : view.expired ? trHtml`<p>Previous run expired.</p>` : "")) }${ (view.favoriteCrop
+      ? trHtml`<p class="epic-market-favorite">Favourite crop: <b>${tr(view.favoriteCrop)}</b>` +
         (view.active
-          ? " — harvest it during the event for more Boss Tokens.</p>"
-          : " — harvesting it may lure this boss to the farm.</p>")
-      : "") +
-    `<details><summary>Possible rewards</summary><div>${view.rewards.join("<br>")}</div>` +
+          ? trHtml` — harvest it during the event for more Boss Tokens.</p>`
+          : trHtml` — harvesting it may lure this boss to the farm.</p>`)
+      : "") }<details><summary>Possible rewards</summary><div>${view.rewards.map((reward) => tr(reward)).join("<br>")}</div>${
       (view.zombieRewards.length
-        ? `<p class="epic-zombie-rewards"><b>Special zombie milestones</b><br>${view.zombieRewards.join("<br>")}</p>`
-        : "") +
-    `</details></div>`;
+        ? trHtml`<p class="epic-zombie-rewards"><b>Special zombie milestones</b><br>${view.zombieRewards.map((reward) => tr(reward)).join("<br>")}</p>`
+        : "") }</details></div>`;
   const action = document.createElement("button");
   action.className = "raid-go epic-market-action";
   if (view.active) {
-    action.textContent = `Fight · 1 Token or ${EPIC_BOSS_FIGHT_BRAIN_COST} Brains`;
+    action.textContent = trMsg`Fight · 1 Token or ${EPIC_BOSS_FIGHT_BRAIN_COST} Brains`;
     action.disabled = !(run?.tokenCount) && hud.state.brains < EPIC_BOSS_FIGHT_BRAIN_COST;
     action.onclick = () => openEpicBossArmy(hud);
   } else {
-    action.innerHTML = view.blocked ? "Another boss event is active" :
-      view.levelLocked ? `Requires Level ${view.unlockLevel}` :
-      `Start Event · ${view.costBrains} <img src="${UI("topbar_brain_icon.png")}" alt="brains">`;
+    action.innerHTML = view.blocked ? tr("Another boss event is active") :
+      view.levelLocked ? trHtml`Requires Level ${view.unlockLevel}` :
+      trHtml`Start Event · ${view.costBrains} <img src="${UI("topbar_brain_icon.png")}" alt="brains">`;
     action.disabled = view.blocked || view.levelLocked || hud.state.brains < view.costBrains;
     action.onclick = async () => {
       if (!await hud.confirmInGame(
-        `Start ${view.name}?`,
-        `Spend ${view.costBrains} brains to start ${view.name} for 14 days?`,
-        "Start Event"
+        trMsg`Start ${tr(view.name)}?`,
+        trMsg`Spend ${view.costBrains} brains to start ${tr(view.name)} for 14 days?`,
+        tr("Start Event")
       )) return;
       if (await hud.onActivateEpicBoss?.(view.id)) { refreshCur(); rerender(); }
     };
@@ -417,12 +412,12 @@ export function renderEpicBossGrid(hud: Hud, grid: HTMLElement, refreshCur: () =
   if (view.active) {
     const end = document.createElement("button");
     end.className = "raid-quick";
-    end.textContent = "End Event";
+    end.textContent = tr("End Event");
     end.onclick = async () => {
       if (!await hud.confirmInGame(
-        `End ${view.name}?`,
-        "This ends the event immediately. Current boss progress will be lost and the activation cost will not be refunded.",
-        "End Event"
+        trMsg`End ${tr(view.name)}?`,
+        tr("This ends the event immediately. Current boss progress will be lost and the activation cost will not be refunded."),
+        tr("End Event")
       )) return;
       action.disabled = true;
       end.disabled = true;
@@ -441,7 +436,7 @@ export function openEpicBossArmy(hud: Hud) {
   const { panel, close } = openModal({
     host: hud.el, bgClass: "army-bg", replaceSelector: ".army-bg", backdropClose: false,
   });
-  if (!party?.eligible.length) { panel.insertAdjacentHTML("beforeend", `<h2>Choose your army</h2><p>You have no deployed zombies.</p>`); return; }
+  if (!party?.eligible.length) { panel.insertAdjacentHTML("beforeend", trHtml`<h2>Choose your army</h2><p>You have no deployed zombies.</p>`); return; }
   // Slotted attack order, same as the invasion picker: un-picking leaves the slot
   // empty and the next tap fills the lowest one (see raid/attackOrderSlots).
   let order: OrderSlots = [];
@@ -456,17 +451,16 @@ export function openEpicBossArmy(hud: Hud) {
   const refresh = () => {
     const bossName = hud.getEpicBossView?.().find((view) => view.active)?.name ?? "Epic Boss";
     const tokens = hud.getEpicBossView?.().find((view) => view.active)?.run?.tokenCount ?? 0;
-    pay.innerHTML = `<option value="token"${tokens < 1 ? " disabled" : ""}>Use Boss Token (${tokens})</option>` +
-      `<option value="brains"${hud.state.brains < EPIC_BOSS_FIGHT_BRAIN_COST ? " disabled" : ""}>Use ${EPIC_BOSS_FIGHT_BRAIN_COST} Brains (${hud.state.brains})</option>`;
+    pay.innerHTML = trHtml`<option value="token"${tokens < 1 ? " disabled" : ""}>Use Boss Token (${tokens})</option><option value="brains"${hud.state.brains < EPIC_BOSS_FIGHT_BRAIN_COST ? " disabled" : ""}>Use ${EPIC_BOSS_FIGHT_BRAIN_COST} Brains (${hud.state.brains})</option>`;
     if (payment === "token" && tokens < 1) payment = "brains";
     if (payment === "brains" && hud.state.brains < EPIC_BOSS_FIGHT_BRAIN_COST && tokens > 0) payment = "token";
     pay.value = payment;
     const canPay = payment === "token" ? tokens > 0 : hud.state.brains >= EPIC_BOSS_FIGHT_BRAIN_COST;
     const n = selectedCount(order);
-    head.innerHTML = `<h2>Send your army — ${bossName}</h2><span class="army-count">${n}/${party.cap} · min 1</span>`;
-    start.textContent = n ? `Fight with ${n}` : "Choose a zombie";
+    head.innerHTML = trHtml`<h2>Send your army — ${tr(bossName)}</h2><span class="army-count">${n}/${party.cap} · min 1</span>`;
+    start.textContent = n ? trMsg`Fight with ${n}` : tr("Choose a zombie");
     start.disabled = !n || !canPay || launching;
-    cards.querySelectorAll<HTMLElement>(".army-card").forEach((el) => { const at = order.indexOf(el.dataset.id!); el.classList.toggle("sel", at >= 0); const tick = el.querySelector<HTMLElement>(".tick"); if (tick) tick.textContent = at >= 0 ? String(at + 1) : ""; });
+    cards.querySelectorAll<HTMLElement>(".army-card").forEach((el) => { const at = order.indexOf(el.dataset.id!); el.classList.toggle("sel", at >= 0); const tick = el.querySelector<HTMLElement>(".tick"); if (tick) tick.textContent = at >= 0 ? tr(String(at + 1)) : ""; });
   };
   for (const z of eligible) {
     const card = document.createElement("div"); card.className = "army-card"; card.dataset.id = z.id;
@@ -483,12 +477,12 @@ export function openEpicBossArmy(hud: Hud) {
       });
     }
     const name = document.createElement("div"); name.className = "army-nm"; name.textContent = z.name;
-    const type = document.createElement("div"); type.className = "army-ty"; type.textContent = z.typeName;
+    const type = document.createElement("div"); type.className = "army-ty"; type.textContent = tr(z.typeName);
     card.append(tick, portrait, name, type, favoriteStar(hud, z));
     card.onclick = () => { order = toggleSlot(order, z.id, party.cap); refresh(); };
     cards.appendChild(card);
   }
-  const pick = document.createElement("button"); pick.className = "raid-quick"; pick.textContent = "Pick for me";
+  const pick = document.createElement("button"); pick.className = "raid-quick"; pick.textContent = tr("Pick for me");
   // Concentration, the one battle consumable an epic fight can take. The fight
   // already runs with no butterflies, so what this buys here is what the raid
   // version buys: the brain bubble fills and goes on its own.
@@ -536,7 +530,7 @@ export function buildMarketCard(hud: Hud, en: MktEntry): HTMLElement {
 
   const hd = document.createElement("div");
   hd.className = "hd";
-  hd.textContent = en.name;
+  hd.textContent = tr(en.name);
 
   const body = document.createElement("div");
   body.className = "mkt-body";
@@ -545,7 +539,7 @@ export function buildMarketCard(hud: Hud, en: MktEntry): HTMLElement {
   if (en.theme) {
     const badge = document.createElement("div");
     badge.className = "mkt-theme";
-    badge.textContent = en.theme;
+    badge.textContent = tr(en.theme);
     body.appendChild(badge);
   }
   const img = document.createElement("img");
@@ -558,7 +552,7 @@ export function buildMarketCard(hud: Hud, en: MktEntry): HTMLElement {
   if (en.sell !== undefined) {
     const s = document.createElement("div");
     s.className = "mkt-sell";
-    s.innerHTML = `<img src="${UI("topbar_money_icon.png")}">+${en.sell}`;
+    s.innerHTML = trHtml`<img src="${UI("topbar_money_icon.png")}">+${en.sell}`;
     body.appendChild(s);
   }
   // XP, so a card's payoff can be judged on level progress and not just gold: a
@@ -567,22 +561,22 @@ export function buildMarketCard(hud: Hud, en: MktEntry): HTMLElement {
   if (en.xp) {
     const x = document.createElement("div");
     x.className = "mkt-xp";
-    x.innerHTML = `<img src="${UI("topbar_exp_icon.png")}">+${en.xp}`;
-    x.title = en.xpHint ?? "Experience";
+    x.innerHTML = trHtml`<img src="${UI("topbar_exp_icon.png")}">+${en.xp}`;
+    x.title = tr(en.xpHint ?? "Experience");
     body.appendChild(x);
   }
   // Pack size: how many uses the price below buys (Insta-Grow sells 20 at a time).
   if (en.qty !== undefined) {
     const q = document.createElement("div");
     q.className = "mkt-qty";
-    q.textContent = `x${en.qty}`;
-    q.title = `${en.qty} per purchase`;
+    q.textContent = trMsg`x${en.qty}`;
+    q.title = trMsg`${en.qty} per purchase`;
     body.appendChild(q);
   }
   if (en.timeLabel) {
     const t = document.createElement("div");
     t.className = "mkt-time";
-    t.innerHTML = `<img src="${UI("icon_time.png")}">${en.timeLabel}`;
+    t.innerHTML = trHtml`<img src="${UI("icon_time.png")}">${tr(en.timeLabel)}`;
     if (en.noInstaGrow) t.appendChild(hud.noInstaGrowMark("card"));
     body.appendChild(t);
   }
@@ -590,16 +584,16 @@ export function buildMarketCard(hud: Hud, en: MktEntry): HTMLElement {
   cost.className = "mkt-cost";
   const coin = en.brains ? "topbar_brain_icon.png" : "topbar_money_icon.png";
   cost.innerHTML = en.equipped
-    ? `✓ Equipped`
+    ? tr(`✓ Equipped`)
     : en.owned
-      ? `Equip`
+      ? tr(`Equip`)
     : locked
-    ? (en.tierLock ? `🔒 ${en.tierLock}` : `🔒 Lvl ${en.level}`)
+    ? (en.tierLock ? trMsg`🔒 ${tr(en.tierLock)}` : trMsg`🔒 Lvl ${en.level}`)
     : graveLock
-      ? `🔒 ${en.graveNeeded} Grave`
+      ? trHtml`🔒 ${tr(en.graveNeeded)} Grave`
       : limitLock
-        ? `✓ Owned`
-        : `${en.cost}<img src="${UI(coin)}">`;
+        ? tr(`✓ Owned`)
+        : trHtml`${en.cost}<img src="${UI(coin)}">`;
   body.appendChild(cost);
 
   card.append(hd, body);
@@ -611,14 +605,14 @@ export function buildMarketCard(hud: Hud, en: MktEntry): HTMLElement {
   // players can study an item — or a zombie's stats — before they unlock it.
   if (en.inspect) {
     card.appendChild(magnifierButton(
-      `See ${en.name}'s card`, "See this zombie's card", en.inspect));
+      trMsg`See ${tr(en.name)}'s card`, "See this zombie's card", en.inspect));
   } else if (en.description || en.credit) {
     // A credited item may have no description at all (decor never does), so the
     // label asks about the item rather than about what it does.
     card.appendChild(en.description
-      ? magnifierButton(`What does ${en.name} do?`, "What does this do?",
+      ? magnifierButton(trMsg`What does ${tr(en.name)} do?`, "What does this do?",
         () => showItemInfo(hud, en))
-      : magnifierButton(`About ${en.name}`, "About this item",
+      : magnifierButton(trMsg`About ${tr(en.name)}`, "About this item",
         () => showItemInfo(hud, en)));
   }
   if (!en.equipped && !locked && !poor && !graveLock && !limitLock) card.onclick = en.onPick;
@@ -643,14 +637,14 @@ export function showItemInfo(hud: Hud, en: MktEntry) {
   img.src = en.portrait;
   const name = document.createElement("div");
   name.className = "info-name";
-  name.textContent = en.name;
+  name.textContent = tr(en.name);
   box.append(close, img, name);
   // Decor carries a credit but no blurb; an empty .info-desc would still spend a
   // row of the box's flex gap, so it is only added when there is something in it.
   if (en.description) {
     const desc = document.createElement("div");
     desc.className = "info-desc";
-    desc.textContent = en.description;
+    desc.textContent = tr(en.description);
     box.appendChild(desc);
   }
   // Artist credit for contributed art. Its own line under the blurb rather than
@@ -658,7 +652,7 @@ export function showItemInfo(hud: Hud, en: MktEntry) {
   if (en.credit) {
     const credit = document.createElement("div");
     credit.className = "info-credit";
-    credit.textContent = en.credit;
+    credit.textContent = tr(en.credit);
     box.appendChild(credit);
   }
   bg.appendChild(box);
@@ -678,7 +672,7 @@ export function renderUpgradeGrid(hud: Hud, grid: HTMLElement, refreshCur: () =>
   if (maxed) {
     const status = document.createElement("div");
     status.className = "mkt-upgrade-status";
-    status.textContent = "Your farm is as big as it gets!";
+    status.textContent = tr("Your farm is as big as it gets!");
     grid.appendChild(status);
   }
   // Next buyable tier = smallest size still larger than the current farm.
@@ -711,7 +705,7 @@ export function buildUpgradeCard(hud: Hud, u: FarmSizeUpgrade, currency: "gold" 
 
   const hd = document.createElement("div");
   hd.className = "hd";
-  hd.textContent = u.name;
+  hd.textContent = tr(u.name);
 
   const body = document.createElement("div");
   body.className = "mkt-body";
@@ -721,30 +715,30 @@ export function buildUpgradeCard(hud: Hud, u: FarmSizeUpgrade, currency: "gold" 
   img.src = upgradeIcon(u.icon);
   const size = document.createElement("div");
   size.className = "mkt-upgrade-size";
-  size.textContent = `${u.size}×${u.size}`;
+  size.textContent = trMsg`${u.size}×${u.size}`;
   body.append(img, size);
 
   const cost = document.createElement("div");
   cost.className = "mkt-cost";
   if (owned) {
-    cost.textContent = "✓ Owned";
+    cost.textContent = tr("✓ Owned");
   } else if (!endlessOk) {
-    cost.innerHTML = `🔒 Clear Endless Tier ${u.endlessTier}`;
+    cost.innerHTML = trMsg`🔒 Clear Endless Tier ${u.endlessTier}`;
   } else if (!questOk) {
-    cost.textContent = `🔒 Complete ${hud.questTitle?.(u.quest!) ?? "its quest"}`;
+    cost.textContent = trMsg`🔒 Complete ${hud.questTitle?.(u.quest!) ?? tr("its quest")}`;
   } else if (!levelOk) {
-    cost.innerHTML = `🔒 Lvl ${u.level}`;
+    cost.innerHTML = trHtml`🔒 Lvl ${u.level}`;
   } else if (!isNext) {
-    cost.innerHTML = `🔒 Get ${next?.info ?? "previous"} first`;
+    cost.innerHTML = trHtml`🔒 Get ${tr(next?.info ?? "previous")} first`;
   } else {
-    cost.innerHTML = `${price.toLocaleString()}<img src="${UI(coin)}">`;
+    cost.innerHTML = trHtml`${price.toLocaleString()}<img src="${UI(coin)}">`;
   }
   body.appendChild(cost);
 
   card.append(hd, body);
   if (buyable)
     card.onclick = async () => {
-      if (!await hud.confirmPurchase(`${u.name} (${u.size}×${u.size})`, price, currency === "brains")) return;
+      if (!await hud.confirmPurchase(`${tr(u.name)} (${u.size}×${u.size})`, price, currency === "brains")) return;
       card.style.pointerEvents = "none";
       if (hud.onBuyUpgrade && await hud.onBuyUpgrade(u.size, currency)) {
         refreshCur();
@@ -761,7 +755,7 @@ export function renderGroundGrid(hud: Hud, grid: HTMLElement, refreshCur: () => 
   const status = document.createElement("div");
   status.className = "mkt-upgrade-status";
   const cur = hud.climates.find((c) => c.terrain === current);
-  status.innerHTML = `Current ground <b>${cur?.name ?? "Grassy Ground"}</b>`;
+  status.innerHTML = trHtml`Current ground <b>${tr(cur?.name ?? "Grassy Ground")}</b>`;
   grid.appendChild(status);
   for (const c of hud.climates) grid.appendChild(buildClimateCard(hud, c, refreshCur, rerender));
 }
@@ -780,7 +774,7 @@ export function buildClimateCard(hud: Hud, c: ClimateUpgrade, refreshCur: () => 
 
   const hd = document.createElement("div");
   hd.className = "hd";
-  hd.textContent = c.name;
+  hd.textContent = tr(c.name);
 
   const body = document.createElement("div");
   body.className = "mkt-body";
@@ -796,13 +790,13 @@ export function buildClimateCard(hud: Hud, c: ClimateUpgrade, refreshCur: () => 
   const cost = document.createElement("div");
   cost.className = "mkt-cost";
   if (applied) {
-    cost.textContent = "✓ In Use";
+    cost.textContent = tr("✓ In Use");
   } else if (owned) {
-    cost.textContent = "Apply";
+    cost.textContent = tr("Apply");
   } else if (!levelOk) {
-    cost.innerHTML = `🔒 Lvl ${c.level}`;
+    cost.innerHTML = trHtml`🔒 Lvl ${c.level}`;
   } else {
-    cost.innerHTML = `${price.toLocaleString()}<img src="${UI("topbar_money_icon.png")}">`;
+    cost.innerHTML = trHtml`${price.toLocaleString()}<img src="${UI("topbar_money_icon.png")}">`;
   }
   body.appendChild(cost);
 

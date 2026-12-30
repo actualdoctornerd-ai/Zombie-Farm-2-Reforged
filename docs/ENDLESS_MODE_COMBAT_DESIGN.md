@@ -326,7 +326,7 @@ healer's heal, con is health, dex is the attack interval and the walk.
 | Regular Drills, Girl Drills, Headless Drills, Brute Drills, Garden Drills | That class +10% str, con and dex |
 | Battering Ram | Headless +2 dex, -15% con: a Headless that does real damage |
 | Bulwark | Headless +25% con |
-| Green Thumb | Gardens heal 20% more |
+| Green Thumb | All healing 20% stronger, whichever class carries it: Heal, Heal All, Bloom and Treat (owner, 2026-12-29: was Gardens only) |
 | Brute Force | Brutes +30% str, -15% dex |
 | Frenzy | Girls +30% dex, -15% con |
 | Grit | Regulars +20% con, -10% str |

@@ -1,6 +1,7 @@
 // Crop info card shown when inspecting a planted plot. Takes the Hud instance as its
 // first argument.
 
+import { msg as trMsg, t as tr, html as trHtml } from "../../i18n";
 import type { Hud } from "../../hud";
 import { openModal } from "../Modal";
 import { openGrowAll } from "./growAll";
@@ -23,7 +24,7 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
   // The live countdown timer is cleared via onClose so it stops on the close
   // button, a backdrop click, or a programmatic close() below.
   const { panel, close } = openModal({
-    host: hud.el, panelClass: "crop-info", title: first.name,
+    host: hud.el, panelClass: "crop-info", title: tr(first.name),
     onClose: () => { if (timer !== undefined) clearInterval(timer); },
   });
 
@@ -48,12 +49,12 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
   if (boost && blocked) {
     const label = document.createElement("div");
     label.className = "crop-grow-label";
-    label.innerHTML = `<span class="nm">${boost.name}</span><br><span class="no-insta-note">Can't speed this zombie up</span>`;
+    label.innerHTML = trHtml`<span class="nm">${tr(boost.name)}</span><br><span class="no-insta-note">Can't speed this zombie up</span>`;
     const btn = document.createElement("button");
     btn.className = "zbtn deploy crop-grow-btn";
-    btn.textContent = "Can't use";
+    btn.textContent = tr("Can't use");
     btn.disabled = true;
-    btn.title = "Insta-Grow can't speed this up: it takes its full grow time";
+    btn.title = tr("Insta-Grow can't speed this up: it takes its full grow time");
     grow.classList.add("blocked");
     grow.append(hud.noInstaGrowMark("popup"), label, btn);
   } else if (boost) {
@@ -63,13 +64,13 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
     label.className = "crop-grow-label";
     const nm = document.createElement("span");
     nm.className = "nm";
-    nm.textContent = boost.name;
+    nm.textContent = tr(boost.name);
     growCount = document.createElement("span");
     growCount.className = "ct";
     label.append(nm, growCount);
     growBtn = document.createElement("button");
     growBtn.className = "zbtn deploy crop-grow-btn";
-    growBtn.textContent = "Equip";
+    growBtn.textContent = tr("Equip");
     growBtn.onclick = () => {
       close();
       // None owned -> Market's Boosts tab to buy; otherwise equip the Insta-Grow
@@ -81,8 +82,8 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
     if (hud.growAll) {
       growMany = document.createElement("button");
       growMany.className = "zbtn crop-grow-btn";
-      growMany.textContent = "Grow Many";
-      growMany.title = "Pick which crops to grow and how many, all at once";
+      growMany.textContent = tr("Grow Many");
+      growMany.title = tr("Pick which crops to grow and how many, all at once");
       growMany.onclick = () => { close(); openGrowAll(hud); };
       grow.append(growMany);
     }
@@ -92,28 +93,28 @@ export function openCropInfo(hud: Hud, getInfo: () => { name: string; isZombie: 
     const cur = getInfo();
     if (!cur) { close(); return; } // crop harvested/removed elsewhere
     kind.textContent = cur.isZombie
-      ? (cur.ripe ? "Ripe zombie" : "Growing zombie")
-      : (cur.ripe ? "Ripe crop" : "Growing crop");
+      ? tr((cur.ripe ? "Ripe zombie" : "Growing zombie"))
+      : tr((cur.ripe ? "Ripe crop" : "Growing crop"));
     if (cur.ripe) {
-      time.textContent = "Ready to harvest!";
+      time.textContent = tr("Ready to harvest!");
       time.classList.add("ripe");
     } else {
-      time.textContent = `Ready in ${fmtTimer(cur.remainingMs)}`;
+      time.textContent = trMsg`Ready in ${fmtTimer(cur.remainingMs)}`;
       time.classList.remove("ripe");
     }
     if (boost && growCount && growBtn) {
       const n = boost.count();
-      growCount.textContent = `x${n}`;
+      growCount.textContent = trMsg`x${n}`;
       // Nothing to speed up once ripe; no uses left -> point to the Market.
       grow.style.display = cur.ripe ? "none" : "flex";
       // At 0 uses the button becomes a "Buy" shortcut to the Market's Boosts tab;
       // otherwise it equips the Insta-Grow tool.
       growBtn.disabled = false;
       if (growMany) growMany.style.display = n > 0 ? "" : "none";
-      growBtn.textContent = n <= 0 ? "Buy" : "Equip";
+      growBtn.textContent = n <= 0 ? tr("Buy") : tr("Equip");
       growBtn.title = n <= 0
-        ? "Buy Insta-Grow in the Market's Boosts tab"
-        : "Equip the Insta-Grow tool, then tap crops to ripen them";
+        ? tr("Buy Insta-Grow in the Market's Boosts tab")
+        : tr("Equip the Insta-Grow tool, then tap crops to ripen them");
     }
   };
   tick();

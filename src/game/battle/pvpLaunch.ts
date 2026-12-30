@@ -1,5 +1,6 @@
 // Friend invasions (PvP): invading a friend, testing and saving your own defense,
 // claiming defense rewards and watching replays.
+import { msg as trMsg, t as tr } from "../../i18n";
 import { zombiePortrait } from "../../assets";
 import * as api from "../../net/api";
 import { RaidResultView } from "../../raid/RaidManager";
@@ -76,9 +77,9 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
       onZombieDeploy: (sourceKey) => deps.audio.brainForZombie(sourceKey),
       onVictory: () => deps.audio.playRaidVictory(),
       confirmRetreat: () => deps.hud.confirmInGame(
-        practice ? "Stop the test?" : "Retreat from the invasion?",
-        practice ? "The test ends. Nothing was at stake." : "The fight ends and their defense holds.",
-        practice ? "Stop" : "Retreat"
+        practice ? tr("Stop the test?") : tr("Retreat from the invasion?"),
+        practice ? tr("The test ends. Nothing was at stake.") : tr("The fight ends and their defense holds."),
+        practice ? tr("Stop") : tr("Retreat")
       ),
       onCheckpoint: undefined,
       onFinish: (outcome, finalTick, inputs) => {
@@ -103,7 +104,7 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
             deps.hud.setRaiding(false);
             deps.audio.exitRaid();
           });
-          deps.hud.showToast("Practice run — no rewards, and nothing was lost.", 5000);
+          deps.hud.showToast(tr("Practice run — no rewards, and nothing was lost."), 5000);
           return;
         }
         void api.pvpFinish(sessionId, finalTick, inputs, outcome).then((res) => {
@@ -138,14 +139,14 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
           });
           // A win past the daily rewarded-wins cap counts everywhere except the wallet.
           if (res.win && res.rewarded === false) {
-            deps.hud.showToast("Past today's rewarded wins — that one was for glory.", 6000);
+            deps.hud.showToast(tr("Past today's rewarded wins — that one was for glory."), 6000);
           }
         }).catch((error) => {
           const code = error instanceof api.ApiError ? error.code : "unknown_error";
           deps.hud.showToast(
             code === "stale_ruleset"
-              ? "The game was updated during this invasion, so its result could not be settled. Nothing was lost."
-              : "The invasion result could not be verified. Nothing was lost.",
+              ? tr("The game was updated during this invasion, so its result could not be settled. Nothing was lost.")
+              : tr("The invasion result could not be verified. Nothing was lost."),
             6000
           );
           shared.abandonBattle();
@@ -169,12 +170,12 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
       console.warn("[pvp] battle scene failed to load", error);
       crumb("battle:failed", raidDef.name);
       shared.abandonBattle();
-      deps.hud.showToast("The invasion could not be loaded. Nothing was lost — try again.", 6000);
+      deps.hud.showToast(tr("The invasion could not be loaded. Nothing was lost — try again."), 6000);
     });
   };
   deps.hud.onInvadeFriend = (friendId, friendName) => {
     if (!PVP_UI_ENABLED) return; // parked — see docs/FRIEND_INVASIONS.md
-    if (!deps.onlineFarm) { deps.hud.showToast("Friend invasions need an online farm."); return; }
+    if (!deps.onlineFarm) { deps.hud.showToast(tr("Friend invasions need an online farm.")); return; }
     if (deps.raidActive || shared.launchGate.busy || Date.now() < deps.raidLaunchLockedUntil) return;
     deps.hud.openPvpArmy(friendName, (orderedIds) => void shared.launchGate.run(async () => {
       try {
@@ -186,7 +187,7 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
           PVP_ARMY_SIZE
         );
         if (settled.missingIds.length || settled.ids.length !== PVP_ARMY_SIZE) {
-          deps.hud.showToast("Some chosen zombies are no longer available. Please pick your army again.");
+          deps.hud.showToast(tr("Some chosen zombies are no longer available. Please pick your army again."));
           return;
         }
         const gate = await api.pvpStart(friendId, settled.ids);
@@ -194,14 +195,14 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
           const err = gate.error ?? "unknown";
           deps.hud.showToast(
             err === "pair_limit"
-              ? `You've already invaded ${friendName} ${gate.limit ?? 3} times today — try again tomorrow.`
+              ? trMsg`You've already invaded ${friendName} ${gate.limit ?? 3} times today — try again tomorrow.`
               : err === "no_defense"
-                ? `${friendName} has no zombies on their farm to defend it.`
+                ? trMsg`${friendName} has no zombies on their farm to defend it.`
                 : err === "not_friends"
-                  ? "You can only invade friends."
+                  ? tr("You can only invade friends.")
                   : err === "raid_in_progress"
-                    ? "Another invasion is already in progress."
-                    : "The invasion could not be started."
+                    ? tr("Another invasion is already in progress.")
+                    : tr("The invasion could not be started.")
           );
           return;
         }
@@ -211,18 +212,18 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
         if (error instanceof api.ApiError) {
           const body = (error.body ?? {}) as { limit?: number };
           if (error.code === "stale_ruleset") {
-            deps.hud.showToast("The game has updated. Reload to invade friends.", 6000);
+            deps.hud.showToast(tr("The game has updated. Reload to invade friends."), 6000);
             promptReload("The game has updated. Reload to keep playing.");
           } else if (error.code === "pair_limit") {
-            deps.hud.showToast(`You've already invaded ${friendName} ${body.limit ?? 3} times today — try again tomorrow.`);
+            deps.hud.showToast(trMsg`You've already invaded ${friendName} ${body.limit ?? 3} times today — try again tomorrow.`);
           } else if (error.code === "no_defense") {
-            deps.hud.showToast(`${friendName} has no zombies on their farm to defend it.`);
+            deps.hud.showToast(trMsg`${friendName} has no zombies on their farm to defend it.`);
           } else if (error.code === "not_friends") {
-            deps.hud.showToast("You can only invade friends.");
+            deps.hud.showToast(tr("You can only invade friends."));
           } else if (error.code === "raid_in_progress") {
-            deps.hud.showToast("Another invasion is already in progress.");
-          } else deps.hud.showToast("The invasion could not be started.");
-        } else deps.hud.showToast("Gameplay is paused until the server reconnects.");
+            deps.hud.showToast(tr("Another invasion is already in progress."));
+          } else deps.hud.showToast(tr("The invasion could not be started."));
+        } else deps.hud.showToast(tr("Gameplay is paused until the server reconnects."));
       }
     }, undefined));
   };
@@ -232,7 +233,7 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
   // anywhere would be answering a different question than the one being asked.
   deps.hud.onTestPvpDefense = () => {
     if (!PVP_UI_ENABLED) return;
-    if (!deps.onlineFarm) { deps.hud.showToast("Testing your defense needs an online farm."); return; }
+    if (!deps.onlineFarm) { deps.hud.showToast(tr("Testing your defense needs an online farm.")); return; }
     if (deps.raidActive || shared.launchGate.busy || Date.now() < deps.raidLaunchLockedUntil) return;
     deps.hud.openPvpArmy("your own defense", (orderedIds) => void shared.launchGate.run(async () => {
       try {
@@ -244,14 +245,14 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
           PVP_ARMY_SIZE
         );
         if (settled.missingIds.length || settled.ids.length !== PVP_ARMY_SIZE) {
-          deps.hud.showToast("Some chosen zombies are no longer available. Please pick your army again.");
+          deps.hud.showToast(tr("Some chosen zombies are no longer available. Please pick your army again."));
           return;
         }
         const gate = await api.pvpPractice(settled.ids);
         if (!gate.ok || !gate.config) {
           deps.hud.showToast(gate.error === "no_defense"
-            ? "Set a defense line-up first, then you can test it."
-            : "The test could not be started.");
+            ? tr("Set a defense line-up first, then you can test it.")
+            : tr("The test could not be started."));
           return;
         }
         // No raidLaunchLockedUntil stamp: that cooldown exists to space out attacks
@@ -259,11 +260,11 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
         launchPvpBattle(null, gate.config, gate.config.pvp.defenderName);
       } catch (error) {
         if (error instanceof api.ApiError && error.code === "stale_ruleset") {
-          deps.hud.showToast("The game has updated. Reload to test your defense.", 6000);
+          deps.hud.showToast(tr("The game has updated. Reload to test your defense."), 6000);
           promptReload("The game has updated. Reload to keep playing.");
         } else if (error instanceof api.ApiError && error.code === "no_defense") {
-          deps.hud.showToast("Set a defense line-up first, then you can test it.");
-        } else deps.hud.showToast("The test could not be started.");
+          deps.hud.showToast(tr("Set a defense line-up first, then you can test it."));
+        } else deps.hud.showToast(tr("The test could not be started."));
       }
     }, undefined));
   };
@@ -346,16 +347,16 @@ export function createPvpLaunch(deps: BattleLaunchDeps, shared: PvpLaunchShared)
       try {
         const res = await api.pvpReplay(sessionId);
         if (!res.ok || !res.config) {
-          deps.hud.showToast("That recording is no longer available.");
+          deps.hud.showToast(tr("That recording is no longer available."));
           return;
         }
         shared.launchPvpReplay(res.config, res.finalTick ?? 0, res.inputs ?? [], res.attackerName ?? "A friend");
       } catch (error) {
         const code = error instanceof api.ApiError ? error.code : null;
         deps.hud.showToast(
-          code === "replay_expired" ? "That recording has been retired — only the last 10 fights keep theirs."
-          : code === "stale_replay" ? "That fight was recorded under an older game version and can't be replayed."
-          : "That recording could not be loaded."
+          code === "replay_expired" ? tr("That recording has been retired — only the last 10 fights keep theirs.")
+          : code === "stale_replay" ? tr("That fight was recorded under an older game version and can't be replayed.")
+          : tr("That recording could not be loaded.")
         );
       }
     }, undefined);

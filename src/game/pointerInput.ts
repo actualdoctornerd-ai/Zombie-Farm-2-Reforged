@@ -2,6 +2,7 @@
 // routing each gesture to the active tool, plus the recovery paths for lost pointer-ups
 // (window pointerup, pointercancel, blur, visibilitychange).
 
+import { msg as trMsg, t as tr } from "../i18n";
 import { Application, Container, FederatedPointerEvent, Point, type Renderer, type ContainerChild } from "pixi.js";
 import { PlaceableDef } from "../assets";
 import { Field, CropConfig, OBJECT_WASH_MOVE, OBJECT_WASH_STORE } from "../Field";
@@ -113,7 +114,7 @@ export function createPointerInput(deps: PointerInputDeps) {
       // Name the cause. "reconnect to continue" on its own sends players chasing a
       // network problem they don't have.
       const why = deps.economy.unavailableReason;
-      deps.hud.showToast(`Gameplay paused (${why}) — reconnect to continue.`);
+      deps.hud.showToast(trMsg`Gameplay paused (${why}) — reconnect to continue.`);
       console.warn(`[zf] tap while paused: ${why}`);
       // The tap path can be the FIRST place a pause is noticed: several branches set
       // `paused` without emitting onGameplayUnavailable (a 409 rebase, a bootstrap
@@ -574,7 +575,7 @@ export function createPointerInput(deps: PointerInputDeps) {
           const napping = deps.zombies.toggleGather(deps.field.patchRestTiles());
           const wp = deps.field.objectWorkPoint(objId);
           deps.saveManager.flushCritical();
-          if (wp) deps.floatText(wp.x, wp.y - 24, napping ? "Zzz…" : "Awake!");
+          if (wp) deps.floatText(wp.x, wp.y - 24, napping ? tr("Zzz…") : tr("Awake!"));
         } else if (objId && objDef && objDef.zombiePot) {
           deps.activePotId = objId;
           deps.hud.openCombiner(); // pick two zombies to combine, or collect a finished one

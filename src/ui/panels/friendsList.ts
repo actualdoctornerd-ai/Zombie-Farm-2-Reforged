@@ -1,5 +1,6 @@
 // The Friends panel's friend list: each friend's row, gifting, visiting and removing.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { ACTIVITY_LABEL, levelTier } from "../hudHelpers";
 import type { Friend } from "../../social/friends";
@@ -30,8 +31,8 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
       const empty = document.createElement("div");
       empty.className = "fr-empty";
       empty.textContent = shared.online()
-        ? "No friends yet. Add one by their code below."
-        : "No friends yet. Add one below to get started.";
+        ? tr("No friends yet. Add one by their code below.")
+        : tr("No friends yet. Add one below to get started.");
       shared.list.appendChild(empty);
     }
     for (const f of sortFriends(friends, shared.sort, shared.canGiftNow)) {
@@ -48,8 +49,8 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
       // opening every friend in turn to compare.
       const lvl = document.createElement("span");
       lvl.className = `fr-lvl ${levelTier(f.level)}`;
-      lvl.textContent = f.level == null ? "–" : String(f.level);
-      lvl.title = f.level == null ? "Level unavailable" : `Level ${f.level}`;
+      lvl.textContent = f.level == null ? "–" : tr(String(f.level));
+      lvl.title = f.level == null ? tr("Level unavailable") : trMsg`Level ${f.level}`;
       // The head they're wearing, beside their name — the list is how players
       // recognise each other, and a chosen face does that faster than a name does.
       // Absent for local entries and for anyone on an older Worker: the row simply
@@ -64,13 +65,13 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
         // head sprites already in the bundle, so deferring them saves nothing and
         // only risks a row rendering face-less.
         facePic.decoding = "async";
-        facePic.title = `Wearing: ${face.name}`;
+        facePic.title = trMsg`Wearing: ${tr(face.name)}`;
       }
       const nm = document.createElement("span");
       nm.className = "fr-friend-name-wrap";
       const nameText = document.createElement("span");
       nameText.className = "fr-friend-name";
-      nameText.textContent = f.name?.trim() || "Unnamed friend";
+      nameText.textContent = f.name?.trim() || tr("Unnamed friend");
       const meta = document.createElement("span");
       meta.className = "fr-friend-meta";
       // Online: how generous they've been to me + how recently they played.
@@ -85,14 +86,14 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
           f.activity ? ACTIVITY_LABEL[f.activity] : null,
         ]
         : [f.giftsSent ? `🎁 ${f.giftsSent}${isMobile() ? "" : " sent"}` : null];
-      meta.textContent = bits.filter(Boolean).join(" · ");
+      meta.textContent = tr(bits.filter(Boolean).join(" · "));
       // The line ellipsises on a narrow phone, so keep the unabbreviated reading
       // available on the row itself.
       if (meta.textContent) {
         meta.title = shared.online()
-          ? `${f.giftsReceived ?? 0} gift${f.giftsReceived === 1 ? "" : "s"} sent to you`
+          ? trMsg`${f.giftsReceived ?? 0} gift${f.giftsReceived === 1 ? "" : "s"} sent to you`
             + (f.activity ? ` · ${ACTIVITY_LABEL[f.activity]}` : "")
-          : `${f.giftsSent} gift${f.giftsSent === 1 ? "" : "s"} sent`;
+          : trMsg`${f.giftsSent} gift${f.giftsSent === 1 ? "" : "s"} sent`;
       }
       nm.append(nameText);
       if (meta.textContent) nm.appendChild(meta);
@@ -100,7 +101,7 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
       more.className = "fr-friend-more";
       more.type = "button";
       more.textContent = "⋯";
-      more.setAttribute("aria-label", `More actions for ${f.name}`);
+      more.setAttribute("aria-label", trMsg`More actions for ${f.name}`);
       more.setAttribute("aria-expanded", "false");
       const menu = document.createElement("div");
       menu.className = "fr-friend-menu";
@@ -119,25 +120,25 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
       gift.disabled = giftCoolingDown;
       // Two different reasons to be blocked, and the player can act on one of them
       // (wait for tomorrow) but not the other (wait for THEM), so name which it is.
-      gift.textContent = giftCoolingDown ? (f.giftPending ? "Waiting 🎁" : "Gifted 🎁") : "Gift 🎁";
+      gift.textContent = giftCoolingDown ? tr((f.giftPending ? "Waiting 🎁" : "Gifted 🎁")) : tr("Gift 🎁");
       gift.title = !giftCoolingDown
-        ? "Send this friend a gift"
+        ? tr("Send this friend a gift")
         : f.giftPending
-          ? "They haven't opened your last gift yet — you can send another once they do."
-          : "You already gifted this friend today.";
+          ? tr("They haven't opened your last gift yet — you can send another once they do.")
+          : tr("You already gifted this friend today.");
       gift.onclick = async () => {
         if (shared.online()) {
           gift.disabled = true;
           const err = shared.giftErr(await (hud.onGiftBrainOnline?.(f.id) ?? Promise.resolve("offline")));
-          if (err) { hud.showToast(err); gift.disabled = false; }
+          if (err) { hud.showToast(tr(err)); gift.disabled = false; }
           else {
             f.giftOnCooldown = true;
-            hud.showToast(`Sent a gift to ${f.name}! +5 XP`);
+            hud.showToast(trMsg`Sent a gift to ${f.name}! +5 XP`);
             shared.renderFriends();
           }
         } else {
           if (hud.onGiftBrain?.(f.id)) {
-            hud.showToast(`Sent a gift to ${f.name}! 🎁`);
+            hud.showToast(trMsg`Sent a gift to ${f.name}! 🎁`);
             shared.renderFriends();
           }
         }
@@ -147,8 +148,8 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
       if (shared.online()) {
         const visit = document.createElement("button");
         visit.className = "prof-btn play fr-visit";
-        visit.textContent = "Visit 👁";
-        visit.title = `Look around ${f.name}'s farm (read-only)`;
+        visit.textContent = tr("Visit 👁");
+        visit.title = trMsg`Look around ${f.name}'s farm (read-only)`;
         visit.onclick = () => hud.onVisitFriend?.(f.id, f.name);
         acts.appendChild(visit);
         // Friend invasions launch from the Invasions panel (Social → Invasions),
@@ -157,18 +158,18 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
         // prevents re-adding and future gifts.
         const del = document.createElement("button");
         del.className = "prof-btn del";
-        del.textContent = "Remove";
+        del.textContent = tr("Remove");
         del.onclick = () => shared.confirmFriendAction(hud, f, "remove", async () => {
           await hud.onRemoveFriend?.(f.id);
           await shared.refresh();
         });
         const block = document.createElement("button");
         block.className = "prof-btn del fr-block";
-        block.textContent = "Block";
-        block.title = `Block ${f.name} (removes them and stops future requests/gifts)`;
+        block.textContent = tr("Block");
+        block.title = trMsg`Block ${f.name} (removes them and stops future requests/gifts)`;
         block.onclick = () => shared.confirmFriendAction(hud, f, "block", async () => {
           await hud.onBlockFriend?.(f.id);
-          hud.showToast(`Blocked ${f.name}.`);
+          hud.showToast(trMsg`Blocked ${f.name}.`);
           await shared.refresh();
         });
         acts.append(del, block);
@@ -176,7 +177,7 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
       if (!shared.online()) {
         const del = document.createElement("button");
         del.className = "prof-btn del";
-        del.textContent = "Remove";
+        del.textContent = tr("Remove");
         del.onclick = () => shared.confirmFriendAction(hud, f, "remove", async () => {
           await hud.onRemoveFriend?.(f.id);
           shared.renderFriends();
@@ -203,21 +204,21 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
     newRow.className = "prof-row prof-new";
     const inp = document.createElement("input");
     inp.className = "prof-input";
-    inp.placeholder = shared.online() ? "Friend code (ZF-XXXX)" : "Friend name";
+    inp.placeholder = shared.online() ? tr("Friend code (ZF-XXXX)") : tr("Friend name");
     inp.maxLength = 24;
     const add = document.createElement("button");
     add.className = "prof-btn play";
-    add.textContent = "Add";
+    add.textContent = tr("Add");
     const commit = async () => {
       const v = inp.value.trim();
       if (!v) return;
       if (shared.online()) {
         add.disabled = true;
         const err = shared.addErr(await (hud.onAddFriendCode?.(v) ?? Promise.resolve("offline")));
-        if (err) { hud.showToast(err); add.disabled = false; return; }
+        if (err) { hud.showToast(tr(err)); add.disabled = false; return; }
         // Consent-based: this sends a request they must accept (or, if they'd
         // already requested you, you become friends immediately).
-        hud.showToast("Friend request sent!");
+        hud.showToast(tr("Friend request sent!"));
         inp.value = "";
         add.disabled = false;
         await shared.refresh();

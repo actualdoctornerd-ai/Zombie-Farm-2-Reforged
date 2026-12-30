@@ -437,7 +437,7 @@ export function lastLaugh(sim: BattleSim, fallen: SimUnit): void {
   fallen.lastLaughFxSeq++;
   for (const p of fallen.team === "player" ? sim.players : sim.enemies) {
     if (!p.alive || p.taken || p.hp >= p.maxHp) continue;
-    p.hp = Math.min(p.maxHp, p.hp + Math.max(1, Math.round(p.maxHp * LAST_LAUGH_HEAL_FRAC)));
+    p.hp = Math.min(p.maxHp, p.hp + Math.max(1, Math.round(p.maxHp * LAST_LAUGH_HEAL_FRAC * fallen.healMult)));
     p.healFxSeq++;
   }
 }

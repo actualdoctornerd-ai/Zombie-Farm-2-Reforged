@@ -1,7 +1,8 @@
-// The Holly leaderboard: the Christmas event's fifty best Holly growers and what each place
+// The Holly leaderboard: the Christmas event's thousand best Holly growers and what each place
 // wins at New Year. Shown inside the Holly Jolly Christmas quests and from Social → Holly
 // Leaderboard (which still works after the last quest is done). Rendering only: the server ranks it
 // (GET /leaderboard/holly) and src/christmasEvent.ts decides the prizes.
+import { t as tr, msg as trMsg } from "../../i18n";
 import type { Hud } from "../../hud";
 import type { HollyBoard } from "../../net/api";
 import { zombiePortrait } from "../../assets";
@@ -28,7 +29,7 @@ export function hollyTimeLeft(ms: number): string {
 export function openHollyBoardPanel(hud: Hud): void {
   const { panel } = openModal({
     host: hud.el, bgClass: "lb-bg holly-bg", panelClass: "lb-panel",
-    title: "Holly Leaderboard", replaceSelector: ".lb-bg",
+    title: tr("Holly Leaderboard"), replaceSelector: ".lb-bg",
   });
   panel.append(...hollyBoardBody(hud));
 }
@@ -43,7 +44,7 @@ export function hollyQuestBoard(hud: Hud, questId: string): HTMLElement | null {
   section.className = "qholly";
   const heading = document.createElement("div");
   heading.className = "qreward-title";
-  heading.textContent = "Holly Leaderboard";
+  heading.textContent = tr("Holly Leaderboard");
   section.append(heading, ...hollyBoardBody(hud, true));
   return section;
 }
@@ -53,7 +54,7 @@ function hollyBoardBody(hud: Hud, compact = false): HTMLElement[] {
   const status = document.createElement("div");
   status.className = "lb-status";
   status.setAttribute("role", "status");
-  status.textContent = "Counting Holly Berries…";
+  status.textContent = tr("Counting Holly Berries…");
   const list = document.createElement("div");
   list.className = "prof-list lb-list" + (compact ? " holly-quest-list" : "");
 
@@ -66,12 +67,13 @@ function hollyBoardBody(hud: Hud, compact = false): HTMLElement[] {
     place.textContent = `#${rank}`;
     const who = document.createElement("span");
     who.className = "lb-name";
-    who.textContent = name;
+    who.textContent = name; // a player's own name
     const won = document.createElement("span");
     won.className = "holly-prizes";
     for (const key of prizes) {
-      const label = PRIZE_NAMES[key] ?? "";
+      const label = tr(PRIZE_NAMES[key] ?? "");
       const img = document.createElement("img");
+      img.loading = "lazy"; // up to 1,000 rows, most of them off screen
       img.src = zombiePortrait(key);
       img.alt = img.title = label;
       won.appendChild(img);
@@ -86,21 +88,21 @@ function hollyBoardBody(hud: Hud, compact = false): HTMLElement[] {
   const render = (board: HollyBoard) => {
     const left = hollyTimeLeft(board.endsAt - Date.now());
     status.textContent = left
-      ? `Top ${HOLLY_BOARD_SIZE} win these zombies at New Year · ${left}`
-      : "Final standings. Prizes are in the winners' Mausoleums.";
+      ? trMsg`Top ${HOLLY_BOARD_SIZE} win these zombies at New Year · ${left}`
+      : tr("Final standings. Prizes are in the winners' Mausoleums.");
     // Every prize is worth seeing early on, so the first ten rows show even when unclaimed.
     for (let rank = 1; rank <= Math.max(10, board.entries.length); rank++) {
       const entry = board.entries[rank - 1];
-      row(rank, entry?.name.trim() || (entry ? "Player" : "Nobody yet"),
+      row(rank, entry?.name.trim() || tr(entry ? "Player" : "Nobody yet"),
         entry ? formatCount(entry.holly) : "0", !!entry?.self, hollyPrizes(rank));
     }
     if (board.me && board.me.rank > HOLLY_BOARD_SIZE) {
-      row(board.me.rank, "You", formatCount(board.me.holly), true, []);
+      row(board.me.rank, tr("You"), formatCount(board.me.holly), true, []);
     }
   };
   (hud.getHollyBoard?.() ?? Promise.reject(new Error("offline"))).then(
     (board) => { if (list.isConnected) render(board); },
-    () => { status.textContent = "Couldn't load the leaderboard. Close and try again."; },
+    () => { status.textContent = tr("Couldn't load the leaderboard. Close and try again."); },
   );
   return [status, list];
 }

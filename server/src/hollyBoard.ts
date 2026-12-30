@@ -73,15 +73,15 @@ export async function snapshotHolly(db: D1Database, now: number): Promise<number
  *
  *  Each winner is paid in a batch of their own that leads with their audit row
  *  (`holly2026:prizes:<accountId>`), so a winner is paid once: a run that finds the row skips
- *  them, and a run racing another fails that winner's batch on the primary key. With up to 500
- *  winners (~1,100 writes) one invocation would overrun the Worker's D1 query budget, so a run
+ *  them, and a run racing another fails that winner's batch on the primary key. With up to 1,000
+ *  winners (~2,300 writes) one invocation would overrun the Worker's D1 query budget, so a run
  *  pays at most PER_RUN of them, best rank first, and the next hourly run carries on. The top
- *  100 (every tier above Rudolph) are therefore paid in the first run, before anything can
+ *  200 (every tier above Rudolph, ~680 writes) are therefore paid in the first run, before anything can
  *  move the ranking: Holly stops counting at the end, and only an account deletion inside the
  *  window could shift a later, unpaid place. */
 const PAID_ID = "holly2026:prizes";
 const PAY_WINDOW_MS = 14 * 86_400_000;
-const PER_RUN = 150;
+const PER_RUN = 200;
 
 export async function payHollyPrizes(
   db: D1Database, now: number, newId: () => string = () => crypto.randomUUID()

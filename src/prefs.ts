@@ -51,6 +51,10 @@ const DAMAGE_NUMBERS_KEY = "zf2r.showDamageNumbers";
 const LANTERN_KEY = "zf2r.farmerLantern";
 const LANTERN_TAP_KEY = "zf2r.farmerLanternTap";
 const RIGHT_CLICK_KEY = "zf2r.rightClick";
+const FARM_ANIMATIONS_KEY = "zf2r.farmAnimations";
+const BATTLE_ANIMATIONS_KEY = "zf2r.battleAnimations";
+const FRAME_RATE_KEY = "zf2r.frameRate";
+const EDGE_SCROLL_KEY = "zf2r.edgeScroll";
 const INSTA_HARVEST_ZOMBIES_KEY = "zf2r.instaHarvestZombies";
 
 /** Raised the first time this device refuses to KEEP a preference, so a player whose
@@ -137,6 +141,52 @@ export function getShowDamageNumbers(): boolean {
 
 export function setShowDamageNumbers(on: boolean): void {
   writePref(DAMAGE_NUMBERS_KEY, on ? "1" : "0");
+}
+
+/** The Performance switches, for slow devices and for players who find the movement too much.
+ *  Everything that draws reads the live copy in motion.ts; these are only the stored half.
+ *  Both default ON and neither changes an outcome: crops grow, zombies fertilize and fights
+ *  play out identically either way. */
+export function getFarmAnimations(): boolean {
+  return readPref(FARM_ANIMATIONS_KEY) !== "0";
+}
+
+export function setFarmAnimations(on: boolean): void {
+  writePref(FARM_ANIMATIONS_KEY, on ? "1" : "0");
+}
+
+export function getBattleAnimations(): boolean {
+  return readPref(BATTLE_ANIMATIONS_KEY) !== "0";
+}
+
+export function setBattleAnimations(on: boolean): void {
+  writePref(BATTLE_ANIMATIONS_KEY, on ? "1" : "0");
+}
+
+/** The most frames drawn each second. 60 is what the game is designed around; 30 halves the
+ *  drawing work, which is the largest single saving a weak device can be given. */
+export type FrameRate = "60" | "30";
+
+export function getFrameRate(): FrameRate {
+  return readPref(FRAME_RATE_KEY) === "30" ? "30" : "60";
+}
+
+export function setFrameRate(rate: FrameRate): void {
+  writePref(FRAME_RATE_KEY, rate);
+}
+
+/** Whether resting the mouse against the edge of the screen pans the farm. OFF by default: a
+ *  camera that moves when the mouse is only passing through is a surprise unless asked for.
+ *  Held in memory because the game loop asks every frame. */
+let edgeScroll: boolean | null = null;
+
+export function getEdgeScroll(): boolean {
+  return edgeScroll ??= readPref(EDGE_SCROLL_KEY) === "1";
+}
+
+export function setEdgeScroll(on: boolean): void {
+  edgeScroll = on;
+  writePref(EDGE_SCROLL_KEY, on ? "1" : "0");
 }
 
 /** Whether the farmer carries a lit lantern at night. Defaults to on — that is what

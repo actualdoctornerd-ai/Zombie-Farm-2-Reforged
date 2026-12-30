@@ -1,6 +1,7 @@
 // Friends and Social panels: friend list, gifting, visiting, friend requests and the
 // bulk/confirm dialogs they use. Takes the Hud instance as its first argument.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { UI } from "../hudHelpers";
 import { canGiftBrain, type Friend } from "../../social/friends";
@@ -32,16 +33,16 @@ export function confirmBulkAction(hud: Hud, opts: {
   }) {
   const { panel, close } = openModal({
     host: hud.el, bgClass: "fr-confirm-bg", panelClass: "confirm-panel",
-    title: opts.title, replaceSelector: ".fr-confirm-bg",
+    title: tr(opts.title), replaceSelector: ".fr-confirm-bg",
   });
 
   const msg = document.createElement("p");
   msg.className = "confirm-msg";
-  msg.append(opts.lead);
+  msg.append(tr(opts.lead));
   for (const line of opts.lines) {
     const detail = document.createElement("span");
     detail.className = "confirm-warn";
-    detail.textContent = line;
+    detail.textContent = tr(line);
     msg.append(document.createElement("br"), detail);
   }
 
@@ -49,11 +50,11 @@ export function confirmBulkAction(hud: Hud, opts: {
   btns.className = "zbtns";
   const cancel = document.createElement("button");
   cancel.className = "zbtn locate";
-  cancel.textContent = "Cancel";
+  cancel.textContent = tr("Cancel");
   cancel.onclick = () => close();
   const confirm = document.createElement("button");
   confirm.className = "zbtn sell";
-  confirm.textContent = opts.confirmLabel;
+  confirm.textContent = tr(opts.confirmLabel);
   markPrimary(confirm); // Enter confirms
   confirm.onclick = async () => {
     confirm.disabled = true;
@@ -62,7 +63,7 @@ export function confirmBulkAction(hud: Hud, opts: {
     // dead modal over the panel while they run reads as a hang.
     close();
     try { await opts.onConfirm(); }
-    catch { hud.showToast(opts.failToast); }
+    catch { hud.showToast(tr(opts.failToast)); }
   };
   btns.append(cancel, confirm);
   panel.append(msg, btns);
@@ -72,7 +73,7 @@ export function confirmBulkAction(hud: Hud, opts: {
 export function confirmFriendAction(hud: Hud, friend: Friend, action: "remove" | "block", onConfirm: () => void | Promise<void>) {
   const { panel, close } = openModal({
     host: hud.el, bgClass: "fr-confirm-bg", panelClass: "confirm-panel",
-    title: action === "block" ? "Block this friend?" : "Remove this friend?",
+    title: action === "block" ? tr("Block this friend?") : tr("Remove this friend?"),
     replaceSelector: ".fr-confirm-bg",
   });
 
@@ -80,23 +81,23 @@ export function confirmFriendAction(hud: Hud, friend: Friend, action: "remove" |
   msg.className = "confirm-msg";
   const name = document.createElement("b");
   name.textContent = friend.name;
-  msg.append(action === "block" ? "Block " : "Remove ", name, "?");
+  msg.append(action === "block" ? tr("Block ") : tr("Remove "), name, "?");
   const warning = document.createElement("span");
   warning.className = "confirm-warn";
   warning.textContent = action === "block"
-    ? "They will be removed and prevented from sending future friend requests or gifts."
-    : "They will be removed from your friends list.";
+    ? tr("They will be removed and prevented from sending future friend requests or gifts.")
+    : tr("They will be removed from your friends list.");
   msg.append(document.createElement("br"), warning);
 
   const btns = document.createElement("div");
   btns.className = "zbtns";
   const cancel = document.createElement("button");
   cancel.className = "zbtn locate";
-  cancel.textContent = "Cancel";
+  cancel.textContent = tr("Cancel");
   cancel.onclick = () => close();
   const confirm = document.createElement("button");
   confirm.className = "zbtn sell";
-  confirm.textContent = action === "block" ? "Block" : "Remove";
+  confirm.textContent = action === "block" ? tr("Block") : tr("Remove");
   markPrimary(confirm); // Enter confirms
   confirm.onclick = async () => {
     confirm.disabled = true;
@@ -107,7 +108,7 @@ export function confirmFriendAction(hud: Hud, friend: Friend, action: "remove" |
     } catch {
       confirm.disabled = false;
       cancel.disabled = false;
-      hud.showToast(action === "block" ? "Couldn't block that friend." : "Couldn't remove that friend.");
+      hud.showToast(action === "block" ? tr("Couldn't block that friend.") : tr("Couldn't remove that friend."));
     }
   };
   btns.append(cancel, confirm);
@@ -117,7 +118,7 @@ export function confirmFriendAction(hud: Hud, friend: Friend, action: "remove" |
 export function openSocial(hud: Hud) {
   const { panel, close } = openModal({
     host: hud.el, bgClass: "social-bg", panelClass: "social-hub",
-    title: "Social", replaceSelector: ".social-bg",
+    title: tr("Social"), replaceSelector: ".social-bg",
   });
   const choices = document.createElement("div");
   choices.className = "social-choices";
@@ -138,15 +139,15 @@ export function openSocial(hud: Hud) {
   ): HTMLButtonElement => {
     const btn = document.createElement("button");
     btn.className = "social-choice";
-    btn.append(title);
+    btn.append(tr(title));
     const sub = document.createElement("span");
     const locked = level < minLevel;
-    sub.textContent = locked ? `Unlocks at level ${minLevel}` : note;
+    sub.textContent = locked ? trMsg`Unlocks at level ${minLevel}` : tr(note);
     btn.appendChild(sub);
     if (locked) {
       btn.classList.add("locked");
       btn.disabled = true;
-      btn.title = `${title} opens at level ${minLevel}.`;
+      btn.title = trMsg`${tr(title)} opens at level ${minLevel}.`;
     } else {
       // A locked tile carries no dot: it cannot be opened, so a dot on it would be a
       // notification with nowhere to go.
@@ -182,7 +183,7 @@ export function openSocial(hud: Hud) {
   if ((hud.socialOnline?.() ?? false) && ACTIVE_THEMES.includes("christmas") &&
       Date.now() < CHRISTMAS_ENDS_AT + 7 * 86_400_000) {
     choices.appendChild(choice(
-      "Holly Leaderboard", "The top 500 win special Christmas zombies", 0,
+      "Holly Leaderboard", "The top 1,000 win special Christmas zombies", 0,
       () => openHollyBoardPanel(hud),
     ));
   }
@@ -210,7 +211,7 @@ export function openFriends(hud: Hud) {
   x.appendChild(xi);
   x.onclick = () => bg.remove();
   const h = document.createElement("h2");
-  h.textContent = "Friends";
+  h.textContent = tr("Friends");
   // One note, not two: the old pair overlapped and one of them still promised a
   // brain per gift, which stopped being true when contents became a roll.
   const note = document.createElement("div");
@@ -236,7 +237,7 @@ export function openFriends(hud: Hud) {
     e === null ? null
       : e === "already_gifted_today" ? "You already gifted them today."
       : e === "gift_pending" ? "They haven't opened your last gift yet."
-      : e === "insufficient_gold" ? `You need ${GIFT_GOLD_COST} gold to send another gift today.`
+      : e === "insufficient_gold" ? trMsg`You need ${GIFT_GOLD_COST} gold to send another gift today.`
       : e === "not_friends" ? "You're not friends yet."
       : e === "recipient_inbox_full" ? "Their gift inbox is full right now."
       : e === "rate_limited" ? "Slow down a moment, then try again."
@@ -262,26 +263,26 @@ export function openFriends(hud: Hud) {
       // textContent (not innerHTML) for the display name: never build markup from
       // account-controlled strings, even though usernames are server-validated to
       // exclude markup chars. Defense in depth (see SECURITY.md A9).
-      who.append("Signed in as ");
+      who.append(tr("Signed in as "));
       const b = document.createElement("b");
-      b.textContent = acct?.name ?? "Player";
+      b.textContent = acct?.name ?? tr("Player");
       who.appendChild(b);
       const code = document.createElement("span");
       code.className = "fr-code";
-      code.textContent = acct?.friendCode ?? "";
+      code.textContent = tr(acct?.friendCode ?? "");
       hud.makeCopyable(code, acct?.friendCode ?? "");
       who.appendChild(code);
       // Rotate the friend code (invalidate an over-shared/leaked one).
       if (hud.onRotateCode) {
         const rot = document.createElement("button");
         rot.className = "prof-btn fr-rotate";
-        rot.textContent = "New code";
-        rot.title = "Get a fresh friend code (your old one stops working)";
+        rot.textContent = tr("New code");
+        rot.title = tr("Get a fresh friend code (your old one stops working)");
         rot.onclick = async () => {
           rot.disabled = true;
           const nc = await hud.onRotateCode?.();
-          if (nc) { hud.showToast("New friend code generated."); renderAcct(); }
-          else { hud.showToast("Couldn't rotate your code."); rot.disabled = false; }
+          if (nc) { hud.showToast(tr("New friend code generated.")); renderAcct(); }
+          else { hud.showToast(tr("Couldn't rotate your code.")); rot.disabled = false; }
         };
         who.appendChild(rot);
       }
@@ -291,7 +292,7 @@ export function openFriends(hud: Hud) {
     } else {
       const prompt = document.createElement("div");
       prompt.className = "fr-who";
-      prompt.textContent = "Sign in to add friends and send brains online:";
+      prompt.textContent = tr("Sign in to add friends and send brains online:");
       const mount = document.createElement("div");
       mount.className = "fr-gsi";
       acctBar.append(prompt, mount);
@@ -348,29 +349,29 @@ export function openFriends(hud: Hud) {
     }
     await refresh();
     if (!sent) {
-      hud.showToast(giftErr(failure) ?? "Nobody could receive a gift right now.");
+      hud.showToast(tr(giftErr(failure) ?? "Nobody could receive a gift right now."));
       return;
     }
     // Report the gold the balance ACTUALLY moved by, not the quoted estimate.
     const spent = Math.max(0, goldBefore - hud.state.gold);
-    const parts = [`Sent ${sent} gift${sent === 1 ? "" : "s"}!`];
-    if (online()) parts.push(`+${sent * GIFT_XP_REWARD} XP`);
+    const parts = [trMsg`Sent ${sent} gift${sent === 1 ? "" : tr("s")}!`];
+    if (online()) parts.push(trMsg`+${sent * GIFT_XP_REWARD} XP`);
     if (spent > 0) parts.push(`−${spent.toLocaleString()} gold`);
     const missed = plan.targets.length - sent;
-    if (missed > 0) parts.push(`${missed} couldn't be delivered`);
-    hud.showToast(parts.join(" · "));
+    if (missed > 0) parts.push(trMsg`${missed} couldn't be delivered`);
+    hud.showToast(tr(parts.join(" · ")));
   };
 
   const confirmGiftAll = () => {
     const eligible = giftableFriends();
     if (!eligible.length) {
-      hud.showToast("Every friend has already had a gift from you today.");
+      hud.showToast(tr("Every friend has already had a gift from you today."));
       return;
     }
     if (!online()) {
       // The local list has no economy behind it: gifting costs the player nothing.
       confirmBulkAction(hud, {
-        title: "Gift all friends?",
+        title: tr("Gift all friends?"),
         lead: `Send a gift to ${eligible.length} friend${eligible.length === 1 ? "" : "s"}?`,
         lines: [],
         confirmLabel: "Send",
@@ -391,7 +392,7 @@ export function openFriends(hud: Hud) {
       eligibleIds: eligible.map((f) => f.id), sentToday, gold: hud.state.gold,
     });
     if (!plan.targets.length) {
-      hud.showToast(`You need ${GIFT_GOLD_COST} gold to send another gift today.`);
+      hud.showToast(trMsg`You need ${GIFT_GOLD_COST} gold to send another gift today.`);
       return;
     }
     const cost = plan.paidCount === 0
@@ -404,7 +405,7 @@ export function openFriends(hud: Hud) {
       lines.push(`${plan.skippedForGold} friend${plan.skippedForGold === 1 ? "" : "s"} left out — not enough gold for them.`);
     }
     confirmBulkAction(hud, {
-      title: "Gift all friends?",
+      title: tr("Gift all friends?"),
       lead: `Send a gift to ${plan.targets.length} friend${plan.targets.length === 1 ? "" : "s"}?`,
       lines,
       confirmLabel: plan.goldCost > 0 ? `Send (${plan.goldCost.toLocaleString()} gold)` : "Send",
@@ -432,23 +433,23 @@ export function openFriends(hud: Hud) {
     }
     await refresh();
     if (!opened) {
-      hud.showToast(failure ?? (emptied ? "Those gifts had already been opened." : "No gifts to open."));
+      hud.showToast(tr(failure ?? (emptied ? "Those gifts had already been opened." : "No gifts to open.")));
       return;
     }
     const haul = [
-      brains > 0 ? `${brains} brain${brains === 1 ? "" : "s"} 🧠` : null,
+      brains > 0 ? trMsg`${brains} brain${brains === 1 ? "" : tr("s")} 🧠` : null,
       gold > 0 ? `${gold.toLocaleString()} gold 💰` : null,
     ].filter(Boolean).join(" and ");
-    hud.showToast(`Opened ${opened} gift${opened === 1 ? "" : "s"}: ${haul}!`);
+    hud.showToast(trMsg`Opened ${opened} gift${opened === 1 ? "" : tr("s")}: ${haul}!`);
     // A stopped batch leaves the rest in the inbox; say so rather than going quiet.
-    if (failure) hud.showToast(failure);
+    if (failure) hud.showToast(tr(failure));
   };
 
   const confirmOpenAll = () => {
     const gifts = hud.getInbox?.() ?? [];
     if (!gifts.length) return;
     confirmBulkAction(hud, {
-      title: "Open all gifts?",
+      title: tr("Open all gifts?"),
       lead: `Open all ${gifts.length} gift${gifts.length === 1 ? "" : "s"} in your inbox?`,
       // Deliberately no preview of the haul: contents stay sealed until opened.
       lines: ["You'll see what each one held once they're open."],
@@ -463,7 +464,7 @@ export function openFriends(hud: Hud) {
   const bulkButton = (label: string, busyLabel: string, run: () => void) => {
     const btn = document.createElement("button");
     btn.className = "prof-btn play fr-bulk";
-    btn.textContent = bulkBusy ? busyLabel : label;
+    btn.textContent = bulkBusy ? tr(busyLabel) : tr(label);
     btn.disabled = bulkBusy;
     btn.onclick = run;
     return btn;
@@ -486,7 +487,7 @@ export function openFriends(hud: Hud) {
     if (friends.length < 2) return; // one friend — nothing to sort or batch
     const label = document.createElement("label");
     label.className = "fr-sort";
-    label.append("Sort");
+    label.append(tr("Sort"));
     const select = document.createElement("select");
     select.className = "prof-input fr-sort-select";
     for (const option of FRIEND_SORTS) {
@@ -494,7 +495,7 @@ export function openFriends(hud: Hud) {
       if (option.id === "giftsReceived" && !online()) continue;
       const item = document.createElement("option");
       item.value = option.id;
-      item.textContent = option.label;
+      item.textContent = tr(option.label);
       item.selected = option.id === sort;
       select.appendChild(item);
     }
@@ -506,12 +507,12 @@ export function openFriends(hud: Hud) {
     };
     label.appendChild(select);
     const ready = giftableFriends().length;
-    const btn = bulkButton(`Gift all 🎁${ready ? ` (${ready})` : ""}`, "Sending…", confirmGiftAll);
+    const btn = bulkButton(trMsg`Gift all 🎁${ready ? trMsg` (${ready})` : ""}`, "Sending…", confirmGiftAll);
     btn.classList.add("fr-gift");
     btn.disabled = btn.disabled || !ready;
     btn.title = ready
-      ? "Send a gift to every friend who can still receive one today"
-      : "Everyone has already had a gift from you today.";
+      ? tr("Send a gift to every friend who can still receive one today")
+      : tr("Everyone has already had a gift from you today.");
     toolbar.append(label, btn);
   };
 
@@ -530,10 +531,10 @@ export function openFriends(hud: Hud) {
 
   const renderNote = () => {
     note.textContent = !canOnline
-      ? "Send each friend a gift a day. (Local list — sign-in isn't set up on this build.)"
+      ? tr("Send each friend a gift a day. (Local list — sign-in isn't set up on this build.)")
       : online()
-        ? `One gift per friend a day (once they've opened the last one). ${FREE_DAILY_GIFTS} free, then ${GIFT_GOLD_COST} gold each — and ${GIFT_XP_REWARD} XP every time.`
-        : "Sign in to connect with friends online. You can still keep a local list below.";
+        ? trMsg`One gift per friend a day (once they've opened the last one). ${FREE_DAILY_GIFTS} free, then ${GIFT_GOLD_COST} gold each — and ${GIFT_XP_REWARD} XP every time.`
+        : tr("Sign in to connect with friends online. You can still keep a local list below.");
   };
 
   // (Friend-invasion history and defense claims moved to the Invasions panel —

@@ -1,6 +1,7 @@
 // Zombie Pot (combiner): pick two zombies, preview odds, combine.
 // Takes the Hud instance as its first argument.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { favoriteStar } from "../favoriteStar";
 import { UI, magnifierButton } from "../hudHelpers";
@@ -49,7 +50,7 @@ export function openCombiner(hud: Hud) {
   const typeLine = (text: string) => {
     const el = document.createElement("div");
     el.className = "cmb-sty";
-    el.textContent = text;
+    el.textContent = tr(text);
     return el;
   };
   // Marks a tile whose zombie is resting in the Mausoleum rather than on the farm.
@@ -57,8 +58,8 @@ export function openCombiner(hud: Hud) {
   const storedTag = () => {
     const el = document.createElement("div");
     el.className = "cmb-zstored";
-    el.textContent = "Stored";
-    el.title = "Resting in the Mausoleum";
+    el.textContent = tr("Stored");
+    el.title = tr("Resting in the Mausoleum");
     return el;
   };
   // The same corner magnifier the Market cards carry: it opens this individual's
@@ -67,7 +68,7 @@ export function openCombiner(hud: Hud) {
   // omitted) — acting on a zombie from inside the picker would leave it selected in
   // a slot while it left the roster.
   const inspectButton = (z: RosterEntry) =>
-    magnifierButton(`See ${z.name}'s card`, "See this zombie's card",
+    magnifierButton(trMsg`See ${z.name}'s card`, "See this zombie's card",
       () => hud.openZombieInfo({ ...rosterInfo(hud, z), id: undefined }));
   const showPortrait = (
     el: HTMLElement,
@@ -107,7 +108,7 @@ export function openCombiner(hud: Hud) {
   const objectOptionsButton = () => {
     const b = document.createElement("button");
     b.className = "zbtn locate cmb-options";
-    b.textContent = "Move / Store pot";
+    b.textContent = tr("Move / Store pot");
     b.onclick = () => { stop(); bg.remove(); hud.onPotObjectOptions?.(); };
     return b;
   };
@@ -123,7 +124,7 @@ export function openCombiner(hud: Hud) {
     wrap.innerHTML = "";
     const head = document.createElement("div");
     head.className = "cmb-head";
-    head.innerHTML = `<h2>Zombie Pot</h2>`;
+    head.innerHTML = trHtml`<h2>Zombie Pot</h2>`;
     const t = document.createElement("span");
     t.className = "cmb-time";
     head.appendChild(t);
@@ -146,13 +147,13 @@ export function openCombiner(hud: Hud) {
     };
     const go = document.createElement("button");
     go.className = "cmb-go";
-    go.textContent = "Collect";
+    go.textContent = tr("Collect");
     go.onclick = () => void collect(go, false);
     // The Mausoleum is a real destination for the child, so a full farm no longer
     // strands a finished combine. Only shown while a crypt slot is actually free.
     const toCrypt = document.createElement("button");
     toCrypt.className = "cmb-go cmb-store";
-    toCrypt.textContent = "To Mausoleum";
+    toCrypt.textContent = tr("To Mausoleum");
     toCrypt.onclick = () => void collect(toCrypt, true);
 
     // Finish the wait from the panel you are already looking at. The Insta-Grow tool
@@ -180,7 +181,7 @@ export function openCombiner(hud: Hud) {
       n.textContent = st.result!.name;
       const mut = document.createElement("div");
       mut.className = "cmb-rm";
-      mut.textContent = mutationLabelFor(st.result!.key, st.result!.mutation) || "no mutations";
+      mut.textContent = tr(mutationLabelFor(st.result!.key, st.result!.mutation) || "no mutations");
       result.append(p, n, typeLine(typeNameOf(st.result!.key)), mut);
       const buttons = document.createElement("div");
       buttons.className = "cmb-actions";
@@ -199,7 +200,7 @@ export function openCombiner(hud: Hud) {
         showPortrait(p, key, mask, color);
         const mut = document.createElement("div");
         mut.className = "cmb-sm";
-        mut.textContent = mutationLabelFor(key, mask) || "no mutations";
+        mut.textContent = tr(mutationLabelFor(key, mask) || "no mutations");
         d.append(p, typeLine(typeNameOf(key)), mut);
         return d;
       };
@@ -230,14 +231,14 @@ export function openCombiner(hud: Hud) {
         const prog = s.totalMs > 0 ? (s.totalMs - s.remainingMs) / s.totalMs : 1;
         fill.style.width = `${Math.min(100, prog * 100)}%`;
       }
-      t.textContent = s.ready ? "Ready!" : fmtTimer(s.remainingMs);
+      t.textContent = s.ready ? tr("Ready!") : fmtTimer(s.remainingMs);
       note.textContent = s.ready
-        ? "The combine is done — collect your new zombie."
-        : `Combining… ${fmtTimer(s.remainingMs)} left` + (s.monolith ? " (Monolith: ×½)" : "");
+        ? tr("The combine is done — collect your new zombie.")
+        : trMsg`Combining… ${fmtTimer(s.remainingMs)} left` + (s.monolith ? tr(" (Monolith: ×½)") : "");
       if (s.ready && !s.canCollect) {
         note.textContent = s.canStore
-          ? "Farm full — send your new zombie to the Mausoleum."
-          : "Farm and Mausoleum full — free a zombie slot to collect.";
+          ? tr("Farm full — send your new zombie to the Mausoleum.")
+          : tr("Farm and Mausoleum full — free a zombie slot to collect.");
       }
       go.disabled = collecting || !s.ready || !s.canCollect;
       // Hidden rather than disabled with no Mausoleum: an always-dead second button
@@ -249,9 +250,8 @@ export function openCombiner(hud: Hud) {
         // button rather than leaving an offer the player can no longer take.
         const held = growBoost.count();
         hurry.innerHTML =
-          `<img class="cmb-hurry-i" src="${growBoost.icon}" alt=""> ${growBoost.name}` +
-          `<span class="cmb-hurry-ct">x${held}</span>`;
-        hurry.title = `Finish this combine now for one ${growBoost.name}.`;
+          trHtml`<img class="cmb-hurry-i" src="${growBoost.icon}" alt=""> ${tr(growBoost.name)}<span class="cmb-hurry-ct">x${held}</span>`;
+        hurry.title = trMsg`Finish this combine now for one ${tr(growBoost.name)}.`;
         hurry.style.display = held > 0 && !s.ready ? "" : "none";
       }
     };
@@ -275,10 +275,10 @@ export function openCombiner(hud: Hud) {
     const roster = hud.getRoster?.() ?? [];
     const head = document.createElement("div");
     head.className = "cmb-head";
-    head.innerHTML = `<h2>Zombie Pot</h2>`;
+    head.innerHTML = trHtml`<h2>Zombie Pot</h2>`;
     const time = document.createElement("span");
     time.className = "cmb-time";
-    time.textContent = st?.monolith ? "15 min · Monolith ×¼" : "1 hour";
+    time.textContent = st?.monolith ? tr("15 min · Monolith ×¼") : tr("1 hour");
     head.appendChild(time);
 
     const slots = document.createElement("div");
@@ -297,15 +297,15 @@ export function openCombiner(hud: Hud) {
         n.textContent = z.name;
         const mut = document.createElement("div");
         mut.className = "cmb-sm";
-        mut.textContent = mutationLabelFor(z.key, z.mutation) || "no mutations";
+        mut.textContent = tr(mutationLabelFor(z.key, z.mutation) || "no mutations");
         d.append(p, n, typeLine(z.typeName), mut, inspectButton(z), favoriteStar(hud, z));
         if (z.stored) d.appendChild(storedTag());
-        d.title = "Tap to remove";
+        d.title = tr("Tap to remove");
         d.onclick = () => { if (which === "A") pickA = null; else pickB = null; renderIdle(); };
       } else {
         const h = document.createElement("div");
         h.className = "cmb-hint";
-        h.textContent = which === "A" ? "Slot 1: keeps its species" : "Slot 2: gives its mutations";
+        h.textContent = which === "A" ? tr("Slot 1: keeps its species") : tr("Slot 2: gives its mutations");
         d.appendChild(h);
       }
       return d;
@@ -317,14 +317,14 @@ export function openCombiner(hud: Hud) {
 
     const ruleNote = document.createElement("div");
     ruleNote.className = "cmb-rule-note";
-    ruleNote.textContent = `The new zombie is always Slot 1's species, Specials included; Slot 2 only passes on its mutations and is used up. Two zombies of the same type breed up a colour: Green to Blue, then Blue to Red, once you own that grave — and two Reds become a Silver at level ${COMBINE_SPECIAL_LEVEL}+.`;
+    ruleNote.textContent = trMsg`The new zombie is always Slot 1's species, Specials included; Slot 2 only passes on its mutations and is used up. Two zombies of the same type breed up a colour: Green to Blue, then Blue to Red, once you own that grave — and two Reds become a Silver at level ${COMBINE_SPECIAL_LEVEL}+.`;
 
     const list = document.createElement("div");
     list.className = "cmb-list";
     if (roster.length < 2) {
       const e = document.createElement("div");
       e.className = "cmb-empty";
-      e.textContent = "You need at least two zombies to combine. Grow more first!";
+      e.textContent = tr("You need at least two zombies to combine. Grow more first!");
       list.appendChild(e);
     } else {
       for (const z of roster) {
@@ -339,14 +339,14 @@ export function openCombiner(hud: Hud) {
         n.textContent = z.name;
         const ty = document.createElement("div");
         ty.className = "cmb-zty";
-        ty.textContent = z.typeName;
+        ty.textContent = tr(z.typeName);
         c.append(p, n, ty, inspectButton(z), favoriteStar(hud, z));
         if (z.stored) c.appendChild(storedTag());
         if (z.mutation) {
           const m = document.createElement("div");
           m.className = "cmb-zmut";
-          m.textContent = "M";
-          m.title = mutationLabelFor(z.key, z.mutation);
+          m.textContent = tr("M");
+          m.title = tr(mutationLabelFor(z.key, z.mutation));
           c.appendChild(m);
         }
         if (!chosen) {
@@ -362,7 +362,7 @@ export function openCombiner(hud: Hud) {
 
     const go = document.createElement("button");
     go.className = "cmb-go";
-    go.textContent = "Combine";
+    go.textContent = tr("Combine");
     go.disabled = !(pickA && pickB);
     go.onclick = async () => {
       if (!pickA || !pickB) return;
@@ -372,9 +372,9 @@ export function openCombiner(hud: Hud) {
       // the child's species). Ask before it goes.
       const donor = roster.find((z) => z.id === pickB);
       if (donor && hud.isSpecialZombie?.(donor.key) && !await hud.confirmInGame(
-        `Use up ${donor.name}?`,
-        `${donor.name} is a Special ${donor.typeName}. In Slot 2 it only passes on its mutations and is gone for good. Put it in Slot 1 to keep its species.`,
-        "Combine anyway"
+        trMsg`Use up ${donor.name}?`,
+        trMsg`${donor.name} is a Special ${tr(donor.typeName)}. In Slot 2 it only passes on its mutations and is gone for good. Put it in Slot 1 to keep its species.`,
+        tr("Combine anyway")
       )) { go.disabled = false; return; }
       const ok = await hud.onCombine?.(pickA, pickB);
       if (ok) { pickA = pickB = null; renderBusy(); }

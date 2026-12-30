@@ -1,5 +1,6 @@
 // The Black Market's History tab: the player's past orders and trades.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { MARKET_COIN, UI } from "../hudHelpers";
 // Species-aware: an Eyebiscus wears Carrot's bit but is never called a Carrot.
@@ -20,15 +21,15 @@ export interface BlackMarketHistoryShared {
 export function createBlackMarketHistory(hud: Hud, shared: BlackMarketHistoryShared) {
 
   const renderHistory = async () => {
-    shared.historyView.innerHTML = `<div class="bm-empty">Opening the ledger…</div>`;
+    shared.historyView.innerHTML = trHtml`<div class="bm-empty">Opening the ledger…</div>`;
     if (!hud.socialOnline?.() || !hud.getBlackMarketHistory) {
-      shared.historyView.innerHTML = `<div class="bm-empty">Sign in to see your trade history.</div>`;
+      shared.historyView.innerHTML = trHtml`<div class="bm-empty">Sign in to see your trade history.</div>`;
       return;
     }
     let result: BlackMarketHistoryResponse;
     try { result = await hud.getBlackMarketHistory(); }
     catch {
-      shared.historyView.innerHTML = `<div class="bm-empty">The ledger is unavailable right now.</div>`;
+      shared.historyView.innerHTML = trHtml`<div class="bm-empty">The ledger is unavailable right now.</div>`;
       return;
     }
     if (!shared.bg.isConnected) return;
@@ -40,7 +41,7 @@ export function createBlackMarketHistory(hud: Hud, shared: BlackMarketHistorySha
     const stat = (text: string) => {
       const chip = document.createElement("div");
       chip.className = "bm-stat";
-      chip.textContent = text;
+      chip.textContent = tr(text);
       statsRow.appendChild(chip);
     };
     const { sold, bought, mostTraded } = result.stats;
@@ -64,7 +65,7 @@ export function createBlackMarketHistory(hud: Hud, shared: BlackMarketHistorySha
     if (!result.entries.length) {
       const empty = document.createElement("div");
       empty.className = "bm-empty";
-      empty.textContent = "No completed trades yet. Post something on the market!";
+      empty.textContent = tr("No completed trades yet. Post something on the market!");
       shared.historyView.appendChild(empty);
       return;
     }
@@ -92,16 +93,16 @@ export function createBlackMarketHistory(hud: Hud, shared: BlackMarketHistorySha
       // filled / I filled their request.
       title.textContent = entry.earned
         ? entry.mine
-          ? `Sold ${nameOf(entry.zombieKey)} to ${entry.counterparty}`
-          : `Filled ${entry.counterparty}'s request — ${nameOf(entry.zombieKey)}`
+          ? trMsg`Sold ${nameOf(entry.zombieKey)} to ${entry.counterparty}`
+          : trMsg`Filled ${entry.counterparty}'s request — ${nameOf(entry.zombieKey)}`
         : entry.mine
-          ? `${entry.counterparty} filled your request — ${nameOf(entry.zombieKey)}`
-          : `Bought ${nameOf(entry.zombieKey)} from ${entry.counterparty}`;
+          ? trMsg`${entry.counterparty} filled your request — ${nameOf(entry.zombieKey)}`
+          : trMsg`Bought ${nameOf(entry.zombieKey)} from ${entry.counterparty}`;
       const detailBits = [new Date(entry.fulfilledAt).toLocaleDateString()];
       if (entry.mutation) detailBits.push(mutationLabelFor(entry.zombieKey, entry.mutation));
-      if (entry.invasions) detailBits.push(veterancy(entry.invasions));
+      if (entry.invasions) detailBits.push(tr(veterancy(entry.invasions)));
       const detail = document.createElement("div");
-      detail.textContent = detailBits.join(" · ");
+      detail.textContent = tr(detailBits.join(" · "));
       body.append(title, detail);
       const delta = document.createElement("div");
       delta.className = entry.earned ? "bm-ledger-gain" : "bm-ledger-loss";

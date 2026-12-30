@@ -12,7 +12,7 @@
 //
 // Layout: this class holds the scene state, update() and teardown. Building, the per-frame
 // layout, tokens, controls, hazards and effects live in ./scene/ (docs/ARCHITECTURE.md).
-import { Application, Container, Graphics, RenderLayer, Sprite, Text, Texture } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { GameAssets } from "../assets";
 import { buildFight } from "./buildFight";
 import { ALIEN_LASER_SPRITE, BattleSim, BOSS_STRUCT_Y, FIELD_W } from "./BattleSim";
@@ -28,6 +28,7 @@ import type { DamageTally } from "./combatNumbers";
 import { HIT_FLASH_SEC } from "./hitFlash";
 import { markStruck } from "./attackPhase";
 import { getShowDamageNumbers, getShowHealthNumbers } from "../prefs";
+import { motion } from "../motion";
 import {
   selectTickPresentation, type RaidStrikePresentation,
 } from "./combatPresentation";
@@ -40,9 +41,6 @@ import type {
   EnemyFrameSet, MegaBotView, Phase, RaidInputDraft, RaidSceneParams, Token,
 } from "./scene/constants";
 import { build, bgRect } from "./scene/build";
-import { stageRaidId } from "./RaidCatalog";
-import { TRAPEZE_SPRITE } from "./dualInvasion";
-import { laneShift } from "./scene/enemyPlacement";
 import { layout } from "./scene/layout";
 import {
   spawnExplosion, castPoint, addFxGraphics, spawnGalacticPortal, fireGalacticBeam, stepShake,
@@ -87,10 +85,6 @@ export class RaidScene {
   perchFX = PERCH_FX; // boss perch, computed from the stage's structure
   perchFY = PERCH_FY;
   tokenLayer = new Container();
-  // Only the approaching artwork goes behind the real doorway. Bars and
-  // input stay with the same token, even during a layer change.
-  entranceLayer?: RenderLayer;
-  roofBarLayer?: RenderLayer;
   tokens = new Map<string, Token>();
   texByUnit = new Map<string, Texture | null>(); // fallback portrait tokens
   enemyTex = new Map<string, Texture | null>(); // composited enemy sprites
@@ -123,8 +117,6 @@ export class RaidScene {
     body: Sprite;
     bar: Graphics;
     extensionLength: number;
-    approachDeg?: number;
-    caughtMs?: number;
   }>();
   crabTex: Texture | null = null; // beach crab hazard texture
   crabLayer = new Container(); // crab sprites (above the field, tappable)
@@ -149,10 +141,6 @@ export class RaidScene {
   projLayer = new Container();
   projTex = new Map<string, Texture | null>();
   projSprites = new Map<string, Sprite>();
-  drawnThrowCount = 0;
-  lastThrowMs = -Infinity;
-  // One ballistic curve per ordinary throw, in design coordinates.
-  throwArcs = new Map<string, import("./scene/effects").ThrowArc>();
   // Screen position of the perched boss's throwing hand (updated in layout), so
   // projectiles visually leave his hand rather than a separately-mapped sim origin.
   bossHandX = 0;
@@ -203,7 +191,9 @@ export class RaidScene {
   brainSprites: {
     root: Container; t: number; delay: number; startX: number; startY: number; endX: number; endY: number;
   }[] = [];
-  particles = new ParticleField(); // melee-impact dust + victory confetti
+  // Melee-impact dust + victory confetti. Off with Battle Animations; the stun stars below stay,
+  // because they say something the player has to act on.
+  particles = new ParticleField(undefined, motion.battle);
   /** Stun stars. A field of its own because a ParticleField owns ONE texture, and
    *  these are the star the source emits rather than the shared soft dot. */
   stunParticles = new ParticleField(starTexture());
@@ -396,8 +386,7 @@ export class RaidScene {
       em?.flankerTemplate?.sourceKey, em?.reinforcementTemplate?.sourceKey,
       ...(em?.walkInTemplates ?? []).map((unit) => unit.sourceKey),
     ].filter((key): key is string => !!key);
-    // The big top's tap-to-drop trapeze has no raid-8 rescue config.
-    this.grabberSprite = params.grabber?.sprite ?? (params.bigTop?.trapeze ? TRAPEZE_SPRITE : "");
+    this.grabberSprite = params.grabber?.sprite ?? "";
     this.crabSprite = params.crab?.sprite ?? "";
     this.imageBase = params.imageBase ?? null;
     this.bossImageBase = params.bossImageBase ?? this.imageBase;
@@ -438,9 +427,6 @@ export class RaidScene {
       doOrDieMs: params.doOrDieMs,
       endlessMechanics: params.endlessMechanics,
     });
-    if (!this.bossFallsFromSky && this.sim.enemies.some(u => !u.group && !u.isSummon && !u.isWall)) {
-      this.laneStage = stageRaidId(this.raid);
-    }
   }
 
   /** Build a ready-to-add scene, preloading all textures first. */
@@ -506,14 +492,7 @@ export class RaidScene {
   } | null = null;
 
   // Sim→screen mapping, anchored to the background rect + its ground line.
-  readonly laneStage: number = 0;
-  // Shared by moving targets, their projectiles, carries and hit effects.
-  // Entrances instead have their own marks relative to the unshifted field.
   mapX(sx: number): number {
-    const shift = this.laneStage ? laneShift(this.laneStage, sx) : 0;
-    return this.fieldX(sx) + shift * bgRect(this).scale;
-  }
-  fieldX(sx: number): number {
     const r = bgRect(this);
     const mx = r.w * FIELD_INSET_FX;
     return r.left + mx + (sx / FIELD_W) * (r.w - 2 * mx);

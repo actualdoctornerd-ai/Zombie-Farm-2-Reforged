@@ -1,3 +1,4 @@
+import { initLanguage, msg as trMsg, html as trHtml, t as tr } from "./i18n";
 import { Application, Assets, Container, Point, Sprite, Texture, TilingSprite } from "pixi.js";
 import { wheelZoomFactor } from "./wheelZoom";
 // Patch Pixi's renderer to use no-eval polyfills for its shader/UBO/uniform/particle
@@ -33,7 +34,7 @@ import { QuestBus } from "./quest/events";
 import { RaidScene } from "./raid/RaidScene";
 import type { InvasionExpiryState } from "./raid/sessionExpiry";
 import { TILE_H } from "./iso";
-import { DEFAULT_FARM_BACKGROUND, getFarmBackground, isFarmBackground, setFarmBackground, type FarmBackground, getDayNightMode, type DayNightMode, getFarmerLantern, getFarmerLanternTap } from "./prefs";
+import { DEFAULT_FARM_BACKGROUND, getFrameRate, getFarmBackground, isFarmBackground, setFarmBackground, type FarmBackground, getDayNightMode, type DayNightMode, getFarmerLantern, getFarmerLanternTap } from "./prefs";
 import { requestPersistentStorage } from "./storagePersistence";
 import { BASE } from "./base";
 import { TutorialController } from "./tutorial/TutorialController";
@@ -83,6 +84,7 @@ import { createToolWheel } from "./game/toolWheel";
 import { createFarmerWardrobe } from "./game/farmerWardrobe";
 import { createLevelUps } from "./game/levelUps";
 import { createSettingsHooks } from "./game/settingsHooks";
+import { createEdgeScroll } from "./game/edgeScroll";
 import { createDiagnosticsReport } from "./game/diagnosticsReport";
 import { createCatalogs } from "./game/catalogs";
 
@@ -96,6 +98,7 @@ const boot = (window as unknown as {
     /** Retire the overlay because a full-screen flow other than the game takes over. */
     close(): void;
     fail(): void;
+    localize(translate: (source: string) => string): void;
   };
 }).__ZFBoot;
 
@@ -112,6 +115,9 @@ function downloadSaveFile(raw: string, name: string): void {
 }
 
 async function main() {
+  await initLanguage();
+  document.title = tr("Zombie Farm Reforged");
+  boot?.localize(tr);
   // Capture crashes before anything else runs, so a failure during boot (asset load,
   // save decode, mode chooser) still lands in the diagnostics buffer. Local-only.
   initDiagnostics();
@@ -188,7 +194,7 @@ async function main() {
   // The game is designed around a 60 Hz cadence; without a cap Pixi redraws the
   // whole scene at the monitor's refresh rate (165+ Hz on gaming displays), which
   // saturates the GPU and starves other applications even while the farm idles.
-  app.ticker.maxFPS = 60;
+  app.ticker.maxFPS = Number(getFrameRate());
   document.getElementById("app")!.appendChild(app.canvas);
   watchRenderer(app.canvas, app.renderer.name,
     (app.renderer as { gl?: WebGLRenderingContext | WebGL2RenderingContext }).gl);
@@ -631,7 +637,7 @@ async function main() {
     undefined, // onPlotPlowed: the tutorial no longer teaches plowing, so nothing needs the origin
     onCropHarvested,
     (currency, needed) => hud.showToast(
-      currency === "gold" ? "Not enough coins." : `Not enough brains (need ${needed}).`
+      currency === "gold" ? tr("Not enough coins.") : trMsg`Not enough brains (need ${needed}).`
     ),
     popHarvestIcon,
     () => zombies.zombieHarvestRoom(),
@@ -697,7 +703,7 @@ async function main() {
     jobs,
   );
   saveManager.periodicQuests = periodicQuests;
-  saveManager.onStorageError = (message) => hud.showToast(message);
+  saveManager.onStorageError = (message) => hud.showToast(tr(message));
 
   // diagnosticsReport.ts: storage-error toasts and the diagnostics report's online state.
   createDiagnosticsReport({
@@ -1002,9 +1008,9 @@ async function main() {
     hud.setVisiting(true, visitTarget.name, () => exitVisit());
   } else if (visitError) {
     hud.showToast(
-      visitError === "not_friends" ? "You're no longer friends with that player."
-        : visitError === "no_save" ? "That player hasn't started a farm yet."
-        : "Couldn't open that farm right now."
+      visitError === "not_friends" ? tr("You're no longer friends with that player.")
+        : visitError === "no_save" ? tr("That player hasn't started a farm yet.")
+        : tr("Couldn't open that farm right now.")
     );
   }
 
@@ -1236,6 +1242,7 @@ async function main() {
 
   // settingsHooks.ts: night, farm background, zombie appearance and raid boost counts.
   createSettingsHooks({
+    app,
     get buildFoliage() { return buildFoliage; },
     get displayedFarmBackground() { return displayedFarmBackground; }, set displayedFarmBackground(v) { displayedFarmBackground = v; },
     get hud() { return hud; },
@@ -1520,6 +1527,7 @@ async function main() {
     get app() { return app; },
     get bossTokenFx() { return bossTokenFx; },
     get cameraKeys() { return cameraKeys; },
+    edgePan: createEdgeScroll(app.canvas),
     get clampCamera() { return clampCamera; },
     get cropHoverRefresh() { return cropHoverRefresh; }, set cropHoverRefresh(v) { cropHoverRefresh = v; },
     get field() { return field; },
@@ -1596,5 +1604,5 @@ main().catch((err) => {
   console.error(err);
   boot?.fail(); // drop the start screen so the error below is visible
   const hud = document.getElementById("hud");
-  if (hud) hud.innerHTML = `<b style="color:#ffb0b0">Error:</b> ${err}`;
+  if (hud) hud.innerHTML = trHtml`<b style="color:#ffb0b0">Error:</b> ${err}`;
 });

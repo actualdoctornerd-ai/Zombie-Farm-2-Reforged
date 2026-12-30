@@ -50,6 +50,7 @@ The features are modules under `src/game/`:
 | `zombieRosterHooks.ts` / `zombiePotHooks.ts` | The Zombies menu, both Almanacs, Zombie Teams / the Zombie Pot |
 | `invasionHooks.ts` | The RaidManager, raid cards and status, Epic Boss events |
 | `profileHooks.ts` / `socialHooks.ts` / `settingsHooks.ts` | Save profiles and export / friends, gifts, Black Market, account / live Settings options |
+| `edgeScroll.ts` | Edge Scrolling: the mouse resting near a screen edge pans the farm camera (off by default) |
 | `battleLaunch.ts` + `battle/` | Launching and settling live battles. `battleLaunch.ts` keeps what every mode shares (the launch gate, the load timeout, the live PvP session, abandoning a battle); `battle/raidLaunch` (story invasions and Halloween nights), `battle/endlessLaunch`, `battle/pvpLaunch`, `battle/pvpReplay`, `battle/epicBossLaunch` |
 | `farmObjects.ts` + `farm/` | Placed objects: carry/move/rotate, placement, taps on objects; `farm/objectSales`, `farm/receivedItems`, `farm/layoutHooks` (saved farm layouts) |
 | `pointerInput.ts` | The stage's pointer handlers and the lost-pointer-up recovery paths |

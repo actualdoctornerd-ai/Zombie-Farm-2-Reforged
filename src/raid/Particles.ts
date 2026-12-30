@@ -147,8 +147,9 @@ export class ParticleField {
   private cursor = 0; // rolling free-slot scan start, so acquire() is O(1) amortised
 
   /** `texture` overrides the default soft radial dot (e.g. a leaf for the farm's
-   *  fertilize effect). It is still tinted per-particle by the config's colour. */
-  constructor(texture?: Texture) {
+   *  fertilize effect). It is still tinted per-particle by the config's colour. A field
+   *  that is not `enabled` never emits, so its callers need no check of their own. */
+  constructor(texture?: Texture, private readonly enabled = true) {
     this.tex = texture ?? softDotTexture();
   }
 
@@ -156,6 +157,7 @@ export class ParticleField {
    *  wants far fewer than the source's maxParticles); `rainbow` recolours per
    *  particle (confetti). */
   burst(cfg: ParticleConfig, x: number, y: number, scale = 1, rainbow = false) {
+    if (!this.enabled) return;
     const want = Math.max(1, Math.round(cfg.maxParticles * scale));
     const n = Math.min(want, MAX_LIVE - this.liveCount);
     const additive = cfg.blendFuncDestination === 1;

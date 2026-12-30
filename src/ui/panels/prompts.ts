@@ -2,6 +2,7 @@
 // night offer and the writer-lock (another device is playing) screen. Takes the Hud
 // instance as its first argument.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { BoostDef } from "../../assets";
 import { markPrimary, openModal } from "../Modal";
@@ -27,26 +28,26 @@ export function confirmBoostQuantity(hud: Hud, b: BoostDef): Promise<number> {
     };
     const { panel, close } = openModal({
       host: hud.el, bgClass: "game-confirm-bg", panelClass: "confirm-panel",
-      title: `Buy ${b.name}?`, replaceSelector: ".game-confirm-bg", onClose: () => finish(0),
+      title: trMsg`Buy ${tr(b.name)}?`, replaceSelector: ".game-confirm-bg", onClose: () => finish(0),
     });
     const coin = b.brainsNeeded ? "brains" : "gold";
     const copy = document.createElement("p");
     copy.className = "confirm-msg";
     copy.textContent = b.perPurchase > 1
-      ? `Each purchase gives ${b.perPurchase} uses and costs ${b.cost.toLocaleString()} ${coin}.`
-      : `Each one costs ${b.cost.toLocaleString()} ${coin}.`;
+      ? trMsg`Each purchase gives ${b.perPurchase} uses and costs ${b.cost.toLocaleString()} ${tr(coin)}.`
+      : trMsg`Each one costs ${b.cost.toLocaleString()} ${tr(coin)}.`;
     const row = document.createElement("div");
     row.className = "confirm-qty-row";
     const minus = document.createElement("button");
     minus.className = "zbtn";
     minus.textContent = "−";
-    minus.setAttribute("aria-label", "Buy fewer (hold for tens)");
+    minus.setAttribute("aria-label", tr("Buy fewer (hold for tens)"));
     const count = document.createElement("span");
     count.className = "confirm-qty";
     const plus = document.createElement("button");
     plus.className = "zbtn";
     plus.textContent = "+";
-    plus.setAttribute("aria-label", "Buy more (hold for tens)");
+    plus.setAttribute("aria-label", tr("Buy more (hold for tens)"));
     row.append(minus, count, plus);
     const total = document.createElement("p");
     total.className = "confirm-msg confirm-qty-total";
@@ -54,7 +55,7 @@ export function confirmBoostQuantity(hud: Hud, b: BoostDef): Promise<number> {
     buttons.className = "zbtns";
     const cancel = document.createElement("button");
     cancel.className = "zbtn locate";
-    cancel.textContent = "Cancel";
+    cancel.textContent = tr("Cancel");
     cancel.onclick = () => close();
     const accept = document.createElement("button");
     accept.className = "zbtn sell";
@@ -68,13 +69,13 @@ export function confirmBoostQuantity(hud: Hud, b: BoostDef): Promise<number> {
     const maxQty = () => Math.max(1, Math.min(BOOST_BUY_LIMIT, Math.floor(funds() / b.cost)));
     const refresh = () => {
       qty = Math.min(qty, maxQty());
-      count.textContent = String(qty);
+      count.textContent = tr(String(qty));
       minus.disabled = qty <= 1;
       plus.disabled = qty >= maxQty();
       total.textContent =
-        `Total: ${(qty * b.cost).toLocaleString()} ${coin} — you have ${funds().toLocaleString()}.`;
+        trMsg`Total: ${(qty * b.cost).toLocaleString()} ${tr(coin)} — you have ${funds().toLocaleString()}.`;
       accept.disabled = funds() < qty * b.cost;
-      accept.textContent = qty > 1 ? `Buy ${qty}` : "Buy";
+      accept.textContent = qty > 1 ? trMsg`Buy ${qty}` : tr("Buy");
     };
     // A tap steps by one; holding steps by ten, snapping to the tens (1 → 10 → 20,
     // and 37 → 30 → 20) so a held run lands on round numbers.
@@ -108,16 +109,16 @@ export function confirmInGame(hud: Hud, title: string, message: string, confirmL
     });
     const copy = document.createElement("p");
     copy.className = "confirm-msg";
-    copy.textContent = message;
+    copy.textContent = tr(message);
     const buttons = document.createElement("div");
     buttons.className = "zbtns";
     const cancel = document.createElement("button");
     cancel.className = "zbtn locate";
-    cancel.textContent = "Cancel";
+    cancel.textContent = tr("Cancel");
     cancel.onclick = () => close();
     const accept = document.createElement("button");
     accept.className = "zbtn sell";
-    accept.textContent = confirmLabel;
+    accept.textContent = tr(confirmLabel);
     markPrimary(accept); // Enter confirms
     accept.onclick = () => { finish(true); close(); };
     buttons.append(cancel, accept);
@@ -142,16 +143,16 @@ export function offerNight(hud: Hud, title: string, message: string, nightLabel:
     });
     const copy = document.createElement("p");
     copy.className = "confirm-msg";
-    copy.textContent = message;
+    copy.textContent = tr(message);
     const buttons = document.createElement("div");
     buttons.className = "zbtns";
     const home = document.createElement("button");
     home.className = "zbtn locate";
-    home.textContent = "Head home";
+    home.textContent = tr("Head home");
     home.onclick = () => close();
     const onward = document.createElement("button");
     onward.className = "zbtn sell";
-    onward.textContent = `Fight on: ${nightLabel}`;
+    onward.textContent = trMsg`Fight on: ${tr(nightLabel)}`;
     markPrimary(onward);
     onward.onclick = () => { finish(true); close(); };
     buttons.append(home, onward);
@@ -166,35 +167,35 @@ export function showWriterLock(hud: Hud, onTakeover: () => Promise<boolean>): vo
   // A takeover gate, not a dismissible dialog: no close button, no backdrop close.
   const { bg, panel } = openModal({
     host: hud.el, bgClass: "writer-lock-bg", panelClass: "writer-lock-panel",
-    title: "Farm active elsewhere", closeButton: false, backdropClose: false,
+    title: tr("Farm active elsewhere"), closeButton: false, backdropClose: false,
   });
   const copy = document.createElement("p");
-  copy.textContent = "This farm is controlled by another browser or device. You can view it here, or take over and make this the active game.";
+  copy.textContent = tr("This farm is controlled by another browser or device. You can view it here, or take over and make this the active game.");
   const buttons = document.createElement("div");
   buttons.className = "zbtns";
   const view = document.createElement("button");
   view.className = "zbtn locate";
-  view.textContent = "View only";
+  view.textContent = tr("View only");
   view.onclick = () => {
     bg.remove();
     hud.writerLock = null;
     const banner = document.createElement("button");
     banner.className = "writer-lock-banner";
-    banner.textContent = "Read-only — tap to take control";
+    banner.textContent = tr("Read-only — tap to take control");
     banner.onclick = () => hud.writerTakeover && hud.showWriterLock(hud.writerTakeover);
     hud.el.appendChild(banner);
     hud.writerBanner = banner;
   };
   const take = document.createElement("button");
   take.className = "zbtn sell";
-  take.textContent = "Take over here";
+  take.textContent = tr("Take over here");
   take.onclick = async () => {
     take.disabled = true;
-    take.textContent = "Taking over…";
+    take.textContent = tr("Taking over…");
     const ok = await onTakeover();
     if (!ok) {
       take.disabled = false;
-      take.textContent = "Try again";
+      take.textContent = tr("Try again");
     }
   };
   buttons.append(view, take);

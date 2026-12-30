@@ -77,16 +77,14 @@ const sourceAttackProgress = (atkProg: number, damageTiming: number) => {
 
 /** Pose the real actor at one point in its attack cooldown. dt=0 on a fresh actor keeps
  *  the free-running clocks (bob, head rock) at zero, which is where a clip's t=0 sits. */
-function poseActor(key: string, model: EnemyModel, clip: Clip, atkProg: number, name?: string) {
+function poseActor(key: string, model: EnemyModel, clip: Clip, atkProg: number) {
   const actor = new EnemyActor(Texture.EMPTY, model, key);
   if (clip.timeBase === "free") {
     actor.update(0, clip.moving === true, null);
   } else {
-    const perched = clip.timeBase === "windup";
     actor.update(0, false, {
       atkProg, damageTiming: clip.damageTiming ?? 0.5, attackName: clip.attackName,
-      clip: perched ? name : undefined,
-    }, perched);
+    });
   }
   return { sprites: spritesOf(actor), root: rootOf(actor) };
 }
@@ -100,7 +98,7 @@ function clipTimeFor(clip: Clip, atkProg: number) {
 
 /** Largest positional / angular gap between the engine's pose and the clip's, over one
  *  whole cycle. Returns the worst offender so a failure names the part. */
-function worstGap(key: string, clip: Clip, samples = 24, name?: string) {
+function worstGap(key: string, clip: Clip, samples = 24) {
   const model = MODELS[key];
   let worst = { part: -1, what: "", gap: 0, t: 0 };
   const note = (part: number, what: string, gap: number, t: number) => {
@@ -114,7 +112,7 @@ function worstGap(key: string, clip: Clip, samples = 24, name?: string) {
     // only things moving and a fresh actor sits at the top of both, i.e. t = 0.
     const atkProg = clip.timeBase === "free" ? 0 : sp ? sp.rest + sp.span * u : u;
     const t = clip.timeBase === "free" ? 0 : sp ? u : clipTimeFor(clip, atkProg);
-    const { sprites, root } = poseActor(key, model, clip, atkProg, name);
+    const { sprites, root } = poseActor(key, model, clip, atkProg);
     const pose = RigClips.poseAt("enemy", model, clip, t, 0);
     note(-1, "root.x", Math.abs(root.x - pose.root.dx), t);
     note(-1, "root.y", Math.abs(root.y - pose.root.dy), t);
@@ -166,7 +164,7 @@ describe("Rig Studio clips match the animation the game actually plays", () => {
       for (const name of Object.keys(clips)) {
         const clip = clips[name] as Clip;
         if (clip.timeBase === "free") continue; // idle/move are checked separately below
-        const worst = worstGap(key, clip, 24, name);
+        const worst = worstGap(key, clip);
         expect(
           worst.gap,
           `${key}/${name}: part ${worst.part} ${worst.what} out by ${worst.gap.toFixed(3)} at t=${worst.t}`
@@ -182,7 +180,7 @@ describe("Rig Studio clips match the animation the game actually plays", () => {
       for (const name of Object.keys(clips)) {
         const clip = clips[name] as Clip;
         if (clip.timeBase === "free") continue;
-        const worst = worstGap(key, clip, 12, name);
+        const worst = worstGap(key, clip, 12);
         if (worst.gap >= 0.5) {
           bad.push(`${key}/${name}: part ${worst.part} ${worst.what} out by ${worst.gap.toFixed(2)} at t=${worst.t}`);
         }
@@ -261,12 +259,12 @@ describe("Rig Studio clips match the animation the game actually plays", () => {
 
 /** Pose an actor twice at the same point in its cycle: once with the clip installed as
  *  an authored override, once with nothing installed at all. */
-function bothWays(key: string, clip: Clip, atkProg: number, moving: boolean, name?: string) {
+function bothWays(key: string, clip: Clip, atkProg: number, moving: boolean) {
   const model = MODELS[key];
   setRigClips("enemy", {});
-  const plain = poseActor(key, model, clip, atkProg, name);
-  setRigClips("enemy", { [key]: { [name ?? clipNameOf(clip, moving)]: clip } });
-  const driven = poseActor(key, model, clip, atkProg, name);
+  const plain = poseActor(key, model, clip, atkProg);
+  setRigClips("enemy", { [key]: { [clipNameOf(clip, moving)]: clip } });
+  const driven = poseActor(key, model, clip, atkProg);
   setRigClips("enemy", {});
   return { plain, driven };
 }
@@ -284,13 +282,14 @@ describe("authored clips drive the real actor", () => {
       const clips = RigClips.defaults("enemy", key, MODELS[key], combatFor(key));
       for (const name of Object.keys(clips)) {
         const clip: Clip = clips[name];
+        // "windup" clips (a perched boss's throw/ability) are named by RaidScene rather
+        // than inferred from the swing, so they are not on this path yet -- see the
+        // `clip` field on EnemyAttackPose.
+        if (clip.timeBase === "windup") continue;
         const moving = name === "move";
         for (let i = 0; i <= 6; i++) {
-          const t = (i + 0.5) / 7;
-          const sp = clip.simProgress;
-          const atkProg = sp ? sp.rest + sp.span * t : t;
-          const { plain, driven } = bothWays(key, { ...clip, moving }, atkProg, moving,
-            clip.timeBase === "windup" ? name : undefined);
+          const atkProg = (i + 0.5) / 7;
+          const { plain, driven } = bothWays(key, clip, atkProg, moving);
           // Same measure and same 0.5 threshold the comparisons above use: px for
           // positions, radians for rotations. The residual is the transcription gap
           // those tests already bound, not something this substitution introduces.

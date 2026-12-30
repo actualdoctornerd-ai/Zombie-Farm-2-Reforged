@@ -1,5 +1,6 @@
 // The farm's cursors and selections: the plot cursor, the till selection and its handles,
 // object highlights, the placement ghost and its footprint grid. Split out of Field.ts.
+import { t as tr } from "../i18n";
 import type { Field } from "../Field";
 import { Graphics, Sprite, Text, Texture } from "pixi.js";
 import {
@@ -65,8 +66,8 @@ export function setCursor(field: Field, col: number, row: number, tool: "till" |
   field.cursorGreen.visible = showGreen;
   field.cursorRed.visible = !showGreen;
   field.cursorLabel.visible = true;
-  field.cursorLabel.text = tool === "till" ? "Plow" : tool === "plant" ? "Plant"
-    : tool === "grow" ? "Grow" : "Remove";
+  field.cursorLabel.text = tool === "till" ? tr("Plow") : tool === "plant" ? tr("Plant")
+    : tool === "grow" ? tr("Grow") : tr("Remove");
   field.cursor.visible = true;
 }
 
@@ -86,7 +87,7 @@ export function setPlotMoveCursor(field: Field, col: number, row: number, fromOc
   field.cursorGreen.visible = valid;
   field.cursorRed.visible = !valid;
   field.cursorLabel.visible = true;
-  field.cursorLabel.text = "Move";
+  field.cursorLabel.text = tr("Move");
   field.cursor.visible = true;
   return { oc, or, valid };
 }

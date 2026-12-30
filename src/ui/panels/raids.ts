@@ -1,6 +1,7 @@
 // Story invasion list, army picker, PvP army picker and the ticket/voucher prompts.
 // Takes the Hud instance as its first argument.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import { armyCard, renderEndlessDetail } from "./endless";
 import type { Hud } from "../../hud";
 import {
@@ -27,30 +28,30 @@ import { openDropTable } from "./dropTable";
 export function openRaidTicketPrompt(hud: Hud, cooldownMs: number, voucher: BoostDef, onBought: () => void) {
   const { panel, close } = openModal({
     host: hud.el, bgClass: "raid-ticket-bg", panelClass: "confirm-panel",
-    title: "Skip the invasion wait?", replaceSelector: ".raid-ticket-bg",
+    title: tr("Skip the invasion wait?"), replaceSelector: ".raid-ticket-bg",
   });
 
   const msg = document.createElement("p");
   msg.className = "confirm-msg";
-  msg.textContent = `This invasion is ready in ${fmtCooldown(cooldownMs)}.`;
+  msg.textContent = trMsg`This invasion is ready in ${tr(fmtCooldown(cooldownMs))}.`;
   const warning = document.createElement("span");
   warning.className = "confirm-warn";
-  warning.textContent = `Buy an Invasion Voucher for ${voucher.cost.toLocaleString()} gold to invade now?`;
+  warning.textContent = trMsg`Buy an Invasion Voucher for ${voucher.cost.toLocaleString()} gold to invade now?`;
   msg.append(document.createElement("br"), warning);
 
   const btns = document.createElement("div");
   btns.className = "zbtns";
   const cancel = document.createElement("button");
   cancel.className = "zbtn locate";
-  cancel.textContent = "Cancel";
+  cancel.textContent = tr("Cancel");
   cancel.onclick = () => close();
   const buy = document.createElement("button");
   buy.className = "zbtn sell";
-  buy.textContent = `Buy Ticket · ${voucher.cost.toLocaleString()} Gold`;
+  buy.textContent = trMsg`Buy Ticket · ${voucher.cost.toLocaleString()} Gold`;
   markPrimary(buy); // Enter buys
   buy.onclick = () => {
     if (!hud.onBuyBoost?.(voucher)) {
-      hud.showToast(`You need ${voucher.cost.toLocaleString()} gold for an Invasion Voucher.`);
+      hud.showToast(trMsg`You need ${voucher.cost.toLocaleString()} gold for an Invasion Voucher.`);
       return;
     }
     close();
@@ -67,37 +68,37 @@ export function openRaidTicketPrompt(hud: Hud, cooldownMs: number, voucher: Boos
 export function openBrainTicketPrompt(hud: Hud, onBought: () => void) {
   const ticket = hud.boosts.find((boost) => boost.key === BRAIN_TICKET_KEY);
   if (!ticket) {
-    hud.showToast("Brain Tickets are unavailable right now.");
+    hud.showToast(tr("Brain Tickets are unavailable right now."));
     return;
   }
   const { panel, close } = openModal({
     host: hud.el, bgClass: "raid-ticket-bg", panelClass: "confirm-panel",
-    title: "Buy a Brain Ticket?", replaceSelector: ".raid-ticket-bg",
+    title: tr("Buy a Brain Ticket?"), replaceSelector: ".raid-ticket-bg",
   });
 
   const msg = document.createElement("p");
   msg.className = "confirm-msg";
   msg.textContent =
-    "Quadruples this invasion's brain and rare-zombie odds, and skips the wait.";
+    tr("Quadruples this invasion's brain and rare-zombie odds, and skips the wait.");
   const warning = document.createElement("span");
   warning.className = "confirm-warn";
   warning.textContent =
-    "It also makes the invasion ELITE — far stronger than usual. Zombies lost are gone for good.";
+    tr("It also makes the invasion ELITE — far stronger than usual. Zombies lost are gone for good.");
   msg.append(document.createElement("br"), warning);
 
   const btns = document.createElement("div");
   btns.className = "zbtns";
   const cancel = document.createElement("button");
   cancel.className = "zbtn locate";
-  cancel.textContent = "Cancel";
+  cancel.textContent = tr("Cancel");
   cancel.onclick = () => close();
   const buy = document.createElement("button");
   buy.className = "zbtn sell";
-  buy.textContent = `Buy Ticket · ${ticket.cost.toLocaleString()} Gold`;
+  buy.textContent = trMsg`Buy Ticket · ${ticket.cost.toLocaleString()} Gold`;
   markPrimary(buy); // Enter buys
   buy.onclick = () => {
     if (!hud.onBuyBoost?.(ticket)) {
-      hud.showToast(`You need ${ticket.cost.toLocaleString()} gold for a Brain Ticket.`);
+      hud.showToast(trMsg`You need ${ticket.cost.toLocaleString()} gold for a Brain Ticket.`);
       return;
     }
     close();
@@ -183,9 +184,9 @@ export function openRaids(hud: Hud) {
         "this end of the ladder that means a mutated, veteran army as much as a level."
       : `A Brain Ticket run here is fitted for level ${c.eliteRecommendedLevel}.`;
     const text = long
-      ? `Elite level ${c.eliteRecommendedLevel}${geared ? "+" : ""}`
-      : `Elite ${c.eliteRecommendedLevel}${geared ? "+" : ""}`;
-    return ` <span class="rd-elite-lv" title="${title}">· ${text}</span>`;
+      ? trMsg`Elite level ${c.eliteRecommendedLevel}${geared ? "+" : ""}`
+      : trMsg`Elite ${c.eliteRecommendedLevel}${geared ? "+" : ""}`;
+    return trHtml` <span class="rd-elite-lv" title="${tr(title)}">· ${text}</span>`;
   };
 
   /** Redraw ONLY the cooldown-dependent footer of the mounted detail pane.
@@ -204,17 +205,17 @@ export function openRaids(hud: Hud) {
   const winsOf = (c: RaidCardView) => hud.state.raidWins(String(c.id));
   const winsText = (c: RaidCardView) => {
     const n = winsOf(c);
-    return n ? `Won ${n.toLocaleString()} time${n === 1 ? "" : "s"}` : "Not beaten yet";
+    return n ? trMsg`Won ${n.toLocaleString()} time${n === 1 ? "" : "s"}` : tr("Not beaten yet");
   };
   const winsBadge = (c: RaidCardView) =>
-    winsOf(c) ? ` <span class="rd-wins" title="${winsText(c)}">· ${winsOf(c).toLocaleString()}× won</span>` : "";
+    winsOf(c) ? trHtml` <span class="rd-wins" title="${winsText(c)}">· ${winsOf(c).toLocaleString()}× won</span>` : "";
 
   const renderDetail = () => {
     const c = cards.find((r) => r.id === selId);
     detail.innerHTML = "";
     refreshFoot = null;
     if (!c) {
-      detail.innerHTML = `<p class="rd-intro">No invasions available.</p>`;
+      detail.innerHTML = trHtml`<p class="rd-intro">No invasions available.</p>`;
       return;
     }
     const hero = document.createElement("div");
@@ -225,32 +226,30 @@ export function openRaids(hud: Hud) {
     const info = document.createElement("div");
     const minN = c.minArmy; // per-raid: eased for the first McDonnell clears
     const canFight = c.unlocked && haveN >= minN;
+    // The XP the NEXT win pays: the big one-time first-clear bonus while it is still
+    // unclaimed, then the per-raid repeat trickle from then on. Only ever one of the
+    // two — they never stack, so advertising both would overstate the reward.
     info.innerHTML =
-      `<div class="rd-title">${c.name}</div>` +
-      (c.bossName ? `<div class="rd-boss">${c.bossName}</div>` : "") +
-      `<div class="rd-meta">Recommended level ${c.recommendedLevel}` +
-      eliteAdvice(c, true) +
-      (c.practice ? "" : ` · ${winsText(c)}`) +
-      // The XP the NEXT win pays: the big one-time first-clear bonus while it is still
-      // unclaimed, then the per-raid repeat trickle from then on. Only ever one of the
-      // two — they never stack, so advertising both would overstate the reward.
+      trHtml`<div class="rd-title">${tr(c.name)}</div>${
+      (c.bossName ? trHtml`<div class="rd-boss">${tr(c.bossName)}</div>` : "") }<div class="rd-meta">Recommended level ${c.recommendedLevel}${
+      eliteAdvice(c, true) }${
+      (c.practice ? "" : trMsg` · ${winsText(c)}`) }${
       (c.practice
-        ? " · <b>Practice</b>: no rewards, no losses, no cooldown"
+        ? trHtml` · <b>Practice</b>: no rewards, no losses, no cooldown`
         : c.firstClearXp > 0
-          ? ` · First clear: ${c.firstClearXp} XP`
+          ? trMsg` · First clear: ${c.firstClearXp} XP`
           : c.repeatXp > 0
-            ? ` · ${c.repeatXp} XP per win`
-            : "") +
-      `</div>`;
+            ? trMsg` · ${c.repeatXp} XP per win`
+            : "") }</div>`;
     hero.append(por, info);
 
     const intro = document.createElement("p");
     intro.className = "rd-intro";
     intro.textContent = c.lockReason && !c.unlocked
-      ? (c.lockReason === "Coming soon"
+      ? tr((c.lockReason === "Coming soon"
           ? "This invasion isn't available yet — its battlefield is still being built."
-          : `${c.introText}`)
-      : c.introText;
+          : `${c.introText}`))
+      : tr(c.introText);
 
     // What a win here is actually worth, in numbers: the brain odds, this raid's own
     // rare zombie, and the boosts on its loot table. The old one-of-each-tier item
@@ -264,35 +263,36 @@ export function openRaids(hud: Hud) {
     // every rung of the ladder, in words.
     if (c.practice) {
       dropRow("Practice").textContent =
-        "A test run with your real army. Nobody is lost, nothing is paid, and it does not " +
-        "use your invasion cooldown. Every tier is open — pick one on the next screen.";
+        trMsg`A test run with your real army. Nobody is lost, nothing is paid, and it does not use your invasion cooldown. Every tier is open — pick one on the next screen.`;
       rewards.appendChild(tierLadderList(c.id, 0));
     }
     const tiers = c.brainOdds.tiers
-      .map((t) => `${t.amount} ${t.amount === 1 ? "brain" : "brains"} ${pctOdds(t.chance)}`)
+      .map((t) => trMsg`${t.amount} ${t.amount === 1 ? tr("brain") : tr("brains")} ${pctOdds(t.chance)}`)
       .join(" · ");
     if (!c.practice) dropRow("Brains").textContent =
-      `${pctOdds(c.brainOdds.chance)} per boss win (${tiers})` +
-      (acceptsBrainTicket(c.id) ? ` · ${pctOdds(c.eliteBrainOdds.chance)} on a Brain Ticket` : "");
+      trMsg`${pctOdds(c.brainOdds.chance)} per boss win (${tiers})` +
+      (acceptsBrainTicket(c.id) ? trMsg` · ${pctOdds(c.eliteBrainOdds.chance)} on a Brain Ticket` : "");
     if (c.zombieDrop && !c.practice) {
       // A story invasion adds a promoted prize on a Brain Ticket (Deputy -> Sheriff), so
       // the elite half quotes both: this zombie at 4x, PLUS the rarer one. Everywhere else
       // there is only the one zombie, at 4x.
       const promoted = c.zombieDrop.eliteName !== c.zombieDrop.name;
+      const rate = pctOdds(c.zombieDrop.rate);
+      const elite = pctOdds(c.zombieDrop.eliteBaseRate);
       dropRow(c.zombieDrop.name).textContent =
-        `${pctOdds(c.zombieDrop.rate)} per win · ${pctOdds(c.zombieDrop.eliteBaseRate)}` +
-        (promoted ? ` plus ${c.zombieDrop.eliteName} ${pctOdds(c.zombieDrop.eliteRate)} on a` : " on a") +
-        " Brain Ticket · Golden Dice raise it" +
-        (c.zombieDrop.climbsByNight ? " · x1.5 every hour you fight on" : "");
+        (promoted
+          ? trMsg`${rate} per win · ${elite} plus ${tr(c.zombieDrop.eliteName)} ${pctOdds(c.zombieDrop.eliteRate)} on a Brain Ticket · Golden Dice raise it`
+          : trMsg`${rate} per win · ${elite} on a Brain Ticket · Golden Dice raise it`) +
+        (c.zombieDrop.climbsByNight ? tr(" · x1.5 every hour you fight on") : "");
     }
     const boostVal = c.practice ? document.createElement("span") : dropRow("Boosts");
     if (!c.boostDrops.length) {
-      boostVal.textContent = "None";
+      boostVal.textContent = tr("None");
     } else {
       for (const b of c.boostDrops) {
         const chip = document.createElement("span");
         chip.className = "rd-chip";
-        chip.textContent = b.qty > 1 ? `${b.name} ×${b.qty}` : b.name;
+        chip.textContent = b.qty > 1 ? trMsg`${tr(b.name)} ×${b.qty}` : tr(b.name);
         boostVal.appendChild(chip);
       }
     }
@@ -301,7 +301,7 @@ export function openRaids(hud: Hud) {
     if (!c.practice && c.unlocked) {
       const full = document.createElement("button");
       full.className = "rd-droptable";
-      full.textContent = "Full drop table";
+      full.textContent = tr("Full drop table");
       full.onclick = () => openDropTable(hud.el, c);
       rewards.appendChild(full);
     }
@@ -321,7 +321,7 @@ export function openRaids(hud: Hud) {
 
       const army = document.createElement("span");
       army.className = "rd-army" + (haveN < minN ? " short" : "");
-      army.textContent = `Zombies ready: ${haveN} (need ${minN})`;
+      army.textContent = trMsg`Zombies ready: ${haveN} (need ${minN})`;
       const go = document.createElement("button");
       go.className = "raid-go";
 
@@ -340,49 +340,48 @@ export function openRaids(hud: Hud) {
       let offerVoucherBuy = false;
       const voucherCost = hud.boosts.find((b) => b.key === VOUCHER_KEY)?.cost ?? 2000;
       if (!c.unlocked) {
-        go.textContent = c.lockReason || "Locked";
+        go.textContent = tr(c.lockReason || "Locked");
         go.disabled = true;
       } else if (c.practice) {
         // Practice uses no cooldown and spends nothing.
-        go.textContent = "Practice";
+        go.textContent = tr("Practice");
         go.disabled = !canFight;
       } else if (cd > 0) {
         // A dual invasion refuses a Brain Ticket (dualInvasion.ts), so it can never be
         // the cooldown door here either — the voucher branch below is the only skip.
         if (st.brainTicketCount > 0 && st.voucherCount <= 0 && acceptsBrainTicket(c.id)) {
-          go.textContent = "Use Brain Ticket & Invade";
+          go.textContent = tr("Use Brain Ticket & Invade");
           go.disabled = !canFight;
           armElite = true;
           offerVoucherBuy = true;
           army.textContent =
-            `${st.brainTicketCount} Brain Ticket${st.brainTicketCount > 1 ? "s" : ""}` +
-            ` · skips the ${fmtCooldown(cd)} wait, but the invasion turns ELITE`;
+            trMsg`${st.brainTicketCount} Brain Ticket${st.brainTicketCount > 1 ? tr("s") : ""} · skips the ${tr(fmtCooldown(cd))} wait, but the invasion turns ELITE`;
         } else if (st.voucherCount > 0) {
-          go.textContent = "Use Voucher & Invade";
+          go.textContent = tr("Use Voucher & Invade");
           go.disabled = !canFight;
           useVoucher = true;
-          army.textContent = `${st.voucherCount} voucher${st.voucherCount > 1 ? "s" : ""} · skips the ${fmtCooldown(cd)} wait`;
+          army.textContent = trMsg`${st.voucherCount} voucher${st.voucherCount > 1 ? tr("s") : ""} · skips the ${tr(fmtCooldown(cd))} wait`;
         } else {
           // Buying a voucher is available from every unlocked invasion. Do not gate
           // the purchase on army size: McDonnell's eased minimum (1/4 zombies) made
           // this look tutorial-only while every other invasion normally needs 8.
           // The Army screen still enforces the selected raid's real launch minimum.
-          go.textContent = "Buy Ticket & Invade";
+          go.textContent = tr("Buy Ticket & Invade");
           go.disabled = false;
           buyVoucher = true;
           army.className = "rd-army short";
           army.textContent =
-            `Ready in ${fmtCooldown(cd)} · raid ticket: ${voucherCost.toLocaleString()} gold`;
+            trMsg`Ready in ${tr(fmtCooldown(cd))} · raid ticket: ${voucherCost.toLocaleString()} gold`;
         }
       } else {
-        go.textContent = "Invade";
+        go.textContent = tr("Invade");
         go.disabled = !canFight;
       }
       // Buy an Invasion Voucher, then straight on to the Army screen with it armed.
       const beginVoucherBuy = () => {
         const voucher = hud.boosts.find((boost) => boost.key === VOUCHER_KEY);
         if (!voucher) {
-          hud.showToast("Invasion Vouchers are unavailable right now.");
+          hud.showToast(tr("Invasion Vouchers are unavailable right now."));
           return;
         }
         openRaidTicketPrompt(hud, cd, voucher, () => {
@@ -404,8 +403,8 @@ export function openRaids(hud: Hud) {
       if (offerVoucherBuy) {
         const alt = document.createElement("button");
         alt.className = "raid-quick";
-        alt.textContent = `Buy Voucher · ${voucherCost.toLocaleString()}g`;
-        alt.title = "Skip the wait the normal way — no elite wave.";
+        alt.textContent = trMsg`Buy Voucher · ${voucherCost.toLocaleString()}g`;
+        alt.title = tr("Skip the wait the normal way — no elite wave.");
         alt.onclick = beginVoucherBuy;
         acts.appendChild(alt);
       }
@@ -428,10 +427,10 @@ export function openRaids(hud: Hud) {
     const txt = document.createElement("div");
     const sub = c.unlocked
       ? c.practice
-        ? `<div class="rd-cl">Practice · every tier open</div>`
-        : `<div class="rd-cl">Rec. Lv ${c.recommendedLevel}${eliteAdvice(c, false)}${winsBadge(c)}</div>`
-      : `<div class="rd-cl lock">${c.lockReason}</div>`;
-    txt.innerHTML = `<div class="rd-cn">${c.name}</div>${sub}`;
+        ? trHtml`<div class="rd-cl">Practice · every tier open</div>`
+        : trHtml`<div class="rd-cl">Rec. Lv ${c.recommendedLevel}${eliteAdvice(c, false)}${winsBadge(c)}</div>`
+      : trHtml`<div class="rd-cl lock">${c.lockReason}</div>`;
+    txt.innerHTML = trHtml`<div class="rd-cn">${tr(c.name)}</div>${sub}`;
     card.append(thumb, txt);
     card.onclick = () => {
       selId = c.id;
@@ -452,9 +451,9 @@ export function openRaids(hud: Hud) {
     const thumb = document.createElement("div"); thumb.className = "rd-thumb";
     if (hud.endlessPortrait) thumb.style.backgroundImage = `url(${hud.endlessPortrait})`;
     const txt = document.createElement("div");
-    txt.innerHTML = `<div class="rd-cn">Endless Mode</div>` + (open
-      ? `<div class="rd-cl">Endless floors · Epic Boss every third</div>`
-      : `<div class="rd-cl lock">Requires level ${unlockAt}</div>`);
+    txt.innerHTML = trHtml`<div class="rd-cn">Endless Mode</div>` + (open
+      ? trHtml`<div class="rd-cl">Endless floors · Epic Boss every third</div>`
+      : trHtml`<div class="rd-cl lock">Requires level ${unlockAt}</div>`);
     card.append(thumb, txt);
     const select = () => {
       for (const el of list.querySelectorAll(".rd-card")) el.classList.remove("sel");
@@ -481,8 +480,8 @@ export function openRaids(hud: Hud) {
       thumb.className = "rd-thumb";
       thumb.style.backgroundImage = `url(${epic.portrait})`;
       const txt = document.createElement("div");
-      const name = document.createElement("div"); name.className = "rd-cn"; name.textContent = epic.name;
-      const sub = document.createElement("div"); sub.className = "rd-cl"; sub.textContent = "Epic Boss Active";
+      const name = document.createElement("div"); name.className = "rd-cn"; name.textContent = tr(epic.name);
+      const sub = document.createElement("div"); sub.className = "rd-cl"; sub.textContent = tr("Epic Boss Active");
       txt.append(name, sub); card.append(thumb, txt);
       card.onclick = () => { close(); hud.openMarket("Epic Boss"); };
       list.prepend(card);
@@ -519,7 +518,7 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
 
   if (!party || !party.eligible.length) {
     panel.insertAdjacentHTML("beforeend",
-      `<h2>Choose your army</h2><p class="rd-intro">You have no zombies to send. Grow some from zombie crops first.</p>`);
+      trHtml`<h2>Choose your army</h2><p class="rd-intro">You have no zombies to send. Grow some from zombie crops first.</p>`);
     return;
   }
 
@@ -572,9 +571,8 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
   const refresh = () => {
     const n = selectedCount(order);
     head.innerHTML =
-      `<h2>Send your army — ${raid.name}</h2>` +
-      `<span class="army-count${n < min ? " short" : ""}">${n}/${cap} · min ${min}</span>`;
-    start.textContent = n < min ? `Need ${min - n} more` : `Invade with ${n}`;
+      trHtml`<h2>Send your army — ${tr(raid.name)}</h2><span class="army-count${n < min ? " short" : ""}">${n}/${cap} · min ${min}</span>`;
+    start.textContent = n < min ? trMsg`Need ${min - n} more` : trMsg`Invade with ${n}`;
     start.disabled = n < min || launching;
     markArmyCards(grid, order);
   };
@@ -604,7 +602,7 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
     tierWrap.className = "raid-tiers";
     const label = document.createElement("span");
     label.className = "raid-tier-label";
-    label.textContent = "Tier";
+    label.textContent = tr("Tier");
     tierWrap.appendChild(label);
     const tierBtns: HTMLButtonElement[] = [];
     const tierNoteEl = document.createElement("div");
@@ -617,18 +615,18 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
         btn.classList.toggle("on", rung === tierChosen);
         btn.disabled = rung > raid.tierUnlocked;
         btn.title = rung > raid.tierUnlocked
-          ? `Clear tier ${raid.tierUnlocked} to unlock this one. Tier ${rung}: ${tierNote(raid.id, rung)}.`
-          : `Tier ${rung} of ${raid.tiers}: ${tierNote(raid.id, rung)}.`;
+          ? trMsg`Clear tier ${raid.tierUnlocked} to unlock this one. Tier ${rung}: ${tierNote(raid.id, rung)}.`
+          : trMsg`Tier ${rung} of ${raid.tiers}: ${tierNote(raid.id, rung)}.`;
       });
       const note = tierNote(raid.id, tierChosen);
-      tierNoteEl.textContent = note ? `Tier ${tierChosen} adds: ${note}` : "";
+      tierNoteEl.textContent = note ? trMsg`Tier ${tierChosen} adds: ${tr(note)}` : "";
       // The whole ladder, with every rung in force at the chosen tier marked.
       tierListEl.replaceChildren(tierLadderList(raid.id, tierChosen));
     };
     for (let rung = 1; rung <= raid.tiers; rung++) {
       const btn = document.createElement("button");
       btn.className = "raid-tier-btn";
-      btn.textContent = rung > raid.tierUnlocked ? "🔒" : String(rung);
+      btn.textContent = rung > raid.tierUnlocked ? "🔒" : tr(String(rung));
       btn.onclick = () => { tierChosen = rung; drawTiers(); };
       tierBtns.push(btn);
       tierWrap.appendChild(btn);
@@ -654,7 +652,7 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
     const inc = document.createElement("button");
     inc.className = "rd-step";
     inc.textContent = "+";
-    const drawDice = () => { lbl.innerHTML = `🎲 Golden Dice <b>${diceChosen}</b>/${diceMax}`; };
+    const drawDice = () => { lbl.innerHTML = trHtml`🎲 Golden Dice <b>${diceChosen}</b>/${diceMax}`; };
     dec.onclick = () => { diceChosen = Math.max(0, diceChosen - 1); drawDice(); };
     inc.onclick = () => { diceChosen = Math.min(diceMax, diceChosen + 1); drawDice(); };
     drawDice();
@@ -680,18 +678,15 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
   eliteNote.className = "raid-elite-note";
   const drawElite = () => {
     eliteBtn.innerHTML = ticketsHeld > 0
-      ? `🎟 Brain Ticket <span class="rb-ct">x${ticketsHeld}</span>`
-      : `🎟 Brain Ticket <span class="rb-ct">buy · ${(hud.boosts.find((b) => b.key === BRAIN_TICKET_KEY)?.cost ?? 0).toLocaleString()}g</span>`;
+      ? trHtml`🎟 Brain Ticket <span class="rb-ct">x${ticketsHeld}</span>`
+      : trHtml`🎟 Brain Ticket <span class="rb-ct">buy · ${(hud.boosts.find((b) => b.key === BRAIN_TICKET_KEY)?.cost ?? 0).toLocaleString()}g</span>`;
     eliteBtn.classList.toggle("on", useBrainTicket);
     eliteNote.textContent = useBrainTicket
-      ? "ELITE invasion: 4x brain and rare-zombie odds — and enemies far above this " +
-        `invasion's usual strength. Fitted for level ${raid.eliteRecommendedLevel}` +
-        `${raid.eliteRecommendedLevel > 30 ? " and a mutated, veteran army" : ""}.`
+      ? trMsg`ELITE invasion: 4x brain and rare-zombie odds — and enemies far above this invasion's usual strength. Fitted for level ${raid.eliteRecommendedLevel}${raid.eliteRecommendedLevel > 30 ? tr(" and a mutated, veteran army") : ""}.`
       : "";
   };
   eliteBtn.title =
-    "Spend a Brain Ticket: skips the wait and quadruples the brain and rare-zombie " +
-    "odds, but the invasion turns ELITE and hits much harder.";
+    tr("Spend a Brain Ticket: skips the wait and quadruples the brain and rare-zombie odds, but the invasion turns ELITE and hits much harder.");
   eliteBtn.onclick = () => {
     if (useBrainTicket) { useBrainTicket = false; drawElite(); return; }
     if (ticketsHeld > 0) { useBrainTicket = true; drawElite(); return; }
@@ -722,7 +717,7 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
   // reproduces the previous order behind them, instead of wiping the selection.
   const pick = document.createElement("button");
   pick.className = "raid-quick";
-  pick.textContent = "Pick for me";
+  pick.textContent = tr("Pick for me");
   pick.onclick = () => {
     order = fillSlots(
       order, party.orderedSelectedIds, party.eligible.map((z) => z.id), cap,
@@ -747,11 +742,9 @@ export function openRaidArmy(hud: Hud, raid: RaidCardView, useVoucher = false, a
     // to be a post-launch Tim notice with an OK button: by the time it was read the
     // army was already on the field. See main.ts.)
     if (useBrainTicket && !await hud.confirmInGame(
-      "Start an ELITE invasion?",
-      `This spends a Brain Ticket. ${raid.name} will be fought at ELITE strength — ` +
-      "far above its usual line — for 4x brain and rare-zombie odds. Zombies lost " +
-      "are gone for good.",
-      "Invade (Elite)"
+      tr("Start an ELITE invasion?"),
+      trMsg`This spends a Brain Ticket. ${tr(raid.name)} will be fought at ELITE strength — far above its usual line — for 4x brain and rare-zombie odds. Zombies lost are gone for good.`,
+      tr("Invade (Elite)")
     )) return;
     launching = true;
     refresh();
@@ -777,8 +770,8 @@ export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds:
   const cap = PVP_ARMY_SIZE;
   if (!party || party.eligible.length < cap) {
     panel.insertAdjacentHTML("beforeend",
-      `<h2>Invade ${friendName}'s farm</h2><p class="rd-intro">A friend invasion needs ` +
-      `${cap} zombies on your farm. Grow a bigger army first.</p>`);
+      trHtml`<h2>Invade ${friendName}'s farm</h2><p class="rd-intro">A friend invasion needs ` +
+      trHtml`${cap} zombies on your farm. Grow a bigger army first.</p>`);
     return;
   }
 
@@ -791,9 +784,8 @@ export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds:
   const refresh = () => {
     const n = selectedCount(order);
     head.innerHTML =
-      `<h2>Invade ${friendName}'s farm</h2>` +
-      `<span class="army-count${n < cap ? " short" : ""}">${n}/${cap}</span>`;
-    start.textContent = n < cap ? `Pick ${cap - n} more` : `Invade with ${cap}`;
+      trHtml`<h2>Invade ${friendName}'s farm</h2><span class="army-count${n < cap ? " short" : ""}">${n}/${cap}</span>`;
+    start.textContent = n < cap ? trMsg`Pick ${cap - n} more` : trMsg`Invade with ${cap}`;
     start.disabled = n < cap;
     markArmyCards(grid, order);
   };
@@ -809,7 +801,7 @@ export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds:
 
   const pick = document.createElement("button");
   pick.className = "raid-quick";
-  pick.textContent = "Pick for me";
+  pick.textContent = tr("Pick for me");
   pick.onclick = () => {
     order = fillSlots(
       order, party.orderedSelectedIds, party.eligible.map((z) => z.id), cap,
@@ -827,8 +819,7 @@ export function openPvpArmy(hud: Hud, friendName: string, onLaunch: (orderedIds:
   const note = document.createElement("p");
   note.className = "rd-intro";
   note.textContent =
-    "Friendly fight — nobody loses zombies, no cooldown. " +
-    "Stronger defenders give more boosts.";
+    trMsg`Friendly fight — nobody loses zombies, no cooldown. Stronger defenders give more boosts.`;
   foot.append(note, pick, start);
   refresh();
 }

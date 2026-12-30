@@ -5,6 +5,7 @@
 // (rosterLayout in the presentation blob; ownedZombies offline), so it follows the account.
 // The lock is the player's own guard against a mis-tap, so it is enforced on this side:
 // socialHooks.ts refuses the sale whatever screen it was started from.
+import { msg as trMsg } from "../i18n";
 import type { Hud } from "../hud";
 
 /** Bubbles from a star after it changes, so a screen showing something derived from it (the
@@ -19,7 +20,7 @@ const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.3
 function paint(star: HTMLElement, name: string, on: boolean): void {
   star.classList.toggle("on", on);
   star.setAttribute("aria-pressed", String(on));
-  star.title = on ? `${name} is a favorite. Tap to unstar.` : `Make ${name} a favorite`;
+  star.title = on ? trMsg`${name} is a favorite. Tap to unstar.` : trMsg`Make ${name} a favorite`;
   star.setAttribute("aria-label", star.title);
 }
 

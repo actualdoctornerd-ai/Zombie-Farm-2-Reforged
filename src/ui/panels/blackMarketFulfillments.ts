@@ -1,5 +1,6 @@
 // The Black Market's fulfilled-orders tab: collecting payouts and zombies waiting to be claimed.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { MARKET_COIN, UI, marketPrice } from "../hudHelpers";
 // Species-aware: an Eyebiscus wears Carrot's bit but is never called a Carrot.
@@ -42,10 +43,10 @@ export function createBlackMarketFulfillments(hud: Hud, shared: BlackMarketFulfi
     const header = document.createElement("div");
     header.className = "bm-fulfill-title";
     header.textContent = waiting.length
-      ? `Trades settled! The market is holding ${waiting.join(" and ")} for you — collect it.`
+      ? trMsg`Trades settled! The market is holding ${waiting.join(tr(" and "))} for you — collect it.`
       : rows.some((row) => row.awaitingClaim)
-        ? "Trades settled! Collect to take delivery."
-        : "Your posts went through! Collect to dismiss.";
+        ? tr("Trades settled! Collect to take delivery.")
+        : tr("Your posts went through! Collect to dismiss.");
     const rail = document.createElement("div");
     rail.className = "bm-fulfill-rail";
     shared.fulfillStrip.append(header, rail);
@@ -77,15 +78,15 @@ export function createBlackMarketFulfillments(hud: Hud, shared: BlackMarketFulfi
       const body = document.createElement("div");
       const name = document.createElement("div");
       name.className = "bm-name";
-      name.textContent = sold ? `${zombieName} — Sold!`
-        : entry.kind === "SELL_ZOMBIE" ? `${zombieName} — Purchased!`
-        : `${zombieName} — Request filled!`;
+      name.textContent = sold ? trMsg`${zombieName} — Sold!`
+        : entry.kind === "SELL_ZOMBIE" ? trMsg`${zombieName} — Purchased!`
+        : trMsg`${zombieName} — Request filled!`;
       const traits = document.createElement("div");
       traits.className = "bm-fulfill-traits";
       if (entry.mutation !== undefined) {
-        const bits = [mutationLabelFor(entry.zombieKey, entry.mutation) || "No mutations"];
-        if (entry.invasions) bits.push(veterancy(entry.invasions));
-        traits.textContent = bits.join(" · ");
+        const bits = [mutationLabelFor(entry.zombieKey, entry.mutation) || tr("No mutations")];
+        if (entry.invasions) bits.push(tr(veterancy(entry.invasions)));
+        traits.textContent = tr(bits.join(" · "));
       } else {
         traits.hidden = true;
       }
@@ -94,14 +95,14 @@ export function createBlackMarketFulfillments(hud: Hud, shared: BlackMarketFulfi
       const when = new Date(entry.fulfilledAt).toLocaleDateString();
       const room = hud.canTakeZombieDelivery?.() ?? true;
       meta.textContent = sold
-        ? `Bought by ${entry.fulfilledBy} · ${when}\n${paying
-          ? `The market is holding ${marketPrice(entry.price, entry.currency)} — collect to bank it.`
-          : `${entry.currency === "GOLD" ? "The gold is" : "The brains are"} already in your balance.`}`
+        ? trMsg`Bought by ${entry.fulfilledBy} · ${when}\n${paying
+          ? trMsg`The market is holding ${marketPrice(entry.price, entry.currency)} — collect to bank it.`
+          : trMsg`${entry.currency === "GOLD" ? tr("The gold is") : tr("The brains are")} already in your balance.`}`
         : claiming
-          ? `From ${entry.fulfilledBy} · ${when}\n${room
-            ? "Waiting for you — collect to bring it home."
-            : "Your farm and Mausoleum are full. Free a slot, then collect."}`
-          : `Delivered by ${entry.fulfilledBy} · ${when}\nThe zombie is already on your farm.`;
+          ? trMsg`From ${entry.fulfilledBy} · ${when}\n${room
+            ? tr("Waiting for you — collect to bring it home.")
+            : tr("Your farm and Mausoleum are full. Free a slot, then collect.")}`
+          : trMsg`Delivered by ${entry.fulfilledBy} · ${when}\nThe zombie is already on your farm.`;
       const cost = document.createElement("div");
       cost.className = "bm-price";
       cost.append(entry.price.toLocaleString());
@@ -110,7 +111,7 @@ export function createBlackMarketFulfillments(hud: Hud, shared: BlackMarketFulfi
       cost.appendChild(coin);
       body.append(name, traits, meta, cost);
       const action = document.createElement("button");
-      action.textContent = "Collect";
+      action.textContent = tr("Collect");
       action.onclick = async () => {
         action.disabled = true;
         try {
@@ -123,18 +124,18 @@ export function createBlackMarketFulfillments(hud: Hud, shared: BlackMarketFulfi
           const coinEmoji = entry.currency === "GOLD" ? "💰" : "🧠";
           hud.showToast(sold
             ? result?.paid
-              ? `Cha-ching! ${marketPrice(result.paid, entry.currency)} collected — ${zombieName} sold to ${entry.fulfilledBy}. ${coinEmoji}`
-              : `Cha-ching! ${zombieName} sold to ${entry.fulfilledBy} for ${marketPrice(entry.price, entry.currency)}. ${coinEmoji}`
+              ? trMsg`Cha-ching! ${marketPrice(result.paid, entry.currency)} collected — ${zombieName} sold to ${entry.fulfilledBy}. ${coinEmoji}`
+              : trMsg`Cha-ching! ${zombieName} sold to ${entry.fulfilledBy} for ${marketPrice(entry.price, entry.currency)}. ${coinEmoji}`
             : claimed?.stored
-              ? `${zombieName} is resting in your Mausoleum — deploy it when there's room. 🧟`
-              : `${zombieName} has joined your horde! 🧟`);
+              ? trMsg`${zombieName} is resting in your Mausoleum — deploy it when there's room. 🧟`
+              : trMsg`${zombieName} has joined your horde! 🧟`);
         } catch (error) {
           // The delivery is never lost: refused for room, it keeps waiting on the
           // card, so say what to do instead of the generic retry line.
           const code = error instanceof Error ? error.message : "";
           hud.showToast(code.startsWith("no_room")
-            ? "No room! Free a farm slot (or a Mausoleum slot) and collect again."
-            : "Could not collect that just now. Try again in a moment.");
+            ? tr("No room! Free a farm slot (or a Mausoleum slot) and collect again.")
+            : tr("Could not collect that just now. Try again in a moment."));
           action.disabled = false;
         }
       };

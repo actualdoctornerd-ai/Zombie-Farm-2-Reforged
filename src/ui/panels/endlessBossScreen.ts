@@ -3,6 +3,7 @@
 // run's gold so far, then the boon, curse and next location as Invade-list cards, Continue as
 // the big button, and Reorder Army (the invasion army screen), Go Home (leave, run kept) and
 // End Run (bank it for good) beside it.
+import { msg as trMsg, t as tr } from "../../i18n";
 import { ENDLESS_BUILD_BOONS, ENDLESS_LOCATION_NAMES, ENDLESS_MODIFIERS, isEndlessBuildBoon, type EndlessStop } from "../../raid/endless";
 import { ENDLESS_LOCATION_RAID } from "../../raid/endlessLoot";
 import type { Hud } from "../../hud";
@@ -73,10 +74,10 @@ function cardGroup(host: HTMLElement, heading: string, cards: readonly Card[], o
   const h = document.createElement("div");
   h.className = "rr-choice-h";
   const label = document.createElement("span");
-  label.textContent = heading;
+  label.textContent = tr(heading);
   const chosen = document.createElement("span");
   chosen.className = "rr-choice-picked";
-  chosen.textContent = "Not chosen";
+  chosen.textContent = tr("Not chosen");
   h.append(label, chosen);
   const list = document.createElement("div");
   list.className = "rr-choices";
@@ -94,16 +95,16 @@ function cardGroup(host: HTMLElement, heading: string, cards: readonly Card[], o
     const txt = document.createElement("div");
     const cn = document.createElement("div");
     cn.className = "rd-cn";
-    cn.textContent = card.title;
+    cn.textContent = tr(card.title);
     const cl = document.createElement("div");
     cl.className = "rd-cl";
-    cl.textContent = card.text;
+    cl.textContent = tr(card.text);
     txt.append(cn, cl);
     el.appendChild(txt);
     el.onclick = () => {
       picked = index;
       els.forEach((other, i) => other.classList.toggle("sel", i === picked));
-      chosen.textContent = `✔ ${card.title}`;
+      chosen.textContent = `✔ ${tr(card.title)}`;
       chosen.classList.add("done");
       onPick();
     };
@@ -137,13 +138,13 @@ export function openEndlessBossScreen(
     const ready = boon() >= 0 && curse() >= 0 && (!where || where() >= 0);
     if (!go) return;
     go.disabled = !ready;
-    go.textContent = ready ? "Continue" : where ? "Pick a boon, a curse and a location" : "Pick a boon and a curse";
+    go.textContent = ready ? tr("Continue") : where ? tr("Pick a boon, a curse and a location") : tr("Pick a boon and a curse");
   };
   const boon = cardGroup(choices, "Choose a boon", boons.map(boonCard), () => refresh());
   const curse = cardGroup(choices, "Choose a curse", curses.map(curseCard), () => refresh());
   const where = stops.length ? cardGroup(choices, "Choose where to go next", stops.map((stop) => ({
     title: ENDLESS_LOCATION_NAMES[stop.location],
-    text: stop.modifier ? `${ENDLESS_MODIFIERS[stop.modifier].name}: ${ENDLESS_MODIFIERS[stop.modifier].description}` : "No modifier",
+    text: stop.modifier ? `${tr(ENDLESS_MODIFIERS[stop.modifier].name)}: ${tr(ENDLESS_MODIFIERS[stop.modifier].description)}` : "No modifier",
     icon: raidCards.find((card) => card.id === ENDLESS_LOCATION_RAID[stop.location])?.portrait,
   })), () => refresh()) : null;
 
@@ -155,8 +156,8 @@ export function openEndlessBossScreen(
   const note = document.createElement("div");
   note.className = "rr-unlock";
   note.textContent = view.opening
-    ? "This tier's loot and gold are paid when you beat your first boss."
-    : earned ? `Loot so far: ${earned}` : "";
+    ? tr("This tier's loot and gold are paid when you beat your first boss.")
+    : earned ? trMsg`Loot so far: ${earned}` : "";
   if (note.textContent) choices.prepend(note);
   hud.openEndlessTally({
     title: view.opening ? `Skipped tier ${view.tier}` : `Tier ${view.tier} cleared!`,
@@ -194,7 +195,7 @@ export function openEndlessBossScreen(
             ? "You skipped ahead and have not beaten a boss yet, so this run pays nothing. The next run starts over and costs its entry again."
             : "This ends the run for good: you keep your loot and the gold for every floor cleared, " +
               "and the next run starts over and costs its entry again.";
-          if (!await hud.confirmInGame("End this Endless run?", body, "End Run")) return false;
+          if (!await hud.confirmInGame(tr("End this Endless run?"), body, tr("End Run"))) return false;
           onEnd();
         },
       },

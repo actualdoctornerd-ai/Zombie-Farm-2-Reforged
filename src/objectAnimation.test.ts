@@ -312,3 +312,14 @@ describe("flipbook art", () => {
     expect(wrong.map((row) => row.key)).toEqual([]);
   });
 });
+
+describe("Farm Animations off", () => {
+  it("holds a looping layer still but still plays one the player tapped", () => {
+    const looping = state(layer());
+    expect(advanceObjectAnim(looping, 150, () => {}, false)).toBe(false);
+    expect(looping.layers[0].elapsed).toBe(0);
+    const tapped = state(layer({ onClick: true }));
+    triggerObjectAnim(tapped);
+    expect(advanceObjectAnim(tapped, 150, () => {}, false)).toBe(true);
+  });
+});

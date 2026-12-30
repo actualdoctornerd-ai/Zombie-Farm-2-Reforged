@@ -1,5 +1,6 @@
 // The Market's entries: every card the current tab and filter show, with price and lock state.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import { cropXp } from "./plantMenu";
 import type { Hud } from "../../hud";
 import { type MktEntry, functionalDescription } from "../hudHelpers";
@@ -44,7 +45,7 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
         timeLabel: c.timeLabel,
         noInstaGrow: !!c.cfg.noInstaGrow,
         graveNeeded: c.cfg.unlockGrave,
-        description: c.description,
+        description: tr(c.description),
         inspect: () => openCatalogZombieCard(hud, c),
         zombie: true,
         onPick: () => { hud.setPlanting(c.cfg); shared.bg.remove(); },
@@ -109,7 +110,7 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
           timeLabel: c.category === "tree" && c.def.growMs
             ? fmtCooldown(c.def.growMs)
             : undefined,
-          description: functionalDescription(c.def), credit: c.def.credit,
+          description: tr(functionalDescription(c.def)), credit: c.def.credit,
           tint: c.def.color,
           theme: themeLabel(themeOf(c.def)),
           onPick: async () => {
@@ -148,7 +149,7 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
           name: b.name,
           qty: b.perPurchase,
           portrait: `${BASE}assets/boosts/${b.icon}`, cost: b.cost, level: b.level, brains: b.brainsNeeded,
-          description: [b.info, b.flavorText].filter(Boolean).join(" ") || undefined,
+          description: tr([b.info, b.flavorText].filter(Boolean).join(" ") || undefined),
           ownedLimit,
           onPick: async () => {
             // Gift vouchers are 1-per-farm, so they keep the plain yes/no confirm;
@@ -162,7 +163,7 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
             // Funds moved while the dialog was up and the run came up short — say
             // so, since the player asked for a specific number.
             if (bought < qty) {
-              hud.showToast(`Bought ${bought} of ${qty} — not enough ${b.brainsNeeded ? "brains" : "gold"}.`);
+              hud.showToast(trMsg`Bought ${bought} of ${qty} — not enough ${b.brainsNeeded ? tr("brains") : tr("gold")}.`);
             }
           },
         };
@@ -180,7 +181,7 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
           // A head with a bonus can be WORN and USED separately, so its blurb says
           // where the bonus comes from rather than implying wearing it is required.
           description: head.description
-            ? `${head.description} (assign it under Bonus)`
+            ? trMsg`${tr(head.description)} (assign it under Bonus)`
             : undefined,
           // Unowned heads advertise the XP the purchase itself pays out, the same
           // way a crop card advertises its harvest XP.
@@ -214,8 +215,8 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
         level: 1,
         owned: true,
         description: farmerHeadHasEffect(hud.state.farmerHeadId)
-          ? `Use whichever head you are wearing. Right now: ${worn?.description ?? "no bonus"}.`
-          : "Use whichever head you are wearing. The one you have on has no bonus.",
+          ? trMsg`Use whichever head you are wearing. Right now: ${tr(worn?.description ?? "no bonus")}.`
+          : tr("Use whichever head you are wearing. The one you have on has no bonus."),
         equipped: hud.state.farmerBonusHeadId === null,
         onPick: () => { hud.onEquipFarmerBonusHead?.(null); shared.renderGrid(); },
       };
@@ -227,7 +228,7 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
           cost: 0,
           level: 1,
           owned: true,
-          description: head.description,
+          description: tr(head.description),
           equipped: hud.state.farmerBonusHeadId === head.id,
           onPick: () => { hud.onEquipFarmerBonusHead?.(head.id); shared.renderGrid(); },
         }));
@@ -254,7 +255,7 @@ export function createMarketEntries(hud: Hud, shared: MarketEntriesShared) {
           cost: pet.cost,
           level: pet.level,
           brains: pet.brains,
-          description: pet.description,
+          description: tr(pet.description),
           // What buying it pays out, on the card rather than after the fact. An
           // owned pet has nothing left to earn, so it shows none (same rule the
           // Farmer heads use).

@@ -187,14 +187,15 @@ export function createObjectAnim(
   return { def, layers, parts, base: parts.length ? base : undefined };
 }
 
-/** Advance one object's animation by `dtMs`, reporting each sound cue it crosses.
+/** Advance one object's animation by `dtMs`, reporting each sound cue it crosses. With
+ *  `loops` off (Farm Animations off) only what the player tapped to play still runs.
  *  Returns true when any layer changed cell (i.e. its texture needs re-applying). */
 export function advanceObjectAnim(
-  state: ObjectAnimState, dtMs: number, onSound: (file: string) => void,
+  state: ObjectAnimState, dtMs: number, onSound: (file: string) => void, loops = true,
 ): boolean {
   let changed = false;
   for (const s of state.layers) {
-    if (!s.playing) continue;
+    if (!s.playing || (!loops && !s.layer.onClick)) continue;
     s.elapsed += dtMs;
     s.playing = animPlaying(s.layer, s.elapsed);
     // A looping layer runs for as long as the object is placed, so keep its clock
@@ -210,7 +211,7 @@ export function advanceObjectAnim(
     changed = true;
   }
   for (const s of state.parts) {
-    if (!s.playing) continue;
+    if (!s.playing || (!loops && !s.part.onClick)) continue;
     const lap = partLapMs(s.part);
     s.elapsed += dtMs;
     if (s.part.sound && s.part.soundAt !== undefined && !s.cued && s.elapsed >= s.part.soundAt) {

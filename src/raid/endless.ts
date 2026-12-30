@@ -776,7 +776,7 @@ export const ENDLESS_BUILD_BOONS: Readonly<Record<EndlessBuildBoon, {
   // ---- Class: a trade inside what the class is for, or a plain useful lift ----
   "battering-ram": { name: "Battering Ram", text: "Headless zombies +2 dex, -15% con", scale: forClass("Headless", { dexPlus: 2, con: 0.85 }) },
   bulwark: { name: "Bulwark", text: "Headless zombies +25% con", scale: forClass("Headless", { con: 1.25 }) },
-  "green-thumb": { name: "Green Thumb", text: "Garden zombies heal 20% more", scale: forClass("Garden", { heal: 1.2 }) },
+  "green-thumb": { name: "Green Thumb", text: "All zombie healing is 20% stronger", scale: () => ({ heal: 1.2 }) },
   "brute-force": { name: "Brute Force", text: "Brute zombies +30% str, -15% dex", scale: forClass("Large", { str: 1.3, dex: 0.85 }) },
   frenzy: { name: "Frenzy", text: "Girl zombies +30% dex, -15% con", scale: forClass("Female", { dex: 1.3, con: 0.85 }) },
   grit: { name: "Grit", text: "Regular zombies +20% con, -10% str", scale: forClass("Regular", { con: 1.2, str: 0.9 }) },

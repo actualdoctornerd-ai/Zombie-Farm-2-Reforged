@@ -1,7 +1,6 @@
 import type { SafeAreaInsets } from "../safeArea";
 
 export interface RaidHudLayout {
-  headerWidth: number;
   barWidth: number;
   leftBarX: number;
   rightBarX: number;
@@ -66,7 +65,6 @@ export function computeRaidHudLayout(
   const topHudHeight = Math.max(62, topY + barHeight + 26);
 
   return {
-    headerWidth: width,
     barWidth,
     leftBarX: leftMargin,
     rightBarX: width - rightMargin - barWidth,
@@ -80,21 +78,4 @@ export function computeRaidHudLayout(
     abilityLeft: leftMargin,
     hidePortraits: mobile && height > width,
   };
-}
-
-/** Leave an opening at the right end of the header only when it would
- * cover a high perch. Use the resting bar, so an attack or descent cannot
- * move the HUD. The ability column and retreat button keep their anchors. */
-export function clearRaidPerch(hud: RaidHudLayout, left: number, top: number) {
-  if (top >= hud.topHudHeight + 2) return;
-  const end = Math.floor(left) - 8;
-  const right = Math.min(end - 54, hud.rightBarX + hud.barWidth);
-  const start = Math.max(54, hud.leftBarX);
-  const available = right - start;
-  if (available < 240 || end >= hud.headerWidth) return;
-  hud.headerWidth = end;
-  hud.leftBarX = start;
-  hud.barWidth = Math.min(hud.barWidth, Math.max(80, (available - 176) / 2));
-  hud.rightBarX = right - hud.barWidth;
-  hud.rightFaceX = right + 27;
 }

@@ -2,6 +2,7 @@
 // clock, the rulings and saucer panels, the duel's smoke, and the ability column. Called from
 // layout() (./layout.ts) after every unit has been placed.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { RaidScene } from "../RaidScene";
 import type { SafeAreaInsets } from "../../safeArea";
 import { abilityColumnStep, type RaidHudLayout } from "../raidHudLayout";
@@ -68,12 +69,11 @@ export function layoutTeamBars(
   const barH = 17;
   const topY = hudLayout.topY;
   const topHudH = hudLayout.topHudHeight;
-  const end = hudLayout.headerWidth;
   if (resized) {
     scene.topHudBack.clear()
-      .rect(0, 0, end, topHudH).fill({ color: 0x15130f, alpha: 0.78 })
-      .rect(0, topHudH - 4, end, 4).fill({ color: 0x090a08, alpha: 0.5 })
-      .moveTo(0, topHudH - 1).lineTo(end, topHudH - 1)
+      .rect(0, 0, W, topHudH).fill({ color: 0x15130f, alpha: 0.78 })
+      .rect(0, topHudH - 4, W, 4).fill({ color: 0x090a08, alpha: 0.5 })
+      .moveTo(0, topHudH - 1).lineTo(W, topHudH - 1)
       .stroke({ width: 2, color: 0xc7b78b, alpha: 0.48 });
     scene.pWrap.position.set(hudLayout.leftBarX, topY);
     scene.eWrap.position.set(hudLayout.rightBarX, topY);
@@ -83,8 +83,7 @@ export function layoutTeamBars(
     scene.eFace.position.set(hudLayout.rightFaceX, hudLayout.faceY);
     scene.pFace.visible = !hudLayout.hidePortraits;
     scene.eFace.visible = !hudLayout.hidePortraits;
-    const clockX = end === W ? W / 2 : (hudLayout.leftBarX + barW + hudLayout.rightBarX) / 2;
-    scene.roundLabel.position.set(clockX, topY);
+    scene.roundLabel.position.set(W / 2, topY);
     scene.doOrDieBanner.position.set(W / 2, H * 0.42);
     scene.doOrDieBanner.scale.set(Math.min(1, (W * 0.6) / Math.max(1, scene.doOrDieBanner.width / scene.doOrDieBanner.scale.x)));
     // Below the whole top block, not 22px under the countdown: at that height it landed
@@ -127,12 +126,8 @@ export function layoutTeamBars(
     scene.eBar, scene.eFill, barW, barH,
     totals.enemyHp / totals.enemyMax, PLAYER_COLOR, scene.eBarState,
   );
-  scene.pLabel.text = `Zombies  ${totals.playerAlive}`;
-  scene.eLabel.text = `${scene.raid.bossName || "Enemies"}  ${totals.enemyAlive}`;
-  if (end < W) {
-    const natural = scene.eLabel.width / scene.eLabel.scale.x;
-    scene.eLabel.scale.set(Math.min(1, (barW + 20) / Math.max(1, natural)));
-  } else if (resized) scene.eLabel.scale.set(1);
+  scene.pLabel.text = trMsg`Zombies  ${totals.playerAlive}`;
+  scene.eLabel.text = trMsg`${tr(scene.raid.bossName || "Enemies")}  ${totals.enemyAlive}`;
   scene.eLabel.x = barW - scene.eLabel.width;
 }
 
@@ -174,7 +169,7 @@ export function layoutFightClock(scene: RaidScene, hudLayout: RaidHudLayout): vo
   }
   if (scene.sim.doOrDie) {
     const on =Math.floor(performance.now() / 300) % 2 === 0;
-    scene.roundLabel.text = `⏱ ${mmss}`;
+    scene.roundLabel.text = trMsg`⏱ ${mmss}`;
     scene.roundLabel.style.fill = on ? 0xff2a2a : 0x8a0000;
     scene.roundLabel.scale.set(on ? 1.15 : 1);
   } else {
@@ -183,9 +178,9 @@ export function layoutFightClock(scene: RaidScene, hudLayout: RaidHudLayout): vo
     const enrageMs = scene.sim.roundRemainingMs();
     let warn = "";
     if (!hudLayout.hidePortraits) {
-      if (scene.sim.enraged) warn = "   ⚠ ENRAGED";
+      if (scene.sim.enraged) warn = tr("   ⚠ ENRAGED");
       else if (enrageMs > 0 && enrageMs <= ENRAGE_WARN_MS) {
-        warn = `   ⚠ ${Math.ceil(enrageMs / 1000)}s`;
+        warn = `   ⚠ ${tr(`${Math.ceil(enrageMs / 1000)}s`)}`;
       }
     }
     scene.roundLabel.text = clock + warn;
@@ -193,10 +188,6 @@ export function layoutFightClock(scene: RaidScene, hudLayout: RaidHudLayout): vo
       ? 0xff5a3c
       : leftS <= 60 ? 0xffcc33
       : scene.sim.enraged ? 0xffb0a0 : 0xffffff;
-  }
-  if (hudLayout.headerWidth < scene.app.screen.width) {
-    const gap = hudLayout.rightBarX - hudLayout.leftBarX - hudLayout.barWidth - 16;
-    if (scene.roundLabel.width > gap) scene.roundLabel.scale.set(scene.roundLabel.scale.x * gap / scene.roundLabel.width);
   }
 }
 
@@ -214,10 +205,10 @@ export function layoutRulings(scene: RaidScene): void {
     if (key !== scene.signKey) {
       scene.signKey = key;
       scene.signBench.text = inForce.length
-        ? `⚖ IN FORCE: ${inForce.map(rulingLabel).join(" · ")}`
+        ? trMsg`⚖ IN FORCE: ${inForce.map(rulingLabel).join(" · ")}`
         : scene.sim.signContempt()
-          ? "⚖ RULING — CHOOSE ONE, OR BOTH APPLY"
-          : "⚖ RULING — CHOOSE ONE";
+          ? tr("⚖ RULING — CHOOSE ONE, OR BOTH APPLY")
+          : tr("⚖ RULING — CHOOSE ONE");
       for (let i = 0; i < 2; i++) {
         const bubble = scene.signBubbles[i];
         // Three looks, and the middle one earns its keep: once a choice is made the
@@ -328,18 +319,18 @@ export function layoutSaucerBubble(scene: RaidScene): void {
         .fill({ color: 0x1b2430, alpha: 0.92 })
         .stroke({ width: 2, color: 0x8fd0ff, alpha: 0.85 });
       scene.bubbleHead.text = locked
-        ? "🔒 LOCKED — you cancelled the last one"
-        : left > 0 ? `☄ INCOMING · ${left} cancel${left === 1 ? "" : "s"} left` : "☄ INCOMING · no cancels left";
+        ? tr("🔒 LOCKED — you cancelled the last one")
+        : left > 0 ? trMsg`☄ INCOMING · ${left} cancel${left === 1 ? "" : tr("s")} left` : tr("☄ INCOMING · no cancels left");
       const canCancel = left > 0 && !locked && cast.cancelled === null;
       for (let slot = 0; slot < scene.bubbleRows.length; slot++) {
         const row = scene.bubbleRows[slot];
         row.root.visible = slot < rows;
         if (slot >= rows) continue;
         const cancelled = cast.cancelled === slot;
-        row.label.text = `${BUBBLE_LABEL[cast.actions[slot]]}${cancelled ? "  ✖" : ""}`;
+        row.label.text = trMsg`${tr(BUBBLE_LABEL[cast.actions[slot]])}${cancelled ? "  ✖" : ""}`;
         row.label.alpha = cancelled ? 0.45 : 1;
         const live = canCancel && !scene.playback;
-        row.btnText.text = cancelled ? "stopped" : "✖ Cancel";
+        row.btnText.text = cancelled ? tr("stopped") : tr("✖ Cancel");
         // Greyed rather than hidden when a cancel is not available: "you cannot stop this
         // one" is a thing the player needs to see, and a button that vanishes mid-fight
         // reads as a bug rather than as a consequence.
@@ -415,7 +406,7 @@ export function layoutAbilityColumn(scene: RaidScene, dtSec: number, resized: bo
       // needs to see. It keeps its badge all the way down to 1.
       const showBadge = count > 1 || (c.key === "ressurect" && count > 0);
       if (c.badge) {
-        c.badge.text = String(count);
+        c.badge.text = tr(String(count));
         c.badge.visible = showBadge;
       }
       if (c.badgeDot) c.badgeDot.visible = showBadge;

@@ -1,4 +1,5 @@
 // Watching a friend invasion's replay: rebuilding the recorded fight and playing it back.
+import { t as tr } from "../../i18n";
 import * as api from "../../net/api";
 import { LaunchGate } from "../../raid/launchGate";
 import { RaidScene } from "../../raid/RaidScene";
@@ -81,7 +82,7 @@ export function createPvpReplay(deps: BattleLaunchDeps, shared: PvpReplayShared)
       });
       crumb("battle:failed", `replay:${raidDef.name}`);
       closeReplay();
-      deps.hud.showToast("The recording could not be loaded.", 6000);
+      deps.hud.showToast(tr("The recording could not be loaded."), 6000);
     });
   };
 

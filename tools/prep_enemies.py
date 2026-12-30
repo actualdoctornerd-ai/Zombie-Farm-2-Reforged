@@ -299,7 +299,7 @@ CHOP_SIGN_OVERRIDES = {
 # Explicit shoulder-pivot overrides (strip space) for rigs whose auto-picked pivot
 # reads wrong (see emit_rig). Keep in sync with the value baked into models.json.
 SHOULDER_OVERRIDES = {
-    "FarmStageActorLumberjack": {"x": 114.0, "y": 31.0},
+    "FarmStageActorLumberjack": {"x": 72.0, "y": 50.0},
 }
 
 # Per-part tweaks (strip space) applied after layout. Match by packed size (rw,rh) and
@@ -307,16 +307,6 @@ SHOULDER_OVERRIDES = {
 # tilts, and `ax/ay` re-seat the anchor/pivot (position is compensated so the REST pose
 # is unchanged — only the rotation pivot moves). Keep in sync with models.json.
 PART_POS_OVERRIDES = {
-    # An unedited repack must still pivot the raised tentacle at its base
-    # and the spinning forearm at its elbow. BroBot's held prop has its own
-    # "weapon" tracks, which the filename classifier cannot assign.
-    "BeachStageActorBoss": [
-        {"rw": 68, "rh": 81, "ax": 0.35, "ay": 0.87},
-    ],
-    "RobotStageActorBroBot": [
-        {"rw": 58, "rh": 42, "ax": 0.88448, "ay": 0.25},
-        {"rw": 74, "rh": 88, "group": "weapon"},
-    ],
     # Farmhand grips the pitchfork by the HANDLE, not the tines: the fork sprite
     # (rw39×rh148, held horizontal) defaults with the hand at the tine/head end and the
     # whole shaft jutting out behind. Slide it forward (dpx) so the hand lands on the
@@ -324,17 +314,24 @@ PART_POS_OVERRIDES = {
     "FarmStageActorFarmhand": [
         {"rw": 39, "rh": 148, "dpx": -72.0},
     ],
-    # The axe fist articulates under the plaid sleeve. Keep the seam covered
-    # at the elbow throughout the wind-up and follow-through.
+    # Lumberjack's near arm is TWO nearly-duplicate sprites: lumberjackArmF (plaid upper
+    # arm + flesh forearm + empty hand) and lumberjackFistF (flesh forearm + hand + axe).
+    # By default FistF sits offset from ArmF, so the axe arm reads as a misplaced/doubled
+    # second limb. Slide FistF over so its forearm/hand LANDS ON ArmF's (they share the
+    # shoulder pivot, so aligned-at-rest stays aligned through the swing) and draw it in
+    # FRONT — now it reads as one arm holding an axe. Separately, drop the rear arm
+    # (lumberjackArmB) to a lower, more natural hang.
     "FarmStageActorLumberjack": [
-        {"rw": 44, "rh": 88, "dpx": 56.0, "dpy": -18.0, "z": 7},
+        {"rw": 44, "rh": 88, "dpx": 56.0, "dpy": -18.0, "z": 9},   # FistF onto ArmF's hand, in front
         {"rw": 62, "rh": 41, "back": True, "drot": -0.45},          # ArmB — lower angle
     ],
-    # Both sleeves are at the right end of the strip. Their authored
-    # pivots are on opposite sides of the seam (y converted to top-down).
+    # McDonnell's plaid arms: drop them a touch (drot) so they don't leave a shoulder/
+    # torso gap, and move each anchor to the SHOULDER end (the body-side end) so the arm
+    # pivots from the shoulder instead of spinning about its middle. Back arm's shoulder
+    # is its right end (ax=1), the front arm's is its left end (ax=0).
     "FarmStageActorBoss": [
-        {"rw": 64, "rh": 30, "back": True, "joint": (55.7, 58.5, 0.87, 0.72)},
-        {"rw": 64, "rh": 30, "back": False, "joint": (109.7, 58.5, 0.87, 0.28)},
+        {"rw": 64, "rh": 30, "back": True, "drot": 0.2, "ax": 1.0, "ay": 0.5},
+        {"rw": 64, "rh": 30, "back": False, "drot": 0.2, "ax": 0.0, "ay": 0.5},
     ],
 }
 
@@ -451,10 +448,6 @@ def emit_rig(key, placed):
             "px": round(px, 1), "py": round(py, 1), "ax": ax, "ay": ay,
             "z": p["z"], "rot": rrad, "group": grp, "back": bool(p["back"]),
         }
-        # On the raccoon, "back" in a hind leg's name means rear, not
-        # far side. Both near legs sit in front of the body (z=2).
-        if key == "TreeWorldStageRaccoonActor" and grp == "leg":
-            part["back"] = part["z"] < 2
         if os.path.basename(p.get("name", "")) in NO_INHERIT_COLOR:
             part["noTint"] = True
         parts_json.append(part)
@@ -471,8 +464,13 @@ def emit_rig(key, placed):
     if arm_bones and weapons:
         a = arm_bones[0]
         shoulder = {"x": round(a["axc"] - minx, 1), "y": round(a["ayc"] - miny, 1)}
-    # The axe is part of the fist texture. Its sleeve needs a separate
-    # shoulder pivot even though the weapon classifier cannot see an axe.
+    # Explicit strip-space override where the auto-pick reads wrong. The lumberjack's
+    # axe hand isn't a recognised WEAPON name (so the arm-bone/weapon split above
+    # doesn't fire) and its plaid bicep is camouflaged against the shirt — the fallback
+    # then pivots the swing from the far-back shoulder anchor, so the axe winds up over
+    # the face and the visible forearm reads as hinging at the pelvis. This pins the
+    # pivot forward at the upper torso so the strike is a clean forward slice toward the
+    # target (verified via tools/dev-enemy harness).
     if key in SHOULDER_OVERRIDES:
         shoulder = dict(SHOULDER_OVERRIDES[key])
     # Nudge specific parts (matched by packed size) to close art seams — see
@@ -483,15 +481,13 @@ def emit_rig(key, placed):
                 continue
             if "back" in ov and pj["back"] != ov["back"]:
                 continue
-            if "group" in ov:
-                pj["group"] = ov["group"]
             # ax/ay re-seat the anchor (pivot); compensate position so the rest pose is
             # unchanged (naive shift, matching the dev-enemy harness).
             if "ax" in ov:
-                pj["px"] = round(pj["px"] + (ov["ax"] - pj["ax"]) * pj["rw"], 2)
+                pj["px"] = round(pj["px"] + (ov["ax"] - pj["ax"]) * pj["rw"], 1)
                 pj["ax"] = ov["ax"]
             if "ay" in ov:
-                pj["py"] = round(pj["py"] + (ov["ay"] - pj["ay"]) * pj["rh"], 2)
+                pj["py"] = round(pj["py"] + (ov["ay"] - pj["ay"]) * pj["rh"], 1)
                 pj["ay"] = ov["ay"]
             if "dpx" in ov:
                 pj["px"] = round(pj["px"] + ov["dpx"], 1)
@@ -499,9 +495,6 @@ def emit_rig(key, placed):
                 pj["py"] = round(pj["py"] + ov["dpy"], 1)
             if "z" in ov:
                 pj["z"] = ov["z"]
-            if "joint" in ov:
-                pj["px"], pj["py"], pj["ax"], pj["ay"] = ov["joint"]
-                pj["rot"] = -1.570796
             if "drot" in ov:
                 pj["rot"] = round(pj["rot"] + ov["drot"], 4)
     os.makedirs(OUT_PARTS, exist_ok=True)
@@ -511,14 +504,6 @@ def emit_rig(key, placed):
     MODELS[key] = {"parts": parts_json, "neck": neck, "punch": key in PUNCHER_KEYS}
     if shoulder:
         MODELS[key]["shoulder"] = shoulder
-    if key == "FarmStageActorBoss":
-        MODELS[key]["shoulder"] = {"x": 109.7, "y": 58.5}
-        MODELS[key]["pivots"] = [{"name": "back-shoulder", "x": 55.7, "y": 58.5}]
-    if key == "FarmStageActorLumberjack":
-        MODELS[key]["pivots"] = [
-            {"name": "elbow", "x": 130, "y": 60},
-            {"name": "shoulder-back", "x": 63.118, "y": 31.649},
-        ]
     if key in SLAM_KEYS:
         MODELS[key]["slam"] = True
     if key in CHOP_SIGN_OVERRIDES:
@@ -857,7 +842,8 @@ def preserve_manual_pivots():
                 m["shoulder"] = pm["shoulder"]; nshoulder += 1
         elif "shoulder" in m:
             del m["shoulder"]; nshoulder += 1  # human removed it
-        # Named pivots, including both spellings of the rear shoulder, drive clips.
+        # named-pivot annotations (elbow / back-shoulder / wing, etc.) — labelled in
+        # the tool as a spec for future animation work; not read by EnemyActor yet.
         if pm.get("pivots"):
             m["pivots"] = pm["pivots"]; npivots += 1
         # per-part geometry: match by packed rect (a queue handles duplicate rects)
@@ -869,10 +855,6 @@ def preserve_manual_pivots():
             if not q:
                 continue
             pp = q.pop(0)
-            # This rig has two held props and glasses. Preserve the hand and
-            # face assignments alongside the tuned grips when repacking it.
-            if key == "CityStageActorCrazedWorker":
-                part["group"], part["back"] = pp["group"], pp["back"]
             for f in ("px", "py", "rot", "ax", "ay", "z"):
                 if f in pp and pp[f] != part.get(f):
                     part[f] = pp[f]; npart += 1

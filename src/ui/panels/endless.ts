@@ -1,6 +1,7 @@
 // Endless Mode screens: hub, run detail, army picker, deploy order, tally and boss
 // choice. Takes the Hud instance as its first argument.
 
+import { t as tr, html as trHtml, msg as trMsg } from "../../i18n";
 import type { Hud } from "../../hud";
 import { favoriteStar } from "../favoriteStar";
 import { armyLayout, concentrateButton, dropRowsIn, markArmyCards, resultLootHtml } from "../hudHelpers";
@@ -36,19 +37,16 @@ export function renderEndlessDetail(hud: Hud, detail: HTMLElement, close: () => 
   if (hud.endlessPortrait) por.style.backgroundImage = `url(${hud.endlessPortrait})`;
   const info = document.createElement("div");
   info.innerHTML =
-    `<div class="rd-title">Endless Mode</div>` +
-    `<div class="rd-boss">Dr. Groundhog every third floor</div>` +
-    `<div class="rd-meta">Recommended level ${ENDLESS_UNLOCK_LEVEL.endless}+ · ` +
-    `${best ? `Deepest tier cleared: T${best}` : "No tier cleared yet"}</div>`;
+    trHtml`<div class="rd-title">Endless Mode</div>` +
+    trHtml`<div class="rd-boss">Dr. Groundhog every third floor</div>` +
+    trHtml`<div class="rd-meta">Recommended level ${ENDLESS_UNLOCK_LEVEL.endless}+ · ` +
+    `${best ? trMsg`Deepest tier cleared: T${best}` : tr("No tier cleared yet")}</div>`;
   hero.append(por, info);
 
   const intro = document.createElement("p");
   intro.className = "rd-intro";
   intro.textContent =
-    "Invasion after invasion, harder each floor. Three floors make a tier, and the third is an " +
-    "Epic Boss. After each boss pick a boon, a curse and where to go next. Zombies lost on a run " +
-    "can be revived with brains when it ends, as on any invasion. Go Home between fights to pick " +
-    "the run up later, or End Run to bank it.";
+    tr("Invasion after invasion, harder each floor. Three floors make a tier, and the third is an Epic Boss. After each boss pick a boon, a curse and where to go next. Zombies lost on a run can be revived with brains when it ends, as on any invasion. Go Home between fights to pick the run up later, or End Run to bank it.");
 
   const rewards = document.createElement("div");
   rewards.className = "rd-drops";
@@ -60,13 +58,13 @@ export function renderEndlessDetail(hud: Hud, detail: HTMLElement, close: () => 
   ] as const) {
     const chip = document.createElement("span");
     chip.className = "rd-chip";
-    chip.textContent = `${best >= tier ? "✓ " : ""}T${tier}${tier === 9 ? "+" : ""} ${prize}`;
+    chip.textContent = `${best >= tier ? "✓ " : ""}T${tier}${tier === 9 ? "+" : ""} ${tr(prize)}`;
     firsts.appendChild(chip);
   }
-  dropRow("Every win").textContent = "Loot on every floor and a bigger roll at each boss, plus gold for every floor cleared when the run ends";
-  dropRow("Rare zombies").textContent = "Each location can drop its own invasion's rare zombies";
-  dropRow("This week").textContent = "Routes, boons and curses are the same for everyone until Monday";
-  if (hud.endlessLocal) dropRow("Leaderboard").textContent = "Local farm runs are not ranked. Play on an Online Farm to climb the boards";
+  dropRow("Every win").textContent = tr("Loot on every floor and a bigger roll at each boss, plus gold for every floor cleared when the run ends");
+  dropRow("Rare zombies").textContent = tr("Each location can drop its own invasion's rare zombies");
+  dropRow("This week").textContent = tr("Routes, boons and curses are the same for everyone until Monday");
+  if (hud.endlessLocal) dropRow("Leaderboard").textContent = tr("Local farm runs are not ranked. Play on an Online Farm to climb the boards");
 
   const foot = document.createElement("div");
   foot.className = "rd-foot";
@@ -76,38 +74,38 @@ export function renderEndlessDetail(hud: Hud, detail: HTMLElement, close: () => 
   acts.className = "rd-acts";
   const board = document.createElement("button");
   board.className = "raid-quick";
-  board.textContent = "Leaderboard";
+  board.textContent = tr("Leaderboard");
   board.onclick = () => openEndlessLeaderboardPanel(hud);
   if (!hud.endlessLocal) acts.appendChild(board);
   const run = hub?.active ?? null;
   if (!hub) {
-    army.textContent = "Checking for a run in progress…";
+    army.textContent = tr("Checking for a run in progress…");
   } else if (run) {
     army.textContent = run.stage === "battle"
-      ? `Run in progress · Floor ${run.wave}${run.stopLabel ? ` · ${run.stopLabel}` : ""}`
-      : `Run in progress · Floor ${run.wave} boss beaten`;
+      ? trMsg`Run in progress · Floor ${run.wave}${run.stopLabel ? ` · ${run.stopLabel}` : ""}`
+      : trMsg`Run in progress · Floor ${run.wave} boss beaten`;
     const end = document.createElement("button");
     end.className = "raid-quick";
-    end.textContent = "End Run";
+    end.textContent = tr("End Run");
     end.onclick = async () => {
-      if (!await hud.confirmInGame("End this Endless run?", "This ends the run for good: you keep your loot and the gold for every floor cleared, and the next run starts over and costs its entry again.", "End Run")) return;
+      if (!await hud.confirmInGame(tr("End this Endless run?"), tr("This ends the run for good: you keep your loot and the gold for every floor cleared, and the next run starts over and costs its entry again."), tr("End Run"))) return;
       close();
       hub.onEnd();
     };
     const resume = document.createElement("button");
     resume.className = "raid-go";
-    resume.textContent = run.stage === "battle" ? "Resume" : "Choose Rewards";
+    resume.textContent = run.stage === "battle" ? tr("Resume") : tr("Choose Rewards");
     resume.onclick = () => { close(); hub.onResume(); };
     acts.append(end, resume);
   } else {
     const level = hud.state.level ?? 1;
     army.className = "rd-army" + (level < ENDLESS_UNLOCK_LEVEL.endless ? " short" : "");
     army.textContent = level < ENDLESS_UNLOCK_LEVEL.endless
-      ? `Unlocks at level ${ENDLESS_UNLOCK_LEVEL.endless}`
-      : hud.endlessFreeRun ? "Your first run today is free" : "1 brain per run · free again tomorrow";
+      ? trMsg`Unlocks at level ${ENDLESS_UNLOCK_LEVEL.endless}`
+      : hud.endlessFreeRun ? tr("Your first run today is free") : tr("1 brain per run · free again tomorrow");
     const go = document.createElement("button");
     go.className = "raid-go";
-    go.textContent = "Invade";
+    go.textContent = tr("Invade");
     go.disabled = level < ENDLESS_UNLOCK_LEVEL.endless;
     go.onclick = () => { close(); openEndlessArmy(hud, hub.onStart); };
     acts.appendChild(go);
@@ -140,7 +138,7 @@ export function armyCard(hud: Hud, z: { id: string; key: string; name: string; t
   nm.textContent = z.name;
   const ty = document.createElement("div");
   ty.className = "army-ty";
-  ty.textContent = z.typeName;
+  ty.textContent = tr(z.typeName);
   const st = document.createElement("div");
   st.className = "army-st";
   // Normalized 0–100 bars with all bonuses folded in: P(ower)/S(peed)/L(ife),
@@ -173,9 +171,9 @@ export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare
   const refresh = () => {
     const n = selectedCount(order);
     head.innerHTML =
-      `<h2>Send your army — Endless Mode</h2>` +
+      trHtml`<h2>Send your army — Endless Mode</h2>` +
       `<span class="army-count${n < min ? " short" : ""}">${n}/${cap}</span>`;
-    start.textContent = n < min ? "Pick your army" : `Invade with ${n} · ${hud.endlessFreeRun ? "free today" : "1 brain"}`;
+    start.textContent = n < min ? tr("Pick your army") : trMsg`Invade with ${n} · ${hud.endlessFreeRun ? tr("free today") : tr("1 brain")}`;
     start.disabled = n < min;
     markArmyCards(grid, order);
   };
@@ -195,7 +193,7 @@ export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare
   tierWrap.className = "raid-tiers";
   const label = document.createElement("span");
   label.className = "raid-tier-label";
-  label.textContent = "Start at tier";
+  label.textContent = tr("Start at tier");
   tierWrap.appendChild(label);
   const note = document.createElement("div");
   note.className = "raid-tier-note";
@@ -203,15 +201,15 @@ export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare
   const drawTiers = () => {
     buttons.forEach((btn, i) => btn.classList.toggle("on", i + 1 === tierChosen));
     note.textContent = tierChosen === 1
-      ? "Start from the first floor."
-      : `Skip to tier ${tierChosen}: draft ${tierChosen - 1} boon${tierChosen > 2 ? "s" : ""} and curse${tierChosen > 2 ? "s" : ""} first. The skipped tiers pay out when you beat your first boss.`;
+      ? tr("Start from the first floor.")
+      : trMsg`Skip to tier ${tierChosen}: draft ${tierChosen - 1} boon${tierChosen > 2 ? "s" : ""} and curse${tierChosen > 2 ? "s" : ""} first. The skipped tiers pay out when you beat your first boss.`;
   };
   for (let tier = 1; tier <= 4; tier++) {
     const btn = document.createElement("button");
     btn.className = "raid-tier-btn";
     btn.textContent = tier > maxStart ? "🔒" : String(tier);
     btn.disabled = tier > maxStart;
-    btn.title = tier > maxStart ? `Starting at tier ${tier} unlocks at level ${ENDLESS_UNLOCK_LEVEL.endless + (tier - 1) * 5}.` : `Start at tier ${tier}`;
+    btn.title = tier > maxStart ? trMsg`Starting at tier ${tier} unlocks at level ${ENDLESS_UNLOCK_LEVEL.endless + (tier - 1) * 5}.` : trMsg`Start at tier ${tier}`;
     btn.onclick = () => { tierChosen = tier; drawTiers(); };
     buttons.push(btn);
     tierWrap.appendChild(btn);
@@ -228,7 +226,7 @@ export function openEndlessArmy(hud: Hud, onStart: (mode: "endless" | "nightmare
 
   const pick = document.createElement("button");
   pick.className = "raid-quick";
-  pick.textContent = "Pick for me";
+  pick.textContent = tr("Pick for me");
   pick.onclick = () => {
     order = fillSlots(order, party.orderedSelectedIds, party.eligible.map((z) => z.id), cap);
     refresh();
@@ -257,8 +255,8 @@ export function openEndlessOrder(hud: Hud, units: readonly { id: string; name: s
   done.className = "raid-go";
   const refresh = () => {
     const n = selectedCount(order);
-    head.innerHTML = `<h2>Army order</h2><span class="army-count${n < cap ? " short" : ""}">${n}/${cap}</span>`;
-    done.textContent = n < cap ? `Place ${cap - n} more` : "Done";
+    head.innerHTML = trHtml`<h2>Army order</h2><span class="army-count${n < cap ? " short" : ""}">${n}/${cap}</span>`;
+    done.textContent = n < cap ? trMsg`Place ${cap - n} more` : tr("Done");
     done.disabled = n < cap;
     markArmyCards(grid, order);
   };
@@ -274,7 +272,7 @@ export function openEndlessOrder(hud: Hud, units: readonly { id: string; name: s
   }
   const pick = document.createElement("button");
   pick.className = "raid-quick";
-  pick.textContent = "Keep the rest in order";
+  pick.textContent = tr("Keep the rest in order");
   pick.onclick = () => { order = fillSlots(order, [...current], all, cap); refresh(); };
   done.onclick = () => {
     const next = compactOrder(order);
@@ -284,7 +282,7 @@ export function openEndlessOrder(hud: Hud, units: readonly { id: string; name: s
   };
   const tip = document.createElement("p");
   tip.className = "rd-intro";
-  tip.textContent = "Tap a zombie to take it out of line, then tap again to give it the next free place.";
+  tip.textContent = tr("Tap a zombie to take it out of line, then tap again to give it the next free place.");
   foot.append(tip, pick, done);
   refresh();
 }
@@ -305,7 +303,7 @@ export function openEndlessTally(hud: Hud, opts: {
   const close = () => bg.remove();
   const title = document.createElement("div");
   title.className = `rr-title ${opts.win ? "win" : "lose"}`;
-  title.textContent = opts.title;
+  title.textContent = tr(opts.title);
   const body = document.createElement("div");
   body.className = "rr-body";
   body.innerHTML = opts.rows
@@ -320,7 +318,7 @@ export function openEndlessTally(hud: Hud, opts: {
     for (const action of rest) {
       const b = document.createElement("button");
       b.className = "raid-quick";
-      b.textContent = action.label;
+      b.textContent = tr(action.label);
       b.onclick = async () => { if (await action.onClick() !== false) close(); };
       row.appendChild(b);
     }
@@ -329,7 +327,7 @@ export function openEndlessTally(hud: Hud, opts: {
   if (main) {
     const go = document.createElement("button");
     go.className = "rr-go";
-    go.textContent = main.label;
+    go.textContent = tr(main.label);
     go.onclick = async () => { if (await main.onClick() !== false) close(); };
     main.ref?.(go);
     panel.appendChild(go);

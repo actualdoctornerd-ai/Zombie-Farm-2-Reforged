@@ -2,6 +2,7 @@
 // what that costs in Insta-Grow. Opens with the whole farm selected (or as much of it as the
 // uses cover). Takes the Hud instance as its first argument.
 
+import { t as tr, msg as trMsg } from "../../i18n";
 import type { Hud } from "../../hud";
 import { fmtTimer } from "../../formatTime";
 import { clampAmount, growAllAmounts, usesOf } from "../../growAll";
@@ -17,20 +18,20 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
   let amounts = growAllAmounts(groups, owned);
 
   const { panel, close } = openModal({
-    host: hud.el, panelClass: "grow-all", title: "Grow Many", replaceSelector: ".grow-all-bg", bgClass: "shed-skin-bg grow-all-bg",
+    host: hud.el, panelClass: "grow-all", title: tr("Grow Many"), replaceSelector: ".grow-all-bg", bgClass: "shed-skin-bg grow-all-bg",
   });
   const button = (label: string, cls: string, onclick: () => void, title = "") => {
     const b = document.createElement("button");
     b.className = cls;
-    b.textContent = label;
-    b.title = title;
+    b.textContent = tr(label);
+    b.title = tr(title);
     b.onclick = onclick;
     return b;
   };
 
   if (!groups.length) {
     const none = document.createElement("p");
-    none.textContent = "Nothing is growing right now.";
+    none.textContent = tr("Nothing is growing right now.");
     panel.appendChild(none);
     return;
   }
@@ -44,8 +45,8 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
   const paint = () => {
     owned = boost.count();
     const uses = usesOf(amounts);
-    total.textContent = `Uses ${uses.toLocaleString()} of your ${owned.toLocaleString()} ${boost.name}`;
-    go.textContent = uses ? `Grow ${uses.toLocaleString()}` : "Grow";
+    total.textContent = trMsg`Uses ${uses.toLocaleString()} of your ${owned.toLocaleString()} ${tr(boost.name)}`;
+    go.textContent = uses ? trMsg`Grow ${uses.toLocaleString()}` : tr("Grow");
     go.disabled = !uses;
     for (const p of paints) p();
   };
@@ -60,7 +61,7 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
     row.className = "ga-row";
     const pick = document.createElement("input");
     pick.type = "checkbox";
-    pick.setAttribute("aria-label", `Grow ${group.name}`);
+    pick.setAttribute("aria-label", trMsg`Grow ${tr(group.name)}`);
     pick.onchange = () => set(group.key, pick.checked ? group.plots.length : 0);
     const art = document.createElement("img");
     const portrait = cards.get(group.key)?.portrait;
@@ -72,17 +73,17 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
     label.className = "ga-label";
     const name = document.createElement("div");
     name.className = "nm";
-    name.textContent = group.name;
+    name.textContent = tr(group.name);
     const wait = document.createElement("div");
     wait.className = "ds";
-    wait.textContent = `${group.plots.length} growing · up to ${fmtTimer(group.plots[0].remainingMs)} left`;
+    wait.textContent = trMsg`${group.plots.length} growing · up to ${fmtTimer(group.plots[0].remainingMs)} left`;
     label.append(name, wait);
     const amount = document.createElement("input");
     amount.type = "number";
     amount.inputMode = "numeric";
     amount.min = "0";
     amount.max = String(group.plots.length);
-    amount.setAttribute("aria-label", `How many ${group.name} to grow`);
+    amount.setAttribute("aria-label", trMsg`How many ${tr(group.name)} to grow`);
     // Counted as it is typed, so Grow can never spend the number that was there before. The
     // box itself is only rewritten (clamped) once the player is done with it.
     amount.oninput = () => { typing = amount; set(group.key, Number(amount.value)); typing = null; };
@@ -112,7 +113,7 @@ export function openGrowAll(hud: Hud, onGrown?: () => void): void {
 
   const hint = document.createElement("p");
   hint.className = "ga-hint";
-  hint.textContent = "One Insta-Grow per plot. The longest waits are grown first.";
+  hint.textContent = tr("One Insta-Grow per plot. The longest waits are grown first.");
   const go = markPrimary(button("Grow", "zbtn deploy", () => {
     if (!hooks.grow(amounts)) { paint(); return; }
     close();

@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_FARM_BACKGROUND,
+  getBattleAnimations,
   getDayNightMode,
+  getFarmAnimations,
+  getFrameRate,
+  setBattleAnimations,
+  setFarmAnimations,
+  setFrameRate,
   getFarmBackground,
   hasSeenHazardTip,
   isLocalNight,
@@ -25,6 +31,14 @@ describe("environment preferences", () => {
     expect(getDayNightMode()).toBe("auto");
     setDayNightMode("night");
     expect(getDayNightMode()).toBe("night");
+  });
+
+  it("defaults to full animation at 60 FPS and remembers a change", () => {
+    expect([getFarmAnimations(), getBattleAnimations(), getFrameRate()]).toEqual([true, true, "60"]);
+    setFarmAnimations(false);
+    setBattleAnimations(false);
+    setFrameRate("30");
+    expect([getFarmAnimations(), getBattleAnimations(), getFrameRate()]).toEqual([false, false, "30"]);
   });
 
   it("defaults zombies to their inherited colours with mutations shown", () => {

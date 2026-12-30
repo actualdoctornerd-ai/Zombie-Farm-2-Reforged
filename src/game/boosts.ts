@@ -1,5 +1,6 @@
 // Consumable boosts: buying them into the inventory, using them (insta-grow, power
 // harvests, gift zombies) and the gift limits.
+import { msg as trMsg, t as tr } from "../i18n";
 import { BoostDef, ZombieDef, type GameAssets } from "../assets";
 import { Field, type HarvestResult } from "../Field";
 import { WalkController } from "../WalkController";
@@ -184,7 +185,7 @@ export function createBoosts(deps: BoostsDeps) {
       else deps.state.useBoost(def.key);
       deps.audio.play("instaGrow");
       const p = deps.field.objectWorkPoint(target.instanceId);
-      if (p) deps.floatText(p.x, p.y - 48, "Ready!");
+      if (p) deps.floatText(p.x, p.y - 48, tr("Ready!"));
       deps.saveManager.save();
       if (deps.state.boostCount(def.key) <= 0) deps.hud.setMode("walk");
       return true;
@@ -196,7 +197,7 @@ export function createBoosts(deps: BoostsDeps) {
     else deps.state.useBoost(def.key);
     deps.audio.play("instaGrow");
     const c = deps.field.plotCenterOf(grown.oc, grown.or);
-    deps.floatText(c.x, c.y, "Grew!");
+    deps.floatText(c.x, c.y, tr("Grew!"));
     if (deps.state.boostCount(def.key) <= 0) deps.hud.setMode("walk"); // used up -> unequip
     return true;
   };
@@ -229,7 +230,7 @@ export function createBoosts(deps: BoostsDeps) {
     if (def.effect === "grow") {
       const grown = deps.field.growSomeCrops(def.amount || 1); // single-use: grows one crop
       growTarget = grown[0] ?? null;
-      if (grown.length) { deps.audio.play("instaGrow"); deps.floatText(c.x, c.y, `Grew ${grown.length}!`); }
+      if (grown.length) { deps.audio.play("instaGrow"); deps.floatText(c.x, c.y, trMsg`Grew ${grown.length}!`); }
       return grown.length > 0;
     }
     if (def.effect === "harvest") {
@@ -297,12 +298,12 @@ export function createBoosts(deps: BoostsDeps) {
         // Each plot pops its OWN reward numbers, in this one frame, so the farm
         // reads as having been harvested all at once (as the original game did).
         if (r.zombieKey) {
-          deps.floatText(cropCenter.x, cropCenter.y, `+${xp}xp`);
-          if (failed) deps.floatText(cropCenter.x, cropCenter.y, "It didn't make it!", 0.42);
+          deps.floatText(cropCenter.x, cropCenter.y, trMsg`+${xp}xp`);
+          if (failed) deps.floatText(cropCenter.x, cropCenter.y, tr("It didn't make it!"), 0.42);
         } else {
-          deps.floatText(cropCenter.x, cropCenter.y, `+${gold}g${r.fertilized ? " ×2" : ""}`);
-          if (xp) deps.floatText(cropCenter.x, cropCenter.y, `+${xp}xp`, 0.42);
-          if (bossToken) deps.floatText(cropCenter.x, cropCenter.y, "+1 Boss Token!", xp ? 0.84 : 0.42);
+          deps.floatText(cropCenter.x, cropCenter.y, trMsg`+${gold}g${r.fertilized ? " ×2" : ""}`);
+          if (xp) deps.floatText(cropCenter.x, cropCenter.y, trMsg`+${xp}xp`, 0.42);
+          if (bossToken) deps.floatText(cropCenter.x, cropCenter.y, tr("+1 Boss Token!"), xp ? 0.84 : 0.42);
         }
         harvested++;
       }
@@ -319,10 +320,10 @@ export function createBoosts(deps: BoostsDeps) {
         if (!deps.state.onFarm) deps.state.addGold(gold);
         powerGold += gold;
         deps.questBus.post(QuestEvent.CropHarvested, treeDef.name);
-        if (treeAt) deps.floatText(treeAt.x, treeAt.y, `+${gold}g`);
+        if (treeAt) deps.floatText(treeAt.x, treeAt.y, trMsg`+${gold}g`);
         harvested++;
       }
-      if (harvested) deps.floatText(c.x, c.y, `Harvested ${harvested}!`);
+      if (harvested) deps.floatText(c.x, c.y, trMsg`Harvested ${harvested}!`);
       return harvested > 0;
     }
     if (def.effect === "plow") {
@@ -339,16 +340,16 @@ export function createBoosts(deps: BoostsDeps) {
         deps.questBus.post(QuestEvent.NewSoilPlowed, "Plow");
         // Same as harvest: every plot shows its own reward in this one frame.
         const at = deps.field.plotCenterOf(pl.oc, pl.or);
-        deps.floatText(at.x, at.y, "Plowed!");
-        if (xp) deps.floatText(at.x, at.y, `+${xp}xp`, 0.42);
+        deps.floatText(at.x, at.y, tr("Plowed!"));
+        if (xp) deps.floatText(at.x, at.y, trMsg`+${xp}xp`, 0.42);
       }
-      if (plowed.length) deps.floatText(c.x, c.y, `Plowed ${plowed.length}!`);
+      if (plowed.length) deps.floatText(c.x, c.y, trMsg`Plowed ${plowed.length}!`);
       return plowed.length > 0;
     }
     if (def.effect === "gift") {
       if (!def.giftZombieKey) return false;
       // 1 per farm: don't spawn a duplicate of a gift zombie you already own.
-      if (ownsGiftZombie(def.giftZombieKey)) { deps.floatText(c.x, c.y, `Already have ${def.name}!`); return false; }
+      if (ownsGiftZombie(def.giftZombieKey)) { deps.floatText(c.x, c.y, trMsg`Already have ${tr(def.name)}!`); return false; }
       if (!deps.zombieDefs.has(def.giftZombieKey)) return false;
       // ONLINE, the voucher `use` grants this unit server-side, so spawn it verified
       // (no onGrant) and hand its id to onUseBoost to send. A full active farm files
@@ -357,11 +358,11 @@ export function createBoosts(deps: BoostsDeps) {
       // The server re-checks the catalog key, voucher count, and 1-per-farm rule.
       const unit = deps.grantEarnedZombie(def.giftZombieKey);
       giftUnitId = unit?.id ?? null;
-      deps.floatText(c.x, c.y, unit ? `Got ${def.name}!` : `${def.name} sent to Received!`);
+      deps.floatText(c.x, c.y, unit ? trMsg`Got ${tr(def.name)}!` : trMsg`${tr(def.name)} sent to Received!`);
       return true;
     }
     // concentration / dice are spent on the Invade screens, not on the farm.
-    deps.floatText(c.x, c.y, "Used during invasions");
+    deps.floatText(c.x, c.y, tr("Used during invasions"));
     return false;
   };
 

@@ -1,4 +1,5 @@
 // The Sakura climate's falling petals. Split out of Field.ts.
+import { motion } from "../motion";
 import type { Field } from "../Field";
 import { gridToScreen } from "../iso";
 import { ParticleField, petalTexture } from "../raid/Particles";
@@ -11,7 +12,7 @@ import { PETAL_SPAWN_HEADROOM, PETAL_TARGET_LIVE, SAKURA_PETAL_FX, SAKURA_TERRAI
  *  buys a different ground. Once the last one dies the field is idle — an empty
  *  pool — so there is nothing to tear down. */
 export function tickSakuraPetals(field: Field, dt: number) {
-  const sakura = field.climate === SAKURA_TERRAIN;
+  const sakura = field.climate === SAKURA_TERRAIN && motion.farm;
   if (sakura && !field.petals) {
     field.petals = new ParticleField(petalTexture());
     field.fxLayer.addChild(field.petals.container);

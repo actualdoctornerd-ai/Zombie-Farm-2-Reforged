@@ -1,5 +1,6 @@
 // The HUD's crop hover card: what a crop is, how long it has left and what it pays.
 // Split out of hud.ts.
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { fmtCooldown } from "../../formatTime";
 import { hudPx, uiZoom } from "../uiScale";
@@ -28,17 +29,17 @@ export function renderCropHover(hud: Hud) {
   if (!info) return;
   const remainingMs = Math.max(0, info.remainingMs - (Date.now() - hud.cropHoverShownAt));
   const ripe = info.ripe || remainingMs <= 0;
-  const time = ripe ? "Ready to harvest" : `Time remaining: ${fmtCooldown(remainingMs)}`;
+  const time = ripe ? "Ready to harvest" : trMsg`Time remaining: ${tr(fmtCooldown(remainingMs))}`;
   hud.cropHover.replaceChildren();
   const name = document.createElement("strong");
-  name.textContent = info.name;
+  name.textContent = tr(info.name);
   const remaining = document.createElement("span");
-  remaining.textContent = time;
+  remaining.textContent = tr(time);
   hud.cropHover.append(name, remaining);
   if (info.fertilized) {
     const fertilized = document.createElement("span");
     fertilized.className = "fertilized";
-    fertilized.textContent = "🍃 Fertilized";
+    fertilized.textContent = tr("🍃 Fertilized");
     hud.cropHover.append(fertilized);
   }
   // Screen coordinates in, HUD pixels out (the UI Scale setting zooms the HUD); the

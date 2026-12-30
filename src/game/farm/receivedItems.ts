@@ -1,6 +1,7 @@
 // Received items and the shed's retrieve button: listing what the farm has been given,
 // claiming, placing or storing it, and taking a stored item back out.
 
+import { t as tr } from "../../i18n";
 import { ensureObjectTextures, PlaceableDef, zombiePortrait, raidRewardImage, objectTint } from "../../assets";
 import { parseReceivedZombie } from "../../zombie/receivedReward";
 import { ReceivedView } from "../../hud";
@@ -23,7 +24,7 @@ export function createReceivedItems(deps: FarmObjectsDeps, shared: ReceivedItems
     // back off, which reads as the panel closing and nothing happening.
     const instanceId = deps.storedInstanceId(key);
     if (!instanceId) {
-      deps.hud.showToast("That item is no longer in your shed.");
+      deps.hud.showToast(tr("That item is no longer in your shed."));
       return;
     }
     await ensureObjectTextures(deps.assets, def);
@@ -88,8 +89,8 @@ export function createReceivedItems(deps: FarmObjectsDeps, shared: ReceivedItems
       // placed army bonus online). A full crypt must not strand an earned reward
       // while there is a free army slot standing empty.
       const deploy = deps.zombies.canAdd();
-      if (!deploy && !deps.field.mausoleumId()) { deps.hud.showToast("Place a Mausoleum before claiming this zombie."); return; }
-      if (!deploy && deps.zombies.mausoleumFull) { deps.hud.showToast("Make room in the Mausoleum first."); return; }
+      if (!deploy && !deps.field.mausoleumId()) { deps.hud.showToast(tr("Place a Mausoleum before claiming this zombie.")); return; }
+      if (!deploy && deps.zombies.mausoleumFull) { deps.hud.showToast(tr("Make room in the Mausoleum first.")); return; }
       if (deps.economy && !deps.economy.submitStorageClaim(entry, {})) return;
       // The Almanac counted this species when the reward was EARNED; claiming only
       // moves it, so counting again here would inflate the lifetime tally.

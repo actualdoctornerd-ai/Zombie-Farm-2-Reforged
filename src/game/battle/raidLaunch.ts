@@ -1,5 +1,6 @@
 // Launching a story invasion: the server gate, the fight, settling it, and the
 // Halloween night ladder's continue and revival offers.
+import { msg as trMsg, t as tr } from "../../i18n";
 import { zombiePortrait } from "../../assets";
 import { Hud } from "../../hud";
 import * as api from "../../net/api";
@@ -134,7 +135,7 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
     void deps.hud.offerNight(prompt.title, prompt.body, nightLabel(night, elite)).then((onward) => {
       nightOfferOpen = false;
       const stale = !sessionId && Date.now() - offeredAt > NIGHT_CONTINUE_WINDOW_MS;
-      if (stale) deps.hud.showToast("The party's over. Your zombies headed home.");
+      if (stale) deps.hud.showToast(tr("The party's over. Your zombies headed home."));
       if (!onward || stale) {
         // Heading home ends the chain. With the result panel still up its close offers the
         // revivals; with it already closed, nobody else will.
@@ -202,7 +203,7 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
         );
         if (settled.missingIds.length) {
           const names = settled.missingIds.map((id) => selectedNames.get(id) ?? "A selected zombie");
-          deps.hud.showToast(`${names.join(", ")} ${names.length === 1 ? "is" : "are"} no longer available. Please choose your army again.`);
+          deps.hud.showToast(trMsg`${names.join(", ")} ${names.length === 1 ? tr("is") : tr("are")} no longer available. Please choose your army again.`);
           return false;
         }
         partyIds = settled.ids;
@@ -223,22 +224,22 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
           // blocks a second launch, so `locked` / `raid_in_progress` mean the client and
           // server disagree — say so plainly rather than blaming the cooldown.
           if (gate.error === "locked") {
-            deps.hud.showToast(`That invasion unlocks at level ${gate.unlockLevel ?? "?"}.`);
+            deps.hud.showToast(trMsg`That invasion unlocks at level ${gate.unlockLevel ?? "?"}.`);
           } else if (gate.error === "raid_in_progress") {
-            deps.hud.showToast("Another invasion is already in progress. If you aren't in one, reload the game.");
+            deps.hud.showToast(tr("Another invasion is already in progress. If you aren't in one, reload the game."));
           } else if (gate.error === "no_voucher") {
-            deps.hud.showToast("No Invasion Voucher to skip the cooldown.");
+            deps.hud.showToast(tr("No Invasion Voucher to skip the cooldown."));
           } else if (gate.error === "no_brain_ticket") {
-            deps.hud.showToast("No Brain Ticket for an elite invasion.");
+            deps.hud.showToast(tr("No Brain Ticket for an elite invasion."));
           } else if (gate.error === "elite_unavailable") {
-            deps.hud.showToast("This invasion has tiers instead of Brain Tickets.");
+            deps.hud.showToast(tr("This invasion has tiers instead of Brain Tickets."));
           } else if (gate.error === "tier_locked") {
-            deps.hud.showToast(`Tier ${gate.unlockedTier ?? 1} is as far as you have climbed here.`);
+            deps.hud.showToast(trMsg`Tier ${gate.unlockedTier ?? 1} is as far as you have climbed here.`);
           } else if (gate.error?.startsWith("night_") || gate.error === "bad_continue") {
-            deps.hud.showToast("The party's over. Invade again to start a new one.");
+            deps.hud.showToast(tr("The party's over. Invade again to start a new one."));
           } else {
             const mins = Math.ceil((gate.cooldownRemaining ?? 0) / 60000);
-            deps.hud.showToast(`Invasion on cooldown — about ${mins} min left.`);
+            deps.hud.showToast(trMsg`Invasion on cooldown — about ${mins} min left.`);
           }
           return false;
         }
@@ -284,33 +285,33 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
         if (error instanceof api.ApiError) {
           const body = (error.body ?? {}) as { cooldownRemaining?: number; unlockLevel?: number };
           if (error.code === "cooldown") {
-            deps.hud.showToast(`Invasion on cooldown — about ${Math.ceil((body.cooldownRemaining ?? 0) / 60000)} min left.`);
-          } else if (error.code === "locked") deps.hud.showToast(`That invasion unlocks at level ${body.unlockLevel ?? "?"}.`);
-          else if (error.code === "raid_in_progress") deps.hud.showToast("Another invasion is already in progress. If you aren't in one, reload the game.");
-          else if (error.code === "no_voucher") deps.hud.showToast("No Invasion Voucher to skip the cooldown.");
-          else if (error.code === "no_brain_ticket") deps.hud.showToast("No Brain Ticket for an elite invasion.");
-          else if (error.code === "elite_unavailable") deps.hud.showToast("This invasion has tiers instead of Brain Tickets.");
-          else if (error.code === "tier_locked") deps.hud.showToast("You have not unlocked that tier yet.");
+            deps.hud.showToast(trMsg`Invasion on cooldown — about ${Math.ceil((body.cooldownRemaining ?? 0) / 60000)} min left.`);
+          } else if (error.code === "locked") deps.hud.showToast(trMsg`That invasion unlocks at level ${body.unlockLevel ?? "?"}.`);
+          else if (error.code === "raid_in_progress") deps.hud.showToast(tr("Another invasion is already in progress. If you aren't in one, reload the game."));
+          else if (error.code === "no_voucher") deps.hud.showToast(tr("No Invasion Voucher to skip the cooldown."));
+          else if (error.code === "no_brain_ticket") deps.hud.showToast(tr("No Brain Ticket for an elite invasion."));
+          else if (error.code === "elite_unavailable") deps.hud.showToast(tr("This invasion has tiers instead of Brain Tickets."));
+          else if (error.code === "tier_locked") deps.hud.showToast(tr("You have not unlocked that tier yet."));
           else if (error.code.startsWith("night_") || error.code === "bad_continue") {
-            deps.hud.showToast("The party's over. Invade again to start a new one.");
+            deps.hud.showToast(tr("The party's over. Invade again to start a new one."));
           }
           else if (error.code === "stale_ruleset") {
             // This tab predates the deployed Worker, so the server refuses to pin a fight
             // it and the client would simulate differently. Nothing is consumed and no
             // cooldown starts — but without this branch the player just sees "could not
             // start that invasion" and has no way to know a reload fixes it.
-            deps.hud.showToast("The game has updated. Reload to keep raiding.", 6000);
+            deps.hud.showToast(tr("The game has updated. Reload to keep raiding."), 6000);
             promptReload("The game has updated. Reload to keep raiding.");
           }
-          else if (error.code === "operation_in_progress") deps.hud.showToast("Your farm is still saving. Try again in a moment.");
-          else if (error.code === "offline") deps.hud.showToast("Couldn't reach the server. Check your connection, then try again.");
-          else deps.hud.showToast(`The server could not start that invasion (${error.code}).`);
+          else if (error.code === "operation_in_progress") deps.hud.showToast(tr("Your farm is still saving. Try again in a moment."));
+          else if (error.code === "offline") deps.hud.showToast(tr("Couldn't reach the server. Check your connection, then try again."));
+          else deps.hud.showToast(trMsg`The server could not start that invasion (${error.code}).`);
           // A dropped connection, a Worker hiccup or a rate-limit blip refuses nothing for
           // good: a Halloween night may simply be asked for again (see retryNightLaunch).
           lastLaunchRetryable = error.status === 0 || error.status >= 500 ||
             error.code === "state_conflict" || (error.status === 429 && error.code !== "cooldown");
         } else {
-          deps.hud.showToast("Gameplay is paused until the server reconnects.");
+          deps.hud.showToast(tr("Gameplay is paused until the server reconnects."));
           lastLaunchRetryable = true;
         }
         return false;
@@ -413,11 +414,11 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
       onDoOrDie: () => deps.audio.enterRaid("enrageBGM.mp3"),
       confirmRetreat: () => setup.night > FIRST_NIGHT
         ? deps.hud.confirmInGame(
-          `Retreat from ${nightLabel(setup.night, setup.elite)}?`,
-          "This hour will count as a loss. Everything the earlier hours paid is already yours.",
-          "Retreat"
+          trMsg`Retreat from ${nightLabel(setup.night, setup.elite)}?`,
+          tr("This hour will count as a loss. Everything the earlier hours paid is already yours."),
+          tr("Retreat")
         )
-        : deps.hud.confirmInGame("Retreat from invasion?", "This invasion will count as a loss.", "Retreat"),
+        : deps.hud.confirmInGame(tr("Retreat from invasion?"), tr("This invasion will count as a loss."), tr("Retreat")),
       onCheckpoint: undefined,
       onFinish: (outcome, finalTick, inputs) => {
         // The fight is over, so the TTL has nothing left to warn about: whatever the
@@ -460,7 +461,7 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
             const settlement = invasionSettlementNotice(outcome, res);
             if (settlement) {
               deps.hud.setRaidResultNotice(settlement.notice);
-              deps.hud.showToast(settlement.toast, 8000);
+              deps.hud.showToast(tr(settlement.toast), 8000);
             }
             if (res.outcome) deps.zombies.applyServerRaidOutcome(res.outcome.survivors, res.outcome.losses);
             // Online the tutorial's invade beat no longer rides the local quest event,
@@ -485,7 +486,7 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
               }
               drops.push(deps.rewardZombieDrop(res.newZombie));
               deps.hud.showToast(
-                `${deps.zombieDefs.get(res.newZombie.key)?.name ?? "Rare zombie"} joined your ${res.newZombie.received ? "Received storage" : res.newZombie.stored ? "Mausoleum" : "farm"}!`
+                trMsg`${tr(deps.zombieDefs.get(res.newZombie.key)?.name ?? "Rare zombie")} joined your ${res.newZombie.received ? tr("Received storage") : res.newZombie.stored ? tr("Mausoleum") : tr("farm")}!`
               );
             }
             deps.hud.setRaidResultLoot(drops, res.gold);
@@ -522,12 +523,12 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
                 : null;
             try {
               await deps.economy!.refreshAuthoritative();
-              deps.hud.showToast(verificationMessage ?? `Invasion settlement failed (${code}). Your farm was resynced.`, 6000);
+              deps.hud.showToast(tr(verificationMessage ?? `Invasion settlement failed (${code}). Your farm was resynced.`), 6000);
             } catch {
               deps.hud.showToast(
                 verificationMessage
-                  ? `${verificationMessage} Reconnecting will resync your farm.`
-                  : `Invasion settlement failed (${code}). Reconnecting will resync your farm.`,
+                  ? trMsg`${verificationMessage} Reconnecting will resync your farm.`
+                  : trMsg`Invasion settlement failed (${code}). Reconnecting will resync your farm.`,
                 6000
               );
             }
@@ -653,7 +654,7 @@ export function createRaidLaunch(deps: BattleLaunchDeps, shared: RaidLaunchShare
       shared.clearRaidExpiry();
       deps.economy?.setLiveRaid(null);
       deps.hud.showToast(
-        "The battle could not be loaded. Your army is released when you next invade.",
+        tr("The battle could not be loaded. Your army is released when you next invade."),
         6000
       );
     });

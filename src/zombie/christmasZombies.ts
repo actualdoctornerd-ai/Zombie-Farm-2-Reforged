@@ -25,9 +25,9 @@ export function isReindeer(key: string): boolean {
 /** How each is come by, for the Almanac. */
 export const CHRISTMAS_ZOMBIE_HINTS: Readonly<Record<string, string>> = {
   [REINDEER_ZOMBIE_KEY]: "Beat tier 6 of Festive Foul Owl during the Christmas event.",
-  [RUDOLPH_ZOMBIE_KEY]: "Beat tier 12 of Festive Foul Owl during the Christmas event, or finish in the top 50 of the Holly leaderboard.",
+  [RUDOLPH_ZOMBIE_KEY]: "Beat tier 12 of Festive Foul Owl during the Christmas event, or finish in the top 1,000 of the Holly leaderboard.",
   [ZANTA_ZOMBIE_KEY]: "Earned from the Christmas event's quests.",
-  [BLITZEN_ZOMBIE_KEY]: "Finish in the top 10 of the Holly leaderboard.",
-  [PRANCER_ZOMBIE_KEY]: "Finish in the top 3 of the Holly leaderboard.",
-  [JACK_FROST_KEY]: "Finish first on the Holly leaderboard.",
+  [BLITZEN_ZOMBIE_KEY]: "Finish in the top 200 of the Holly leaderboard.",
+  [PRANCER_ZOMBIE_KEY]: "Finish in the top 60 of the Holly leaderboard.",
+  [JACK_FROST_KEY]: "Finish in the top 20 of the Holly leaderboard.",
 };

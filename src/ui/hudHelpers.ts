@@ -2,6 +2,7 @@
 // price/odds formatting, the magnifier and Concentrate buttons, hold-to-repeat, and
 // raid-result HTML. Pure DOM/string helpers with no Hud state.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../i18n";
 import type { PlaceableDef } from "../assets";
 import type { LootDrop } from "../raid/RaidManager";
 import { lootDropLabel } from "../raid/RaidManager";
@@ -61,12 +62,10 @@ export function magnifierButton(ariaLabel: string, title: string, onClick: () =>
   const info = document.createElement("button");
   info.className = "mkt-info";
   info.type = "button";
-  info.title = title;
-  info.setAttribute("aria-label", ariaLabel);
+  info.title = tr(title);
+  info.setAttribute("aria-label", tr(ariaLabel));
   info.innerHTML =
-    `<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" ` +
-    `stroke-width="2" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.3"/>` +
-    `<line x1="9.7" y1="9.7" x2="14" y2="14"/></svg>`;
+    trHtml`<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.3"/><line x1="9.7" y1="9.7" x2="14" y2="14"/></svg>`;
   info.onclick = (e) => { e.stopPropagation(); onClick(); };
   return info;
 }
@@ -209,7 +208,7 @@ export function holdToRepeat(button: HTMLButtonElement, tap: () => void, repeat:
 /** The Concentrate toggle's face. Shared by the raid picker and the Epic Boss picker
  *  so the two cannot drift into describing the same consumable differently. */
 export const CONCENTRATE_LABEL = (owned: number) =>
-  `🧠 Concentrate <span class="rb-ct">x${owned}</span>`;
+  trHtml`🧠 Concentrate <span class="rb-ct">x${owned}</span>`;
 
 /** The Concentrate toggle itself. Always offered, owned or not: hidden at zero stock it
  *  simply vanished from the picker the moment the last one was spent, which players
@@ -221,18 +220,18 @@ export function concentrateButton(owned: number, title: string, onToggle: (on: b
   btn.innerHTML = CONCENTRATE_LABEL(owned);
   if (owned <= 0) {
     btn.disabled = true;
-    btn.title = "You have no Concentration. Buy more in the Market's Boosts tab.";
+    btn.title = tr("You have no Concentration. Buy more in the Market's Boosts tab.");
     return btn;
   }
-  btn.title = title;
+  btn.title = tr(title);
   let on = false;
   btn.onclick = () => { on = !on; btn.classList.toggle("on", on); onToggle(on); };
   return btn;
 }
 
 export function marketPrice(amount: number, currency: BlackMarketCurrency): string {
-  if (currency === "GOLD") return `${amount.toLocaleString()} gold`;
-  return `${amount.toLocaleString()} brain${amount === 1 ? "" : "s"}`;
+  if (currency === "GOLD") return trMsg`${amount.toLocaleString()} gold`;
+  return trMsg`${amount.toLocaleString()} brain${amount === 1 ? "" : "s"}`;
 }
 
 /** A 0..1 chance as a short percentage. Drop rates run from 0.8% to ~15%, so keep enough
@@ -246,15 +245,15 @@ export function pctOdds(chance: number): string {
 /** Player-facing wording for what a gift paid out ("a brain 🧠", "300 gold 💰"). */
 export function giftRewardLabel(reward: GiftReward): string {
   if (reward.kind === "brain") {
-    return reward.amount === 1 ? "a brain 🧠" : `${reward.amount} brains 🧠`;
+    return reward.amount === 1 ? tr("a brain 🧠") : trMsg`${reward.amount} brains 🧠`;
   }
-  return `${reward.amount.toLocaleString()} gold 💰`;
+  return trMsg`${reward.amount.toLocaleString()} gold 💰`;
 }
 
 /** "New crop unlocked: Golden Carrot, Golden Turnip" — empty when nothing unlocked. */
 export function cropUnlockHtml(names: string[]): string {
   if (!names.length) return "";
-  return `<div class="rr-unlock rr-crop-unlock">New crop unlocked: ${names.join(", ")} — plant it from the Market.</div>`;
+  return trHtml`<div class="rr-unlock rr-crop-unlock">New crop unlocked: ${names.map(name => tr(name)).join(", ")} — plant it from the Market.</div>`;
 }
 
 /** The toast for a refused or failed account deletion, keyed by the server's error
@@ -288,7 +287,7 @@ export function tierLadderList(raidId: number, chosen: number): HTMLElement {
     const rung = i + 1;
     if (chosen > 0 && rung <= chosen) item.classList.add("in");
     if (rung === chosen) item.classList.add("chosen");
-    item.textContent = `T${rung} — ${line}`;
+    item.textContent = trMsg`T${rung} — ${line}`;
     list.appendChild(item);
   });
   return list;
@@ -298,16 +297,16 @@ export function tierLadderList(raidId: number, chosen: number): HTMLElement {
 export function resultLootHtml(loot: readonly LootDrop[], label: string): string {
   return `<div class="rr-row rr-loot"><span class="rr-l">${label}</span></div>` +
     (loot.length
-      ? `<div class="rr-loot-items">${loot
+      ? trHtml`<div class="rr-loot-items">${loot
           .map((l) => {
-            const note = l.note ? `<em class="rr-loot-note">${l.note}</em>` : "";
-            const title = l.note ? `${lootDropLabel(l)} — ${l.note}` : lootDropLabel(l);
+            const note = l.note ? trHtml`<em class="rr-loot-note">${tr(l.note)}</em>` : "";
+            const title = l.note ? `${lootDropLabel(l, tr)} — ${tr(l.note)}` : lootDropLabel(l, tr);
             return l.icon
-              ? `<span class="rr-loot-i" title="${title}"><img src="${l.icon}"><span>${lootDropLabel(l)}</span>${note}</span>`
-              : `<span class="rr-loot-i rr-loot-noimg" title="${title}">${lootDropLabel(l)}${note}</span>`;
+              ? trHtml`<span class="rr-loot-i" title="${title}"><img src="${l.icon}"><span>${lootDropLabel(l, tr)}</span>${note}</span>`
+              : trHtml`<span class="rr-loot-i rr-loot-noimg" title="${title}">${lootDropLabel(l, tr)}${note}</span>`;
           })
           .join("")}</div>`
-      : `<div class="rr-loot-none">—</div>`);
+      : trHtml`<div class="rr-loot-none">—</div>`);
 }
 
 /** The army screens' body: a header, the card grid and a footer, appended to `panel`. */
@@ -333,7 +332,7 @@ export function markArmyCards(grid: HTMLElement, order: readonly (string | null)
     const pos = order.indexOf(el.dataset.id!);
     el.classList.toggle("sel", pos >= 0);
     const tick = el.querySelector<HTMLElement>(".tick");
-    if (tick) tick.textContent = pos >= 0 ? String(pos + 1) : "";
+    if (tick) tick.textContent = pos >= 0 ? tr(String(pos + 1)) : "";
   }
 }
 
@@ -345,7 +344,7 @@ export function dropRowsIn(rewards: HTMLElement): (label: string) => HTMLElement
     row.className = "rd-drop";
     const k = document.createElement("span");
     k.className = "rd-drop-k";
-    k.textContent = label;
+    k.textContent = tr(label);
     const v = document.createElement("span");
     v.className = "rd-drop-v";
     row.append(k, v);

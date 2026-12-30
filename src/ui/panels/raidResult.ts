@@ -1,6 +1,7 @@
 // Post-battle screens: the raid result card (loot, notices, crop unlocks, brains) and
 // the zombie revival panel. Takes the Hud instance as its first argument.
 
+import { html as trHtml, t as tr, msg as trMsg } from "../../i18n";
 import type { Hud } from "../../hud";
 import { UI, cropUnlockHtml, resultLootHtml } from "../hudHelpers";
 import { visibleMutations } from "../../zombie/mutationVisibility";
@@ -13,8 +14,8 @@ export function openRaidResult(hud: Hud, view: RaidResultView, onClose?: () => v
   const panel = document.createElement("div");
   panel.className = "raid-res-panel";
 
-  const GOLD_ICON = `<img class="rr-i" src="${UI("topbar_money_icon.png")}">`;
-  const BRAIN_ICON = `<img class="rr-i" src="${UI("topbar_brain_icon.png")}">`;
+  const GOLD_ICON = trHtml`<img class="rr-i" src="${UI("topbar_money_icon.png")}">`;
+  const BRAIN_ICON = trHtml`<img class="rr-i" src="${UI("topbar_brain_icon.png")}">`;
   // Practice (raid/practice.ts) pays nothing and loses nobody, so its panel reports only
   // what the fight WOULD have cost — that number is the feedback it exists to collect.
   const rows: [string, string, string][] = view.practice
@@ -36,22 +37,21 @@ export function openRaidResult(hud: Hud, view: RaidResultView, onClose?: () => v
   const rowHtml = rows
     .map(
       ([label, val, icon]) =>
-        `<div class="rr-row"><span class="rr-l">${label}</span>` +
-        `<span class="rr-v">${val}${icon}</span></div>`
+        trHtml`<div class="rr-row"><span class="rr-l">${label}</span>` +
+        trHtml`<span class="rr-v">${val}${icon}</span></div>`
     )
     .join("");
   const lootHtml = resultLootHtml(view.loot, "Loot");
   const extra = view.practice
-    ? `<div class="rr-unlock">Practice run — every zombie came home, and nothing was paid or spent.</div>`
+    ? trHtml`<div class="rr-unlock">Practice run — every zombie came home, and nothing was paid or spent.</div>`
     : cropUnlockHtml(view.cropUnlocks ?? []);
 
   panel.innerHTML =
-    `<div class="rr-title ${view.win ? "win" : "lose"}">${view.title}</div>` +
-    `<div class="rr-body">${rowHtml}${view.practice ? "" : lootHtml}${extra}</div>`;
+    trHtml`<div class="rr-title ${view.win ? "win" : "lose"}">${tr(view.title)}</div><div class="rr-body">${rowHtml}${view.practice ? "" : lootHtml}${extra}</div>`;
 
   const done = document.createElement("button");
   done.className = "rr-go";
-  done.textContent = "Finish";
+  done.textContent = tr("Finish");
   done.onclick = () => { bg.remove(); onClose?.(); };
   panel.appendChild(done);
   bg.appendChild(panel);
@@ -78,9 +78,7 @@ export function openZombieRevival(hud: Hud, zombies: {
   const panel = document.createElement("div");
   panel.className = "revive-panel";
   panel.innerHTML =
-    `<div class="revive-title">Revive Your Zombies</div>` +
-    `<div class="revive-warning">Warning: zombies you do not revive will be permanently lost.</div>` +
-    `<div class="revive-balance">Available: ${brains} <img src="${UI("topbar_brain_icon.png")}" alt="brains"> · Each revival costs 1 brain.</div>`;
+    trHtml`<div class="revive-title">Revive Your Zombies</div><div class="revive-warning">Warning: zombies you do not revive will be permanently lost.</div><div class="revive-balance">Available: ${brains} <img src="${UI("topbar_brain_icon.png")}" alt="brains"> · Each revival costs 1 brain.</div>`;
   const selected = new Set<string>();
   const list = document.createElement("div");
   list.className = "revive-list";
@@ -106,26 +104,26 @@ export function openZombieRevival(hud: Hud, zombies: {
       rows.get(zombie.id)?.classList.toggle("selected", chosen);
       const button = buttons.get(zombie.id)!;
       button.classList.toggle("selected", chosen);
-      button.textContent = chosen ? "Undo" : "Revive · 1";
+      button.textContent = chosen ? tr("Undo") : tr("Revive · 1");
       button.disabled = !chosen && selected.size >= brains;
     }
     const allPicked = affordable > 0 && selected.size >= affordable;
     reviveAll.disabled = affordable === 0;
     reviveAll.textContent = affordable === 0
-      ? "No brains to revive with"
+      ? tr("No brains to revive with")
       : allPicked
-        ? "Clear Selection"
+        ? tr("Clear Selection")
         : affordable === zombies.length
-          ? `Revive All · ${affordable} Brain${affordable === 1 ? "" : "s"}`
-          : `Revive ${affordable} (all your brains allow)`;
+          ? trMsg`Revive All · ${affordable} Brain${affordable === 1 ? "" : "s"}`
+          : trMsg`Revive ${affordable} (all your brains allow)`;
     const lost = zombies.length - selected.size;
     confirm.classList.toggle("danger", armed);
     confirm.textContent = armed
-      ? `Tap again: ${lost} zombie${lost === 1 ? "" : "s"} will be lost forever`
+      ? trMsg`Tap again: ${lost} zombie${lost === 1 ? "" : "s"} will be lost forever`
       : selected.size
-        ? `Revive ${selected.size} · Spend ${selected.size} Brain${selected.size === 1 ? "" : "s"}` +
-          (lost ? ` · Leave ${lost} Behind` : "")
-        : `Leave All ${zombies.length} Behind`;
+        ? trMsg`Revive ${selected.size} · Spend ${selected.size} Brain${selected.size === 1 ? "" : "s"}` +
+          (lost ? trMsg` · Leave ${lost} Behind` : "")
+        : trMsg`Leave All ${zombies.length} Behind`;
   };
   reviveAll.onclick = () => {
     disarm();
@@ -157,7 +155,7 @@ export function openZombieRevival(hud: Hud, zombies: {
     name.textContent = zombie.name;
     const type = document.createElement("div");
     type.className = "revive-type";
-    type.textContent = zombie.typeName;
+    type.textContent = tr(zombie.typeName);
     label.append(name, type);
     const pick = document.createElement("button");
     pick.className = "revive-pick";
@@ -191,9 +189,9 @@ export function openZombieRevival(hud: Hud, zombies: {
     error.textContent = "";
     try {
       if (await onResolve([...selected])) bg.remove();
-      else error.textContent = "The revival could not be completed. Please try again.";
+      else error.textContent = tr("The revival could not be completed. Please try again.");
     } catch {
-      error.textContent = "The revival could not be completed. Please try again.";
+      error.textContent = tr("The revival could not be completed. Please try again.");
     } finally {
       confirm.disabled = false;
     }
@@ -215,7 +213,7 @@ export function setRaidResultLoot(hud: Hud, loot: LootDrop[], gold: number) {
   const goldRow = panel.querySelectorAll(".rr-row")[2]?.querySelector(".rr-v");
   if (goldRow) {
     goldRow.innerHTML =
-      `${gold}<img class="rr-i" src="${UI("topbar_money_icon.png")}">`;
+      trHtml`${gold}<img class="rr-i" src="${UI("topbar_money_icon.png")}">`;
   }
   const items = panel.querySelector(".rr-loot-items");
   const none = panel.querySelector(".rr-loot-none");
@@ -223,8 +221,8 @@ export function setRaidResultLoot(hud: Hud, loot: LootDrop[], gold: number) {
   const html = loot
     .map((l) =>
       l.icon
-        ? `<span class="rr-loot-i" title="${lootDropLabel(l)}"><img src="${l.icon}"><span>${lootDropLabel(l)}</span></span>`
-        : `<span class="rr-loot-i rr-loot-noimg">${lootDropLabel(l)}</span>`
+        ? trHtml`<span class="rr-loot-i" title="${lootDropLabel(l, tr)}"><img src="${l.icon}"><span>${lootDropLabel(l, tr)}</span></span>`
+        : trHtml`<span class="rr-loot-i rr-loot-noimg">${lootDropLabel(l, tr)}</span>`
     )
     .join("");
   if (items) items.innerHTML = html;
@@ -245,7 +243,7 @@ export function setRaidResultNotice(hud: Hud, message: string) {
   if (!body || body.querySelector(".rr-notice")) return;
   const notice = document.createElement("div");
   notice.className = "rr-notice";
-  notice.textContent = message;
+  notice.textContent = tr(message);
   body.appendChild(notice);
 }
 
@@ -264,6 +262,6 @@ export function setRaidResultBrains(hud: Hud, brains: number) {
   const brainRow = panel.querySelectorAll(".rr-row")[3]?.querySelector(".rr-v");
   if (brainRow) {
     brainRow.innerHTML =
-      `${brains}<img class="rr-i" src="${UI("topbar_brain_icon.png")}">`;
+      trHtml`${brains}<img class="rr-i" src="${UI("topbar_brain_icon.png")}">`;
   }
 }

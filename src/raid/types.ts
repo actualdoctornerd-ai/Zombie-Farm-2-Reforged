@@ -310,7 +310,7 @@ export interface CombatUnit {
   /** Endless: the loaned Special. It never waits in the deploy queue: it walks on the moment
    *  the third of the army's own zombies deploys (BattleSim.releaseLoaned). */
   loaned?: boolean;
-  /** Endless: multiplies this healer's heals (Green Thumb). 1 everywhere else. */
+  /** Endless: multiplies this zombie's heals, Treat included (Green Thumb). 1 everywhere else. */
   healMult?: number;
   /** This zombie's SPECIES BASE attack cycle in ms: 2 s ÷ its catalog dex, with no
    *  veterancy, mutation, level ramp, ability buff or lineup band on it. `attackCooldownMs`

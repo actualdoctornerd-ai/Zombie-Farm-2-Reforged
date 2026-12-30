@@ -120,6 +120,15 @@ export default defineConfig(({ mode }) => {
       // at a.qX"). The repo is public, so shipping maps costs nothing but bytes, and
       // they are only fetched when devtools is open.
       sourcemap: true,
+      rollupOptions: {
+        output: {
+          // Name the language tables so the service worker can tell them apart from
+          // app code: a player needs one of them at most (see globIgnores below).
+          chunkFileNames: (chunk) => chunk.facadeModuleId?.replace(/\\/g, "/").includes("/i18n/locales/")
+            ? "assets/locale-[name]-[hash].js"
+            : "assets/[name]-[hash].js",
+        },
+      },
     },
     plugins: [
       captureEndpointPlugin(),
@@ -145,10 +154,23 @@ export default defineConfig(({ mode }) => {
             "icons/*.png",
             "assets/title/*.png", // boot/splash art so the first offline launch still paints
           ],
+          // ~2 MB of language tables: cached when first used, not on every install.
+          globIgnores: ["**/node_modules/**/*", "assets/locale-*.js"],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallback: "index.html",
           cleanupOutdatedCaches: true,
           runtimeCaching: [
+            {
+              // Content-hashed, so CacheFirst can never serve a stale table.
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /\/assets\/locale-[^/]*\.js$/i.test(url.pathname),
+              handler: "CacheFirst",
+              options: {
+                cacheName: "zf-locale",
+                expiration: { maxEntries: 8 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
             {
               // Catalog/config JSON changes between releases while retaining stable
               // filenames. Prefer the current deploy, falling back to the last good

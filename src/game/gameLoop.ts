@@ -1,6 +1,7 @@
 // The per-frame game loop (app.ticker) and the tab-visibility catch-up that keeps
 // farm jobs and saves current while the page is hidden.
 
+import { msg as trMsg, t as tr } from "../i18n";
 import { Application, Container, Graphics, Sprite, Text, type Renderer, type ContainerChild } from "pixi.js";
 import { Field } from "../Field";
 import { Actor } from "../Actor";
@@ -21,6 +22,7 @@ import { startAnnouncementWatcher } from "../net/announcements";
 import { openAnnouncement, openAnnouncementHistory } from "../ui/panels/announcements";
 import { TutorialController } from "../tutorial/TutorialController";
 import type { Float } from "./floatingPopups";
+import { motion } from "../motion";
 
 // ---- game loop ----
 // Persistent combine-timer bar that floats over the placed Zombie Pot while a
@@ -36,6 +38,7 @@ export interface GameLoopDeps {
   readonly app: Application<Renderer>;
   readonly bossTokenFx: { view: Container; glow: Graphics; age: number; x: number; y: number }[];
   readonly cameraKeys: Set<string>;
+  readonly edgePan: () => { x: number; y: number };
   readonly clampCamera: () => void;
   cropHoverRefresh: number;
   readonly field: Field;
@@ -130,10 +133,11 @@ export function createGameLoop(deps: GameLoopDeps) {
       deps.hoveredCrop = null;
       deps.hud.showCropHover(null);
     }
-    if (!modalOpen && deps.cameraKeys.size) {
+    if (!modalOpen) {
       const speed = 520 * dt;
-      const dx = (deps.cameraKeys.has("a") ? speed : 0) - (deps.cameraKeys.has("d") ? speed : 0);
-      const dy = (deps.cameraKeys.has("w") ? speed : 0) - (deps.cameraKeys.has("s") ? speed : 0);
+      const edge = deps.tutorial.active ? { x: 0, y: 0 } : deps.edgePan();
+      const dx = (deps.cameraKeys.has("a") ? speed : 0) - (deps.cameraKeys.has("d") ? speed : 0) - edge.x * speed;
+      const dy = (deps.cameraKeys.has("w") ? speed : 0) - (deps.cameraKeys.has("s") ? speed : 0) - edge.y * speed;
       if (dx || dy) {
         deps.world.position.x += dx;
         deps.world.position.y += dy;
@@ -178,7 +182,7 @@ export function createGameLoop(deps: GameLoopDeps) {
       const home = pens[pen];
       pet.container.visible = !!home;
       if (!home) continue;
-      pet.updateInPen(dt, home.bounds);
+      pet.updateInPen(motion.farm ? dt : 0, home.bounds); // 0: placed in its pen, but standing still
       const inside = insideByPen.get(home.id);
       if (inside) inside.push(pet.container);
       else insideByPen.set(home.id, [pet.container]);
@@ -225,7 +229,7 @@ export function createGameLoop(deps: GameLoopDeps) {
       view.bar.position.set(wp.x, wp.y - 92);
       view.fill.scale.x = pot.ready ? 1 : pot.progress();
       const secs = Math.ceil(pot.remainingMs() / 1000);
-      view.label.text = pot.ready ? "Ready!" : secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m`;
+      view.label.text = pot.ready ? tr("Ready!") : secs < 60 ? trMsg`${secs}s` : trMsg`${Math.floor(secs / 60)}m`;
     }
     // animate floating popups (rise + fade)
     for (let i = deps.floats.length - 1; i >= 0; i--) {

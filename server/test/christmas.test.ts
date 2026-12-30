@@ -180,46 +180,46 @@ describe("the Holly leaderboard", () => {
     });
   };
 
-  it("ranks the top 500 and tells the caller their own place", async () => {
+  it("ranks the top 1,000 and tells the caller their own place", async () => {
     const { db, raw } = openDb();
-    seed(raw, [0, ...Array.from({ length: 501 }, (_, i) => (i + 1) * 10)]); // 501 growers
+    seed(raw, [0, ...Array.from({ length: 1001 }, (_, i) => (i + 1) * 10)]); // 1,001 growers
     const board = await hollyBoard(db, "a1", NOW);
-    expect(board.entries).toHaveLength(500);
-    expect(board.entries[0]).toEqual({ rank: 1, name: "Farmer 501", holly: 5010 });
-    expect(board.me).toEqual({ rank: 501, holly: 10 });
+    expect(board.entries).toHaveLength(1000);
+    expect(board.entries[0]).toEqual({ rank: 1, name: "Farmer 1001", holly: 10010 });
+    expect(board.me).toEqual({ rank: 1001, holly: 10 });
     expect((await hollyBoard(db, "a0", NOW)).me).toBeNull(); // grew none, so unranked
-    expect((await hollyBoard(db, "a501", NOW)).entries[0].self).toBe(true);
+    expect((await hollyBoard(db, "a1001", NOW)).entries[0].self).toBe(true);
   });
 
-  it("gives each place what the owner asked for (tiers widened 10x)", () => {
+  it("gives each place what the owner asked for (tiers widened 10x, then doubled)", () => {
     const [rudolph, blitzen, prancer, frost] = ["ZombieActorRegularRudolph", "ZombieActorRegularBlitzen",
       "ZombieActorRegularPrancer", "ZombieActorLargeJackFrost"];
     expect(hollyPrizes(1)).toEqual([rudolph, blitzen, prancer, frost]);
-    expect(hollyPrizes(10)).toEqual([rudolph, blitzen, prancer, frost]);
-    expect(hollyPrizes(11)).toEqual([rudolph, blitzen, prancer]);
-    expect(hollyPrizes(30)).toEqual([rudolph, blitzen, prancer]);
-    expect(hollyPrizes(31)).toEqual([rudolph, blitzen]);
-    expect(hollyPrizes(100)).toEqual([rudolph, blitzen]);
-    expect(hollyPrizes(101)).toEqual([rudolph]);
-    expect(hollyPrizes(500)).toEqual([rudolph]);
-    expect(hollyPrizes(501)).toEqual([]);
+    expect(hollyPrizes(20)).toEqual([rudolph, blitzen, prancer, frost]);
+    expect(hollyPrizes(21)).toEqual([rudolph, blitzen, prancer]);
+    expect(hollyPrizes(60)).toEqual([rudolph, blitzen, prancer]);
+    expect(hollyPrizes(61)).toEqual([rudolph, blitzen]);
+    expect(hollyPrizes(200)).toEqual([rudolph, blitzen]);
+    expect(hollyPrizes(201)).toEqual([rudolph]);
+    expect(hollyPrizes(1000)).toEqual([rudolph]);
+    expect(hollyPrizes(1001)).toEqual([]);
   });
 
   it("pays each winner once, best first, a bounded number per run, and only after the event", async () => {
     const { db, raw } = openDb();
-    seed(raw, [1, ...Array.from({ length: 501 }, (_, i) => 1000 - i)]); // 502 growers, a0 last
+    seed(raw, [1, ...Array.from({ length: 1001 }, (_, i) => 2000 - i)]); // 1,002 growers, a0 last
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT - 1)).toBeNull();
     const ids = (from: number, n: number) => Array.from({ length: n }, (_, i) => `a${from + i}`);
     const runs: string[][] = [];
     for (let hour = 0; hour < 6; hour++) {
       runs.push((await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 60_000 + hour * 3_600_000))?.map((w) => w.accountId) ?? []);
     }
-    expect(runs.map((r) => r.length)).toEqual([150, 150, 150, 50, 0, 0]);
-    expect(runs.flat()).toEqual(ids(1, 500));
+    expect(runs.map((r) => r.length)).toEqual([200, 200, 200, 200, 200, 0]);
+    expect(runs.flat()).toEqual(ids(1, 1000));
     const won = raw.prepare("SELECT account_id, stored FROM roster_v3").all() as { account_id: string; stored: number }[];
-    expect(won).toHaveLength(500 + 100 + 30 + 10);
+    expect(won).toHaveLength(1000 + 200 + 60 + 20);
     expect(won.every((u) => u.stored === 1)).toBe(true);
-    expect(won.some((u) => u.account_id === "a0" || u.account_id === "a501")).toBe(false);
+    expect(won.some((u) => u.account_id === "a0" || u.account_id === "a1001")).toBe(false);
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 13 * 86_400_000)).toBeNull();
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 15 * 86_400_000)).toBeNull();
   });

@@ -1,6 +1,7 @@
 // Placed objects on the farm: carrying, placing, moving, rotating, storing and removing
 // them, the object actions sheet and the Memorial Statue. Selling, Received items and
 // saved layouts live in src/game/farm/.
+import { msg as trMsg, t as tr } from "../i18n";
 import { canMirrorObject, turnCount, turnFlip, PlaceableDef, ZombieDef, zombiePortrait, objectTint, type GameAssets } from "../assets";
 import { MAX_ZOMBIE_POTS, noRoomForAnother } from "../placementLimit";
 import { Field, objectFootprint, OBJECT_WASH_MOVE } from "../Field";
@@ -89,7 +90,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     // Re-checked here rather than trusted from the card: the shed can fill up between
     // the panel rendering and the tap (a second reward stored, a reconcile landing).
     if (!entry || !def || !canStore(def)) {
-      if (def) deps.hud.showToast("Your shed is full.");
+      if (def) deps.hud.showToast(tr("Your shed is full."));
       return false;
     }
     if (deps.economy) {
@@ -120,7 +121,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
   /** Say why an object refuses to turn. See `canMirrorObject`: turning is a mirror, and
    *  a mirrored sign reads backwards, so art with writing on it does not turn at all. */
   const sayCannotRotate = (def: PlaceableDef) =>
-    deps.hud.showToast(`The ${def.name}'s sign would read backwards, so it can't be turned.`);
+    deps.hud.showToast(trMsg`The ${tr(def.name)}'s sign would read backwards, so it can't be turned.`);
 
   const rotateCurrent = () => {
     if (deps.hud.mode === "place" && deps.hud.placing) {
@@ -147,7 +148,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     if (!def) return;
     if (!deps.retrieving && deps.receiving === null && deps.hud.objectLimitReached?.(def)) return;
     if (def.zombiePot && deps.field.zombiePotCount() >= MAX_ZOMBIE_POTS) {
-      deps.hud.showToast(`You can place at most ${MAX_ZOMBIE_POTS} Zombie Pots.`);
+      deps.hud.showToast(trMsg`You can place at most ${MAX_ZOMBIE_POTS} Zombie Pots.`);
       return;
     }
     if (noRoomForAnother(def, deps.field)) return;
@@ -236,7 +237,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     deps.refreshArmyCap(); // functional effect — no-ops when the placement did not land
     if (def.storageSlots && placedId) deps.refreshShedCap(); // shed capacity
     const c = tileCenter(col, row);
-    deps.floatText(c.x, c.y, `-${cost}${useBrains ? "b" : "g"}`);
+    deps.floatText(c.x, c.y, trMsg`-${cost}${useBrains ? tr("b") : tr("g")}`);
     deps.showPurchaseXp(xp, c);
     deps.questBus.post(QuestEvent.ItemBought, def.name, 1, deps.objectAliases.get(def.key) ?? []);
     // That may have been the last copy the player is allowed: a Blue Grave, a
@@ -259,7 +260,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
         deps.field.objectAtPoint(wx, wy, id) === shed;
       if (onShed && canStoreObject(id, def) && storeObject(id)) {
         cancelCarry(); // only once the object is really off the farm
-        deps.hud.showToast(`${def.name} packed away in your shed.`);
+        deps.hud.showToast(trMsg`${tr(def.name)} packed away in your shed.`);
         return;
       }
       const { oc, or } = deps.field.resolveObjectOrigin(
@@ -302,7 +303,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     if (!deps.field.canMovePlot(plot.oc, plot.or)) {
       // Say why rather than silently ignoring the tap — an unresponsive plot reads
       // as a broken tool.
-      deps.hud.showToast("Only bare tilled plots can be moved.");
+      deps.hud.showToast(tr("Only bare tilled plots can be moved."));
       return;
     }
     deps.carryingPlot = plot;
@@ -400,7 +401,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
       onRotate: () => {
         if (!canMirrorObject(def)) { sayCannotRotate(def); return; }
         if (!deps.field.flipObject(oid)) {
-          deps.hud.showToast("No room to turn that — move it somewhere clearer first.");
+          deps.hud.showToast(tr("No room to turn that — move it somewhere clearer first."));
           return;
         }
         deps.saveManager.save();
@@ -419,12 +420,12 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     const occupant = deps.field.memorialOccupant(oid);
     const refund = sellRefund(def);
     const confirmed = await deps.hud.confirmInGame(
-      `Sell ${def.name}?`,
-      `Sell this statue for ${refund} gold?`
+      trMsg`Sell ${tr(def.name)}?`,
+      trMsg`Sell this statue for ${refund} gold?`
       + (occupant
-        ? ` ${occupant.name} is not lost with it — they return to the graveyard and can be enshrined on another statue.`
+        ? trMsg` ${occupant.name} is not lost with it — they return to the graveyard and can be enshrined on another statue.`
         : ""),
-      `Sell +${refund}g`,
+      trMsg`Sell +${refund}g`,
     );
     // The farm may have changed while the confirmation was open.
     if (confirmed && deps.field.objectDefOf(oid) === def) sellObject(oid);
@@ -444,10 +445,10 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
       // warning reads as "this deletes your dead zombie" and nobody ever taps it.
       const occupant = d.memorial ? deps.field.memorialOccupant(id) : null;
       const confirmed = await deps.hud.confirmInGame(
-        `Sell ${d.name}?`,
-        `The Remove tool will permanently sell this item for ${refund} gold. This cannot be undone.`
-        + (occupant ? ` ${occupant.name} returns to the graveyard and can be enshrined again.` : ""),
-        `Sell +${refund}g`
+        trMsg`Sell ${tr(d.name)}?`,
+        trMsg`The Remove tool will permanently sell this item for ${refund} gold. This cannot be undone.`
+        + (occupant ? trMsg` ${occupant.name} returns to the graveyard and can be enshrined again.` : ""),
+        trMsg`Sell +${refund}g`
       );
       // The farm may have changed while the confirmation was open.
       if (!confirmed || deps.field.objectDefOf(id) !== d) return;
@@ -461,9 +462,9 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
       // farmer actually plants), so removing it is a plain tap — no confirmation.
       if (crop) {
         const confirmed = await deps.hud.confirmInGame(
-          "Remove this plot?",
-          `Remove this plot and discard the ${crop.name} growing on it? You will receive no refund.`,
-          "Remove Plot"
+          tr("Remove this plot?"),
+          trMsg`Remove this plot and discard the ${tr(crop.name)} growing on it? You will receive no refund.`,
+          tr("Remove Plot")
         );
         const current = deps.field.plotOriginAt(col, row);
         if (!confirmed || !current || current.oc !== origin.oc || current.or !== origin.or) return;
@@ -504,7 +505,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
       // A long object turns across the diagonal it was lying on, so the tiles it
       // needs change: say why nothing happened instead of eating the tap.
       if (!deps.field.flipObject(id)) {
-        deps.hud.showToast("No room to turn that — move it somewhere clearer first.");
+        deps.hud.showToast(tr("No room to turn that — move it somewhere clearer first."));
         return;
       }
       deps.audio.play("place");
@@ -559,7 +560,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
       const napping = deps.zombies.toggleGather(deps.field.patchRestTiles());
       const wp = deps.field.objectWorkPoint(objId);
       deps.saveManager.flushCritical();
-      if (wp) deps.floatText(wp.x, wp.y - 24, napping ? "Zzz…" : "Awake!");
+      if (wp) deps.floatText(wp.x, wp.y - 24, napping ? tr("Zzz…") : tr("Awake!"));
     } else if (objDef.zombiePot) {
       deps.activePotId = objId;
       deps.hud.openCombiner();
@@ -578,7 +579,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     // A Headless zombie has nothing to say it with: no bark (audio.brain already
     // returns null for the group) and no "Brains…" bubble either. The info panel is
     // the tap's feedback for those.
-    if (d.group !== "Headless") deps.floatText(wp.x, wp.y - 44, "Brains…");
+    if (d.group !== "Headless") deps.floatText(wp.x, wp.y - 44, tr("Brains…"));
     deps.audio.brain(d.group, d.key);
     deps.hud.openZombieInfo(withFarmerBonuses({
       name: d.name, typeName: d.typeName, key: d.key, group: d.group,
@@ -609,7 +610,7 @@ export function createFarmObjects(deps: FarmObjectsDeps) {
     if (!deps.actor.containsPoint(wx, wy)) return false;
     deps.setLantern(!deps.lanternOn);
     deps.audio.play("menuClick");
-    deps.floatText(deps.actor.container.x, deps.actor.container.y - 70, deps.lanternOn ? "Lantern on" : "Lantern off");
+    deps.floatText(deps.actor.container.x, deps.actor.container.y - 70, deps.lanternOn ? tr("Lantern on") : tr("Lantern off"));
     return true;
   };
 

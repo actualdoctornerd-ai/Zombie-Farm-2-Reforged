@@ -13,17 +13,15 @@ import {
 } from "../renderInterpolation";
 import { isMobile } from "../../platform";
 import { readSafeAreaInsets } from "../../safeArea";
-import { clearRaidPerch, computeRaidHudLayout } from "../raidHudLayout";
+import { computeRaidHudLayout } from "../raidHudLayout";
 import {
-  ALIEN_BOSS_KEY, BOSS_HAND_DX, BOSS_HAND_FY, CENTER_Y, CIRCUS_BOSS_KEY, DEATH_FADE, DESIGN_H, DESIGN_W,
+  ALIEN_BOSS_KEY, BOSS_HAND_DX, BOSS_HAND_FY, CENTER_Y, CIRCUS_BOSS_KEY, DEATH_FADE, DESIGN_H,
   EPIC_BOSS_EXIT_MS, FUSE_SPARKS, FUSE_SPARK_S, HEAL_POSE_S, LETTERBOX_BOT, LETTERBOX_TOP,
   NINJA_BOSS_KEY, PLAYER_STAGING_NUDGE_FX, STUN_PRIMED, UFO_HOVER_HALF_PERIOD_SEC, UFO_HOVER_PX,
   UNIT_GROUND_NUDGE, parseVec, type Token,
 } from "./constants";
 import { bgRect } from "./build";
 import { makeToken } from "./tokens";
-import { stationShift } from "./enemyPlacement";
-import { standsDown } from "../sim/dualMechanics";
 import { syncFires, syncCrabs, syncMegaBot, syncGrabbers } from "./hazardViews";
 import {
   spawnPoof, spawnExplosion, spawnCallout, spawnLightPillar, armZombieBeam, syncProjectiles,
@@ -63,18 +61,6 @@ export function layout(scene: RaidScene, dtSec = 0) {
   const r = bgRect(scene);
   const safeArea = readSafeAreaInsets();
   const hudLayout = computeRaidHudLayout(W, H, safeArea, isMobile());
-  // Keep the header fixed to the resting perch throughout the fight.
-  const boss = scene.sim.boss;
-  const roof = boss && scene.tokens.get(boss.id);
-  const fit = roof?.placement;
-  if (fit && roof && boss.sourceKey !== "CityStageActorBoss" &&
-      (fit.roofY !== undefined || boss.sourceKey === "VideoGameStageBossActor")) {
-    const scale = scene.sizeScale() * fit.perchScale;
-    const x = r.left + scene.perchFX * r.w + fit.perch * r.scale;
-    const y = r.top + (fit.roofY !== undefined ? fit.roofY * r.scale : scene.perchFY * r.h);
-    clearRaidPerch(hudLayout, x + ((fit.roofBarX ?? roof.hpCenterX) - roof.base) * scale,
-      y + (roof.topY - (roof.hpText ? 25 : 8)) * scale);
-  }
   const safeKey = `${safeArea.top},${safeArea.right},${safeArea.bottom},${safeArea.left},${hudLayout.hidePortraits}`;
   // Everything that depends only on the viewport (stage layers, letterbox fills,
   // HUD chrome) is drawn once per resize, not per frame: each Graphics.clear()
@@ -99,23 +85,17 @@ export function layout(scene: RaidScene, dtSec = 0) {
     : { x: u.x, y: u.y };
   const visualLeadMs = scene.phase === "fight" ? Math.min(scene.simAccumulatorMs, RAID_TICK_MS) : 0;
   // Boss perch on the structure (computed), and its descent lerp back to the ground.
-  const perchBase = r.left + scene.perchFX * r.w;
+  const perchX = r.left + scene.perchFX * r.w;
   const perchY = r.top + scene.perchFY * r.h;
   const bossPos = (u: SimUnit, x: number, y: number): [number, number] => {
     // Perched: on the structure. Descending: slide right off-screen at perch height
     // (behind the structure — reads as exiting through the entrance). Emerging/hold/
     // fight: a normal ground unit, walking in from the right to the attack spot.
-    const placement = scene.tokens.get(u.id)?.placement;
-    const perchX = perchBase + (placement?.perch ?? 0) * r.scale;
-    const roofY = placement?.roofY !== undefined ? r.top + placement.roofY * r.scale
-      : perchY + (u.sourceKey === "FarmStageActorBoss" && placement ? 3.5 * r.scale : 0);
-    if (u.state === "structure") return [perchX, roofY];
+    if (u.state === "structure") return [perchX, perchY];
     if (u.state === "descending") {
       if (u.sourceKey === CIRCUS_BOSS_KEY) {
         const t = Math.max(0, Math.min(1, (y - BOSS_STRUCT_Y) / (CENTER_Y - BOSS_STRUCT_Y)));
-        const landing = u.stationX ?? ENEMY_HOLD_X;
-        const groundX = scene.fieldX(landing) + scene.bossGroundOffset.x * scene.sizeScale()
-          + (placement ? stationShift(placement, scene.laneStage, landing) : 0) * r.scale;
+        const groundX = toX(ENEMY_HOLD_X) + scene.bossGroundOffset.x * scene.sizeScale();
         const groundY = toY(CENTER_Y) +
           (UNIT_GROUND_NUDGE + scene.bossGroundOffset.y) * scene.sizeScale();
         // A small upward arc makes the direct descent read as a jump rather than
@@ -125,11 +105,8 @@ export function layout(scene: RaidScene, dtSec = 0) {
           perchY + (groundY - perchY) * t - Math.sin(Math.PI * t) * 30 * scene.sizeScale(),
         ];
       }
-      // Apply walking velocity to the actual perch, not a lerp to a
-      // fixed offscreen x. The latter accelerated the furthest-left rigs.
-      const travel = placement?.exitDistance ?? DESIGN_W + 120 - scene.perchFX * DESIGN_W;
-      const walk = Math.max(0, x - BOSS_STRUCT_X) / (ENEMY_SPAWN_X - BOSS_STRUCT_X) * travel * r.scale;
-      return [perchX + walk, roofY];
+      const t = Math.max(0, Math.min(1, (x - BOSS_STRUCT_X) / (ENEMY_SPAWN_X - BOSS_STRUCT_X)));
+      return [perchX + t * (r.left + r.w + 140 - perchX), perchY];
     }
     return [toX(x), toY(y)];
   };
@@ -140,14 +117,9 @@ export function layout(scene: RaidScene, dtSec = 0) {
   // captured at construction, which drifts from the units it claims to measure as
   // team auras come and go (see BattleSim.teamTotals).
   const totals = scene.sim.teamTotals();
-  // Pose riders last, even when the Mini precedes its carrier in the
-  // roster. This also follows staging offsets, shoves and a carried Large.
-  let riders: SimUnit[] | undefined;
   for (const u of scene.sim.units) {
-    if (u.state === "carried" && u.buddyCarrierId) (riders ??= []).push(u);
-    else layoutUnit(scene, f, u);
+    layoutUnit(scene, f, u);
   }
-  if (riders) for (const rider of riders) layoutUnit(scene, f, rider);
 
   layoutFocusBubble(scene, dtSec);
   layoutTeamBars(scene, hudLayout, resized, W, H, safeArea, totals);
@@ -158,7 +130,7 @@ export function layout(scene: RaidScene, dtSec = 0) {
   layoutAbilityColumn(scene, dtSec, resized);
 
   syncProjectiles(scene);
-  syncGrabbers(scene, visualLeadMs);
+  syncGrabbers(scene);
   syncCrabs(scene);
   syncMegaBot(scene, dtSec);
   syncFires(scene, dtSec);
@@ -200,32 +172,6 @@ function layoutStage(scene: RaidScene, W: number, H: number, r: LayoutFrame["r"]
   if (bottom < H) scene.stageMatte.rect(r.left, bottom, r.w, H - bottom).fill(LETTERBOX_BOT);
 }
 
-/** Preserve the foreground's actual cutouts. The Ringmaster jumps in
- * front of the car and never uses its side door. */
-export function layoutEntrance(scene: RaidScene, u: SimUnit, tok: Token, bossWrappingOffstage: boolean) {
-  if (u.isBoss && tok.placement) {
-    const above = u.state === "structure" || u.state === "descending";
-    const barX = above ? tok.placement.roofBarX ?? tok.hpCenterX : tok.hpCenterX;
-    tok.hp.x = barX;
-    if (tok.hpText) tok.hpText.x = barX;
-    const layer = scene.roofBarLayer;
-    if (layer && above && tok.hp.parentRenderLayer !== layer) {
-      layer.attach(tok.hp);
-      if (tok.hpText) layer.attach(tok.hpText);
-    } else if (layer && !above && tok.hp.parentRenderLayer === layer) {
-      layer.detach(tok.hp);
-      if (tok.hpText) layer.detach(tok.hpText);
-    }
-  }
-  if (scene.entranceLayer && tok.placement) {
-    const art = tok.enemyActor?.container ?? tok.frameActor?.sprite;
-    const inDoor = !u.isFlanker && tok.root.parent === scene.tokenLayer &&
-      !bossWrappingOffstage && u.sourceKey !== CIRCUS_BOSS_KEY;
-    if (art && inDoor && art.parentRenderLayer !== scene.entranceLayer) scene.entranceLayer.attach(art);
-    if (art && !inDoor && art.parentRenderLayer === scene.entranceLayer) scene.entranceLayer.detach(art);
-  }
-}
-
 /** Everything one unit's token does this frame. */
 function layoutUnit(scene: RaidScene, f: LayoutFrame, u: SimUnit): void {
   // Units spawned mid-fight (summoned minions, walls) get their token on first
@@ -243,13 +189,6 @@ function layoutUnit(scene: RaidScene, f: LayoutFrame, u: SimUnit): void {
 
   // Queued enemies haven't emerged yet — keep them hidden off the field.
   if (u.state === "queued") {
-    tok.root.visible = false;
-    return;
-  }
-  // Raid 13's wave waits behind the doorway during the captain's duel.
-  // Retire the entire token (including the bar) once the retreat finishes.
-  if (scene.sim.duel?.standDownX && u.state === "hold" &&
-      f.renderPos(u).x >= ENEMY_HOLD_X + scene.sim.duel.standDownX && standsDown(scene.sim, u)) {
     tok.root.visible = false;
     return;
   }
@@ -278,10 +217,10 @@ function layoutUnit(scene: RaidScene, f: LayoutFrame, u: SimUnit): void {
   const bossWrappingOffstage = u.isBoss && u.sourceKey !== CIRCUS_BOSS_KEY &&
     isOffstageBossReentryFrame(u.state, u.prevY, u.y, BOSS_STRUCT_Y);
 
-  // Perched and departing bosses go behind the roof. Ground actors
-  // keep their bars and tap targets in the normal token layer.
-  // In the duel a non-boss captain can swap onto the ninja's perch.
-  if ((u.isBoss || (scene.sim.duel && u.chargeCfg)) && scene.perchLayer) {
+  // Boss layering: perched or exiting right, it renders BEHIND the structure
+  // (legs/exit occluded by the roof); once it re-enters as a ground unit it's a
+  // normal front-layer token that walks in front of the building.
+  if (u.isBoss && scene.perchLayer) {
     const wantLayer =
       u.state === "structure" ||
       (u.state === "descending" && u.sourceKey !== CIRCUS_BOSS_KEY) ||
@@ -290,8 +229,6 @@ function layoutUnit(scene: RaidScene, f: LayoutFrame, u: SimUnit): void {
         : scene.tokenLayer;
     if (tok.root.parent !== wantLayer) wantLayer.addChild(tok.root);
   }
-
-  layoutEntrance(scene, u, tok, bossWrappingOffstage);
 
   const { sx, sy, szs, bossLeaving } = placeUnit(scene, f, u, tok, bossWrappingOffstage);
 
@@ -373,33 +310,22 @@ function placeUnit(
   } else if (scene.knockFrom.size) {
     scene.knockFrom.delete(u.id);
   }
-  const onPerch = u.state === "structure" && scene.sim.duel && u.chargeCfg;
-  let [sx, sy] = u.isBoss || onPerch
-    ? f.bossPos(u, pos.x, pos.y) : [f.toX(pos.x), f.toY(pos.y) + groundDrop];
+  let [sx, sy] = u.isBoss ? f.bossPos(u, pos.x, pos.y) : [f.toX(pos.x), f.toY(pos.y) + groundDrop];
   if (u.team === "player") {
     const stagingOffsetPx = f.r.w * PLAYER_STAGING_NUDGE_FX;
     const stagingOffsetSim = stagingOffsetPx / scene.scaleX();
-    const stagingState = u.state === "carried" && u.buddyCarrierId ? "waiting" : u.state;
-    sx -= playerStagingOffset(stagingState, pos.x, CHARGE_X, stagingOffsetSim) * scene.scaleX();
+    sx -= playerStagingOffset(u.state, pos.x, CHARGE_X, stagingOffsetSim) * scene.scaleX();
   }
   if (bossWrappingOffstage) {
-    sx = f.r.left + f.r.w + 120 * f.r.scale;
+    sx = f.r.left + f.r.w + 140;
     sy = f.perchY;
-  } else if (tok.placement && !u.isFlanker && u.state !== "structure" && u.state !== "descending") {
-    // Interpolation can still be finishing the walk on the first hold tick.
-    let x = pos.x;
-    if (scene.sim.duel?.standDownX && !u.isBoss && !u.chargeCfg && u.state === "hold" && x > ENEMY_HOLD_X) {
-      const retreat = standsDown(scene.sim, u) ? (x - ENEMY_HOLD_X) / scene.sim.duel.standDownX : 0;
-      x = ENEMY_HOLD_X + retreat * (ENEMY_SPAWN_X - ENEMY_HOLD_X);
-    }
-    sx = scene.fieldX(x) + stationShift(tok.placement, scene.laneStage, x) * f.r.scale;
   }
-  // The shorter captain still needs the snow ledge after a smoke swap.
-  // A fitted ninja already has his own baseline behind the snow.
-  if (tok.placement?.roofY === undefined && (onPerch || (u.sourceKey === NINJA_BOSS_KEY &&
-      (u.state === "structure" || u.state === "descending") && tok.enemyActor))) {
-    const ninja = onPerch && scene.sim.boss ? scene.tokens.get(scene.sim.boss.id) : undefined;
-    sy += Math.max(0, -(ninja ?? tok).topY) * 0.5 * szs;
+  // Mr. Whiskers' authored origin leaves his rig up/back from the intended perch.
+  // Offset from the current position by proportions of the rendered actor itself.
+  if (u.sourceKey === NINJA_BOSS_KEY &&
+      (u.state === "structure" || u.state === "descending") && tok.enemyActor) {
+    sx -= tok.enemyActor.container.width * 0.3 * szs;
+    sy += Math.max(0, -tok.topY) * 0.5 * szs;
   }
   // An abducted human is placed by where it is DRAWN, not by its rig origin. Every
   // other enemy holds at the doorway in a mass, where left-edge anchoring reads fine;
@@ -415,10 +341,6 @@ function placeUnit(
   // Perched/exiting bosses use their structure baseline; after re-entering the
   // lane they stand on the same lowered ground baseline as every other unit.
   if (u.isBoss && u.state !== "structure" && u.state !== "descending") {
-    // The pilot is centred on its origin. Align its landing with the wave.
-    if (u.sourceKey === ALIEN_BOSS_KEY && !scene.bossFallsFromSky) {
-      sx = scene.fieldX(pos.x) + 26 * f.r.scale;
-    }
     sx += scene.bossGroundOffset.x * szs;
     sy += groundDrop + scene.bossGroundOffset.y * szs;
     // …and the alien boss loses its saucer at exactly that moment. `bossUpdate:`
@@ -450,11 +372,12 @@ function placeUnit(
   // Mini Buddy jumps from its waiting spot onto the Large zombie, then rides
   // near the carrier's shoulder until the pair reaches the frontline.
   if (u.state === "carried" && u.buddyCarrierId) {
-    const carrierTok = scene.tokens.get(u.buddyCarrierId);
-    if (carrierTok) {
-      const height = -carrierTok.topY * carrierTok.root.scale.y;
-      const tx = carrierTok.root.x - height * 0.28;
-      const ty = carrierTok.root.y - height * 0.76;
+    const carrier = scene.sim.units.find((p) => p.id === u.buddyCarrierId);
+    const carrierTok = carrier ? scene.tokens.get(carrier.id) : undefined;
+    if (carrier && carrierTok) {
+      const carrierPos = f.renderPos(carrier);
+      const tx = f.toX(carrierPos.x) - 8 * szs;
+      const ty = f.toY(carrierPos.y) + UNIT_GROUND_NUDGE * szs + carrierTok.topY * 0.58 * szs;
       const mountMs = visualCountdown(u.buddyMountMs, f.visualLeadMs, RAID_TICK_MS);
       const t = Math.max(0, Math.min(1, 1 - mountMs / 500));
       sx += (tx - sx) * t;
@@ -466,20 +389,8 @@ function placeUnit(
   if (u.state === "grabbed") {
     const g = scene.sim.grabbers.find((gr) => gr.grabbedId === u.id);
     if (g) {
-      // On raid 14 the first carry tick still stores the overhead pivot
-      // in g.x. Use the victim, which starts at contact and then swings.
-      sx = scene.mapX(u.x);
+      sx = scene.mapX(g.x);
       sy = scene.mapProjY(u.y);
-      // The big top switches directly from the victim's lane position to
-      // a moving swing. Ease into that first span, then track it exactly.
-      if (g.drop && !g.swingMs) tok.swingFrom = { x: u.x, y: u.y };
-      if (g.drop && tok.swingFrom) {
-        const t = Math.min(1, ((g.swingMs ?? 0) + f.visualLeadMs) / 300);
-        const blend = t * t * (3 - 2 * t);
-        sx += (scene.mapX(tok.swingFrom.x) - sx) * (1 - blend);
-        sy += (scene.mapProjY(tok.swingFrom.y) - sy) * (1 - blend);
-        if (t === 1) tok.swingFrom = undefined;
-      }
       tok.heldAt = { x: sx, y: sy };
       tok.dropT = 0;
     }
@@ -493,7 +404,6 @@ function placeUnit(
   }
   // Let go mid-lift (she was tapped down, or the fight ended): fall to the lane.
   const dropping = tok.heldAt !== null && u.alive && u.state !== "grabbed";
-  if (u.state !== "grabbed" && tok.swingFrom) tok.swingFrom = undefined;
   if (dropping) {
     tok.dropT += f.dtSec;
     const dy = heldDropOffset(tok.heldAt!.y, sy, tok.dropT);
@@ -580,9 +490,7 @@ function updateUnitLife(
     // A wall shrinks as it's whittled down (ground truth ZFFightWall.damage: setScale),
     // to a 0.5 floor at 0 HP — a clear "keep hitting it" cue.
     const wallShrink = u.isWall ? 0.5 + 0.5 * Math.max(0, u.hp / u.maxHp) : 1;
-    const fit = u.state === "structure" || u.state === "descending"
-      ? tok.placement?.perchScale : tok.placement?.groundScale;
-    tok.root.scale.set(szs * wallShrink * (fit ?? 1));
+    tok.root.scale.set(szs * wallShrink);
     // Phase: a flickering ghost for as long as nothing can touch it.
     tok.root.alpha = u.phaseMs > 0 ? 0.35 + 0.25 * Math.abs(Math.sin(u.phaseMs / 70)) : 1;
   } else {

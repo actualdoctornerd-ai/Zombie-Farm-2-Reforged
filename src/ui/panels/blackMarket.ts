@@ -1,6 +1,7 @@
 // Black Market panel: listings, orders, collection and History, plus the zombie picker
 // used to fulfil an order. Takes the Hud instance as its first argument.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { FAVORITE_EVENT, FAVORITE_LOCK_TEXT } from "../favoriteStar";
 import { MARKET_COIN, MARKET_MAX_PRICE, UI, marketPrice } from "../hudHelpers";
@@ -25,10 +26,10 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   panel.className = "mkt bm";
   const title = document.createElement("div");
   title.className = "mkt-title";
-  title.textContent = "Black Market";
+  title.textContent = tr("Black Market");
   const close = document.createElement("button");
   close.className = "mkt-close";
-  close.innerHTML = `<img src="${UI("button_close.png")}">`;
+  close.innerHTML = trHtml`<img src="${UI("button_close.png")}">`;
   close.onclick = () => bg.remove();
   const balance = document.createElement("div");
   balance.className = "mkt-cur";
@@ -49,8 +50,8 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
       if (held[currency] <= 0) continue;
       const waiting = document.createElement("span");
       waiting.className = "bm-held";
-      waiting.textContent = `+${held[currency].toLocaleString()} held`;
-      waiting.title = `${currency === "GOLD" ? "Gold" : "Brains"} your settled sales are holding. Collect them above.`;
+      waiting.textContent = trMsg`+${held[currency].toLocaleString()} held`;
+      waiting.title = trMsg`${currency === "GOLD" ? tr("Gold") : tr("Brains")} your settled sales are holding. Collect them above.`;
       balance.appendChild(waiting);
     }
   };
@@ -62,16 +63,16 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   const salesTab = document.createElement("button");
   const historyTab = document.createElement("button");
   requestTab.className = salesTab.className = historyTab.className = "mkt-tab";
-  requestTab.textContent = "Requests";
-  salesTab.textContent = "Zombie Sales";
-  historyTab.textContent = "History";
+  requestTab.textContent = tr("Requests");
+  salesTab.textContent = tr("Zombie Sales");
+  historyTab.textContent = tr("History");
   // Compact screens cannot show the browse list AND the compose form at once —
   // side by side they leave the list about three cards tall. There the form
   // becomes a third tab; on a roomy screen this button is hidden by CSS and the
   // form stays permanently docked beside the list.
   const composeTab = document.createElement("button");
   composeTab.className = "mkt-tab bm-tab-compose";
-  composeTab.textContent = "Create Post";
+  composeTab.textContent = tr("Create Post");
   tabs.append(requestTab, salesTab, historyTab, composeTab);
 
   const toolbar = document.createElement("div");
@@ -81,34 +82,34 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   // Browsing cuts the catalog along its two axes rather than by single type: the
   // colour class (shown as "category") and the body family (shown as "class").
   const categoryFilter = document.createElement("select");
-  categoryFilter.setAttribute("aria-label", "Zombie category filter");
-  categoryFilter.append(new Option("All categories", ""));
+  categoryFilter.setAttribute("aria-label", tr("Zombie category filter"));
+  categoryFilter.append(new Option(tr("All categories"), ""));
   for (const option of BLACK_MARKET_CLASS_FILTERS) {
-    categoryFilter.append(new Option(option.label, option.value));
+    categoryFilter.append(new Option(tr(option.label), option.value));
   }
   const classFilter = document.createElement("select");
-  classFilter.setAttribute("aria-label", "Zombie class filter");
-  classFilter.append(new Option("All classes", ""));
+  classFilter.setAttribute("aria-label", tr("Zombie class filter"));
+  classFilter.append(new Option(tr("All classes"), ""));
   for (const option of BLACK_MARKET_GROUP_FILTERS) {
-    classFilter.append(new Option(option.label, option.value));
+    classFilter.append(new Option(tr(option.label), option.value));
   }
   // Prices in gold and prices in brains are not comparable, so "Lowest price" over a
   // mixed board would be meaningless — this narrows it to one currency.
   const currencyFilter = document.createElement("select");
-  currencyFilter.setAttribute("aria-label", "Currency filter");
-  currencyFilter.append(new Option("Gold & brains", ""), new Option("Gold only", "GOLD"),
-    new Option("Brains only", "BRAINS"));
+  currencyFilter.setAttribute("aria-label", tr("Currency filter"));
+  currencyFilter.append(new Option(tr("Gold & brains"), ""), new Option(tr("Gold only"), "GOLD"),
+    new Option(tr("Brains only"), "BRAINS"));
   const sort = document.createElement("select");
-  sort.setAttribute("aria-label", "Sort orders");
-  sort.append(new Option("Newest", "newest"), new Option("Lowest price", "price_asc"),
-    new Option("Highest price", "price_desc"));
+  sort.setAttribute("aria-label", tr("Sort orders"));
+  sort.append(new Option(tr("Newest"), "newest"), new Option(tr("Lowest price"), "price_asc"),
+    new Option(tr("Highest price"), "price_desc"));
   const mineLabel = document.createElement("label");
   const mine = document.createElement("input");
   mine.type = "checkbox";
-  mineLabel.append(mine, " My Posts");
+  mineLabel.append(mine, tr(" My Posts"));
   const refresh = document.createElement("button");
   refresh.className = "prof-btn play";
-  refresh.textContent = "Refresh";
+  refresh.textContent = tr("Refresh");
   toolbar.append(categoryFilter, classFilter, currencyFilter, sort, mineLabel, refresh);
 
   // Fulfilled posts awaiting collection. The trade already settled server-side
@@ -131,9 +132,9 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   const compose = document.createElement("div");
   compose.className = "bm-compose";
   const composeTitle = document.createElement("h3");
-  composeTitle.textContent = "Create Post";
+  composeTitle.textContent = tr("Create Post");
   const composeKind = document.createElement("select");
-  composeKind.append(new Option("Request a Zombie", "BUY_ZOMBIE"), new Option("Sell a Zombie", "SELL_ZOMBIE"));
+  composeKind.append(new Option(tr("Request a Zombie"), "BUY_ZOMBIE"), new Option(tr("Sell a Zombie"), "SELL_ZOMBIE"));
   const composeDefaults = blackMarketComposeDefaults(
     initialKind,
     selectedUnitId,
@@ -145,12 +146,12 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   const asset = document.createElement("select");
   assetLabel.append(assetCaption, asset);
   const mutationLabelEl = document.createElement("label");
-  mutationLabelEl.append("Mutation requirement");
+  mutationLabelEl.append(tr("Mutation requirement"));
   const mutationMode = document.createElement("select");
   mutationMode.append(
-    new Option("No mutation", "false"),
-    new Option("Any mutation", "true"),
-    new Option("Specific mutations…", "specific")
+    new Option(tr("No mutation"), "false"),
+    new Option(tr("Any mutation"), "true"),
+    new Option(tr("Specific mutations…"), "specific")
   );
   const mutationChoices = document.createElement("div");
   mutationChoices.className = "bm-mutation-choices";
@@ -162,7 +163,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
     // The bit rides on the checkbox because that is what the order stores; the form
     // itself is built from the catalog, so a new mutation appears here for free.
     input.value = String(mutation.bit);
-    label.append(input, mutation.name);
+    label.append(input, tr(mutation.name));
     mutationChoices.appendChild(label);
     return input;
   });
@@ -178,8 +179,8 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   // and the one this ceiling is scaled for. Brains posts stay available for anyone
   // who wants to trade in the scarce currency instead.
   const currencyPicker = document.createElement("select");
-  currencyPicker.setAttribute("aria-label", "Price currency");
-  currencyPicker.append(new Option("Gold", "GOLD"), new Option("Brains", "BRAINS"));
+  currencyPicker.setAttribute("aria-label", tr("Price currency"));
+  currencyPicker.append(new Option(tr("Gold"), "GOLD"), new Option(tr("Brains"), "BRAINS"));
   priceRow.append(price, currencyPicker);
   priceLabel.appendChild(priceRow);
   const composeCurrency = (): BlackMarketCurrency =>
@@ -187,7 +188,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   const escrowNote = document.createElement("div");
   escrowNote.className = "bm-meta";
   const submit = document.createElement("button");
-  submit.textContent = "Post Request";
+  submit.textContent = tr("Post Request");
   compose.append(composeTitle, composeKind, assetLabel, mutationLabelEl, priceLabel, escrowNote, submit);
   content.append(list, compose);
 
@@ -224,8 +225,8 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
       label?.classList.toggle("bm-choice-off", blocked);
       if (!label) continue;
       label.title = wearable
-        ? (storable ? "" : "This mutation can't be requested on the Black Market yet.")
-        : "A headless zombie can't wear this mutation.";
+        ? tr((storable ? "" : "This mutation can't be requested on the Black Market yet."))
+        : tr("A headless zombie can't wear this mutation.");
     }
   };
   const refreshComposeStatus = () => {
@@ -235,38 +236,38 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
     // A Market mutant is minted wearing its own mutation, so "none" can only mean
     // "nothing on top of it" (matchesBlackMarketMutation) and the label says so.
     mutationMode.options[0].text = cardFor(asset.value)?.zombie?.mutation
-      ? "No extra mutations" : "No mutation";
+      ? tr("No extra mutations") : tr("No mutation");
     const missingMutation = !selling && mutationMode.value === "specific" &&
       selectedMutationMask() === 0;
     mutationChoices.hidden = selling || mutationMode.value !== "specific";
-    priceCaption.textContent = composeCurrency() === "GOLD" ? "Price in gold" : "Price in brains";
+    priceCaption.textContent = composeCurrency() === "GOLD" ? tr("Price in gold") : tr("Price in brains");
     escrowNote.textContent = selling
       ? asset.selectedOptions[0]?.disabled || !asset.value
-        ? "Favorites can't be sold. Tap a zombie's star to unfavorite it first."
-        : "This zombie leaves your roster while the post is open."
-      : purchaseLock?.label ??
+        ? tr("Favorites can't be sold. Tap a zombie's star to unfavorite it first.")
+        : tr("This zombie leaves your roster while the post is open.")
+      : (purchaseLock?.label ?tr(purchaseLock.label) : undefined)??
         (missingMutation
-          ? "Select at least one specific mutation."
+          ? tr("Select at least one specific mutation.")
           : mutationMode.value === "specific"
-            ? "Same-slot choices are alternatives; choices in different slots are all required."
-            : `The full ${composeCurrency() === "GOLD" ? "gold" : "brain"} offer is removed while the request is open.`);
+            ? tr("Same-slot choices are alternatives; choices in different slots are all required.")
+            : trMsg`The full ${composeCurrency() === "GOLD" ? tr("gold") : tr("brain")} offer is removed while the request is open.`);
     escrowNote.classList.toggle("bm-lock", !!purchaseLock || missingMutation);
     submit.disabled = !asset.value || !!asset.selectedOptions[0]?.disabled || !!purchaseLock || missingMutation || !hud.socialOnline?.();
   };
   const updateCompose = () => {
     const selling = composeKind.value === "SELL_ZOMBIE";
     asset.replaceChildren();
-    assetCaption.textContent = selling ? "Owned zombie" : "Zombie type";
+    assetCaption.textContent = selling ? tr("Owned zombie") : tr("Zombie type");
     if (selling) {
       for (const zombie of hud.getRoster?.() ?? []) {
-        const option = new Option(`${zombie.favorite ? "★ " : ""}${zombie.name} — ${zombie.typeName}${zombie.mutation ? " (Mutated)" : ""}${zombie.favorite ? " (favorite)" : ""}`, zombie.id);
+        const option = new Option(`${zombie.favorite ? "★ " : ""}${zombie.name} — ${zombie.typeName}${zombie.mutation ? tr(" (Mutated)") : ""}${zombie.favorite ? tr(" (favorite)") : ""}`, zombie.id);
         option.disabled = !!zombie.favorite;
         asset.appendChild(option);
       }
     } else {
       for (const card of catalog) {
         const lock = purchaseLockFor(card.cfg.key);
-        const option = new Option(lock ? `${card.name} — ${lock.label}` : card.name, card.cfg.key);
+        const option = new Option(lock ? trMsg`${tr(card.name)} — ${tr(lock.label)}` : tr(card.name), card.cfg.key);
         asset.append(option);
       }
     }
@@ -275,7 +276,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
       asset.value = composeDefaults.assetId;
     }
     mutationLabelEl.style.display = selling ? "none" : "flex";
-    submit.textContent = selling ? "Post Zombie Sale" : "Post Request";
+    submit.textContent = selling ? tr("Post Zombie Sale") : tr("Post Request");
     refreshComposeStatus();
   };
 
@@ -342,18 +343,18 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
     const amount = Number(price.value);
     const currency = composeCurrency();
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > MARKET_MAX_PRICE) {
-      hud.showToast(`Enter a whole ${currency === "GOLD" ? "gold" : "brain"} price between 1 and ${MARKET_MAX_PRICE.toLocaleString()}.`);
+      hud.showToast(trMsg`Enter a whole ${currency === "GOLD" ? tr("gold") : tr("brain")} price between 1 and ${MARKET_MAX_PRICE.toLocaleString()}.`);
       return;
     }
     const selling = composeKind.value === "SELL_ZOMBIE";
     if (!selling) {
       const purchaseLock = purchaseLockFor(asset.value);
-      if (purchaseLock) { hud.showToast(purchaseLock.label); return; }
+      if (purchaseLock) { hud.showToast(tr(purchaseLock.label)); return; }
     }
     const warning = selling
       ? "The selected zombie will be held in escrow."
-      : `${marketPrice(amount, currency)} will be held in escrow.`;
-    if (!await hud.confirmInGame("Create Black Market post?", warning, "Create Post")) return;
+      : trMsg`${marketPrice(amount, currency)} will be held in escrow.`;
+    if (!await hud.confirmInGame(tr("Create Black Market post?"), tr(warning), tr("Create Post"))) return;
     submit.disabled = true;
     try {
       const mutationRequired = mutationMode.value === "specific"
@@ -374,31 +375,31 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
       composing = false;
       viewingHistory = false;
       kind = selling ? "SELL_ZOMBIE" : "BUY_ZOMBIE";
-      hud.showToast(selling ? "Sale posted to the Black Market!" : "Request posted to the Black Market!");
+      hud.showToast(selling ? tr("Sale posted to the Black Market!") : tr("Request posted to the Black Market!"));
       setTabs(); updateCompose(); refreshBalance(); price.value = ""; await renderOrders();
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
       if (code.startsWith("zombie_not_tradable"))
-        hud.showToast("That zombie type cannot be traded.");
+        hud.showToast(tr("That zombie type cannot be traded."));
       else if (code.startsWith("zombie_favorited"))
         hud.showToast(FAVORITE_LOCK_TEXT);
       else if (code.startsWith("zombie_unavailable"))
-        hud.showToast("That zombie is no longer available or is busy.");
+        hud.showToast(tr("That zombie is no longer available or is busy."));
       else if (code.startsWith("active_post_limit"))
-        hud.showToast("You can't have more than 10 active Black Market posts.");
+        hud.showToast(tr("You can't have more than 10 active Black Market posts."));
       else if (code.startsWith("daily_post_limit"))
-        hud.showToast("You have reached today's limit of 50 Black Market posts.");
+        hud.showToast(tr("You have reached today's limit of 50 Black Market posts."));
       else if (code.startsWith("insufficient_brains"))
-        hud.showToast("You do not have enough brains for that request.");
+        hud.showToast(tr("You do not have enough brains for that request."));
       else if (code.startsWith("insufficient_gold"))
-        hud.showToast("You do not have enough gold for that request.");
+        hud.showToast(tr("You do not have enough gold for that request."));
       else if (code.startsWith("black_market_locked"))
-        hud.showToast(`The Black Market opens at level ${BLACK_MARKET_MIN_LEVEL}.`);
+        hud.showToast(trMsg`The Black Market opens at level ${BLACK_MARKET_MIN_LEVEL}.`);
       else if (code.startsWith("black_market_level_locked"))
-        hud.showToast("Reach the required level before requesting this zombie.");
+        hud.showToast(tr("Reach the required level before requesting this zombie."));
       else if (code.startsWith("market_unconfirmed"))
-        hud.showToast("The connection dropped, so this post may have gone up. Check your own posts before trying again.");
-      else hud.showToast("Could not create that post. Refresh and try again.");
+        hud.showToast(tr("The connection dropped, so this post may have gone up. Check your own posts before trying again."));
+      else hud.showToast(tr("Could not create that post. Refresh and try again."));
     }
     finally { refreshComposeStatus(); }
   };
@@ -429,7 +430,7 @@ export function chooseBlackMarketZombie(hud: Hud, order: BlackMarketOrderView): 
     };
     const modal = openModal({
       host: hud.el, bgClass: "bm-pick-bg", panelClass: "zl-panel",
-      title: "Choose a zombie to sell", onClose: () => finish(null),
+      title: tr("Choose a zombie to sell"), onClose: () => finish(null),
     });
     closeModal = modal.close;
     const list = document.createElement("div");
@@ -444,8 +445,8 @@ export function chooseBlackMarketZombie(hud: Hud, order: BlackMarketOrderView): 
       const paintChoose = () => {
         const locked = !!hud.isZombieFavorite?.(zombie.id);
         choose.disabled = locked;
-        choose.textContent = locked ? FAVORITE_LOCK_TEXT
-          : `Sell this zombie for ${marketPrice(order.price, order.currency)}`;
+        choose.textContent = locked ? tr(FAVORITE_LOCK_TEXT)
+          : trMsg`Sell this zombie for ${marketPrice(order.price, order.currency)}`;
       };
       paintChoose();
       row.addEventListener(FAVORITE_EVENT, paintChoose);
@@ -487,12 +488,12 @@ export function openBlackMarketZombie(hud: Hud, order: BlackMarketOrderView, loc
   panel.appendChild(buildZombieCard(hud, info, panel));
   const note = document.createElement("div");
   note.className = lockLabel ? "bm-lock" : "bm-meta";
-  note.textContent = lockLabel ?? `${marketPrice(order.price, order.currency)} · ${order.creatorName}`;
+  note.textContent = tr(lockLabel ?? `${marketPrice(order.price, order.currency)} · ${order.creatorName}`);
   panel.appendChild(note);
   if (!order.mine && trade) {
     const action = document.createElement("button");
     action.className = "zbtn sell";
-    action.textContent = order.kind === "SELL_ZOMBIE" ? "Buy this zombie" : "Sell a matching zombie";
+    action.textContent = order.kind === "SELL_ZOMBIE" ? tr("Buy this zombie") : tr("Sell a matching zombie");
     action.disabled = !!lockLabel;
     action.onclick = () => { close(); void trade(); };
     panel.appendChild(action);

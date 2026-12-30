@@ -1,5 +1,6 @@
 // The HUD's tool bar: the tool buttons and their icons, the boost badge, the touch FAB
 // and cancel button, and collapsing the bar. Split out of hud.ts.
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { isMobile } from "../../platform";
 import type { Mode } from "../hudTypes";
@@ -8,12 +9,12 @@ import { UI } from "../hudHelpers";
 export function toolBtn(hud: Hud, id: string, icon: string, label: string, shortcut: string, onClick: () => void) {
   const btn = document.createElement("button");
   btn.className = "tool";
-  btn.title = `${label} (${shortcut})`;
+  btn.title = trMsg`${tr(label)} (${shortcut})`;
   const img = document.createElement("img");
   img.src = UI(icon);
   const lbl = document.createElement("span");
   lbl.className = "lbl";
-  lbl.textContent = label;
+  lbl.textContent = tr(label);
   btn.append(img, lbl);
   btn.onclick = () => {
     const previousMode = hud.mode;
@@ -56,7 +57,7 @@ export function refreshBoostBadge(hud: Hud) {
   if (!hud.fabCt) return;
   const b = hud.mode === "instagrow" ? (hud.getSpeedGrowBoost?.() ?? null) : null;
   if (!b) { hud.fabCt.style.display = "none"; return; }
-  hud.fabCt.textContent = `${b.count()}x`;
+  hud.fabCt.textContent = trMsg`${b.count()}x`;
   hud.fabCt.style.display = "flex";
 }
 
@@ -76,8 +77,8 @@ export function refreshTools(hud: Hud) {
     const lbl = slot.querySelector(".lbl");
     const icon = UI(turn ? "button_rotate.png" : "button_storage.png");
     if (img && img.getAttribute("src") !== icon) img.src = icon;
-    if (lbl) lbl.textContent = turn ? "Turn" : "Store";
-    slot.title = turn ? "Turn (3)" : "Store (6)";
+    if (lbl) lbl.textContent = turn ? tr("Turn") : tr("Store");
+    slot.title = turn ? tr("Turn (3)") : tr("Store (6)");
   }
   if (hud.fabImg) hud.fabImg.src = fabIconSrc(hud);
   refreshTouchCancel(hud);
@@ -132,8 +133,8 @@ export function buildTouchCancel(hud: Hud) {
   const b = document.createElement("button");
   b.className = "touch-cancel";
   b.type = "button";
-  b.setAttribute("aria-label", "Cancel current tool and select the Multi-tool");
-  b.title = "Cancel tool";
+  b.setAttribute("aria-label", tr("Cancel current tool and select the Multi-tool"));
+  b.title = tr("Cancel tool");
   b.textContent = "×";
   b.onclick = () => { hud.audio.play("menuClick"); hud.setMode("walk"); };
   hud.touchCancel = b;

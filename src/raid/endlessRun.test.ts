@@ -105,7 +105,8 @@ describe("Endless build boons", () => {
     const gardenPlain = endlessSimFor(endlessFightConfig({ ...mixed, nextWave: 1 }, 45))
       .units.find((u) => u.team === "player" && (u as unknown as { isGarden: boolean }).isGarden) as unknown as { power: number };
     expect(garden.power).toBeCloseTo(gardenPlain.power * 1.1, 6);
-    expect(units("green-thumb", mixed)[0].healMult ?? 1).toBe(1);
+    // Green Thumb is about the healing, not the class: Old McZombie and the Forest Zombie heal too.
+    expect(units("green-thumb", mixed).map((u) => u.healMult)).toEqual([1.2, 1.2, 1.2]);
   });
 
   it("keeps boon stats through the sim's team-aura rebuild", () => {

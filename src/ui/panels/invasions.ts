@@ -12,6 +12,7 @@
 //
 // The panel only ever asks the Hud hooks for things; every server call lives in
 // main.ts. Nothing here runs unless PVP_UI_ENABLED let the entry point render.
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { openModal } from "../Modal";
 import { onFirstVisible } from "../onFirstVisible";
@@ -106,14 +107,14 @@ const TIER_STARS = (tier: number) => "★".repeat(Math.max(1, Math.min(5, tier))
 
 function ago(ms: number): string {
   const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return tr("just now");
+  if (s < 3600) return trMsg`${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return trMsg`${Math.floor(s / 3600)}h ago`;
+  return trMsg`${Math.floor(s / 86400)}d ago`;
 }
 
 function rewardLabel(hud: Hud, rewards: PvpRewardView[]): string {
-  const name = (key: string) => hud.boosts.find((b) => b.key === key)?.name ?? key;
+  const name = (key: string) => tr(hud.boosts.find((b) => b.key === key)?.name ?? key);
   return rewards.map((r) => (r.qty > 1 ? `${name(r.key)} ×${r.qty}` : name(r.key))).join(", ");
 }
 
@@ -126,7 +127,7 @@ function defenseStrip(hud: Hud, defenders: PvpDefenderPreviewView[]): HTMLElemen
   for (const d of defenders) {
     const pip = document.createElement("div");
     pip.className = "zteam-pip";
-    pip.title = d.name;
+    pip.title = tr(d.name);
     const portrait = hud.zombiePortraitOf?.(d.key) ?? "";
     if (portrait) pip.style.backgroundImage = `url(${portrait})`;
     strip.appendChild(pip);
@@ -177,10 +178,10 @@ function formationList(hud: Hud, defenders: PvpDefenderPreviewView[]): HTMLEleme
     text.className = "pvp-role-text";
     const who = document.createElement("div");
     who.className = "pvp-role-name";
-    who.textContent = d.name;
+    who.textContent = tr(d.name);
     const job = document.createElement("div");
     job.className = "zteam-sub";
-    job.textContent = ROLE_LABEL[d.role ?? ""] ?? "Defender";
+    job.textContent = tr(ROLE_LABEL[d.role ?? ""] ?? "Defender");
     text.append(who, job);
     row.append(pip, text);
     wrap.appendChild(row);
@@ -205,13 +206,13 @@ function paintPortrait(el: HTMLElement, hud: Hud, z: RosterEntry): void {
 export function openInvasionsPanel(hud: Hud) {
   const { panel, close } = openModal({
     host: hud.el, bgClass: "pvp-bg", panelClass: "pvp-panel",
-    title: "Invasions", replaceSelector: ".pvp-bg",
+    title: tr("Invasions"), replaceSelector: ".pvp-bg",
   });
 
   if (!hud.socialOnline?.()) {
     const note = document.createElement("p");
     note.className = "rd-intro";
-    note.textContent = "Friend invasions are an online feature — sign in from the Friends panel to take part.";
+    note.textContent = tr("Friend invasions are an online feature — sign in from the Friends panel to take part.");
     panel.appendChild(note);
     return;
   }
@@ -219,7 +220,7 @@ export function openInvasionsPanel(hud: Hud) {
   if (myLevel < PVP_MIN_LEVEL) {
     const note = document.createElement("p");
     note.className = "rd-intro";
-    note.textContent = `Friend invasions open at level ${PVP_MIN_LEVEL} — get the farm going first!`;
+    note.textContent = trMsg`Friend invasions open at level ${PVP_MIN_LEVEL} — get the farm going first!`;
     panel.appendChild(note);
     return;
   }
@@ -257,7 +258,7 @@ export function openInvasionsPanel(hud: Hud) {
   for (const name of ["Attack", "Defense", "History"] as const) {
     const tab = document.createElement("button");
     tab.className = "mkt-tab";
-    tab.textContent = name;
+    tab.textContent = tr(name);
     tab.onclick = () => { current = name; render(); };
     tabButtons.set(name, tab);
     tabs.appendChild(tab);
@@ -289,12 +290,11 @@ export function openInvasionsPanel(hud: Hud) {
     pips.className = "pvp-pips";
     body.appendChild(pips);
     const paintPips = () => {
-      if (!overview) { pips.textContent = "Loading…"; return; }
+      if (!overview) { pips.textContent = tr("Loading…"); return; }
       pips.textContent =
-        `Rewarded wins today: ${overview.rewardedWinsToday}/${overview.rewardedWinsPerDay}` +
-        (overview.rewardedWinsToday >= overview.rewardedWinsPerDay
+        trMsg`Rewarded wins today: ${overview.rewardedWinsToday}/${overview.rewardedWinsPerDay}${tr(overview.rewardedWinsToday >= overview.rewardedWinsPerDay
           ? " — the rest are for bragging rights."
-          : "");
+          : "")}`;
     };
     paintPips();
     void loadOverview().then(() => { if (pips.isConnected) paintPips(); });
@@ -306,7 +306,7 @@ export function openInvasionsPanel(hud: Hud) {
     if (!friends.length) {
       const empty = document.createElement("div");
       empty.className = "zr-empty";
-      empty.textContent = "No friends yet — add some in the Friends panel, then come invade them (kindly).";
+      empty.textContent = tr("No friends yet — add some in the Friends panel, then come invade them (kindly).");
       body.appendChild(empty);
       return;
     }
@@ -324,7 +324,7 @@ export function openInvasionsPanel(hud: Hud) {
       info.appendChild(nm);
       const sub = document.createElement("div");
       sub.className = "zteam-sub";
-      sub.textContent = f.level != null ? `Level ${f.level}` : "";
+      sub.textContent = f.level != null ? trMsg`Level ${f.level}` : "";
       info.appendChild(sub);
       const detail = document.createElement("div");
       detail.className = "pvp-scout";
@@ -335,39 +335,36 @@ export function openInvasionsPanel(hud: Hud) {
       const locked = f.level != null && f.level < PVP_MIN_LEVEL;
       const scout = document.createElement("button");
       scout.className = "zbtn store";
-      scout.textContent = "Scout";
+      scout.textContent = tr("Scout");
       const invade = document.createElement("button");
       invade.className = "zbtn deploy";
-      invade.textContent = "Invade ⚔";
-      invade.title = `Send ${PVP_ARMY_SIZE} zombies at ${f.name}'s defense. ` +
-        "Nobody gets hurt for real — stronger defenders give more boosts.";
+      invade.textContent = tr("Invade ⚔");
+      invade.title = trMsg`Send ${PVP_ARMY_SIZE} zombies at ${f.name}'s defense. Nobody gets hurt for real — stronger defenders give more boosts.`;
       if (locked) {
         scout.disabled = true;
         invade.disabled = true;
-        sub.textContent = `Level ${f.level} — their farm opens for invasions at level ${PVP_MIN_LEVEL}.`;
+        sub.textContent = trMsg`Level ${f.level} — their farm opens for invasions at level ${PVP_MIN_LEVEL}.`;
       }
       scout.onclick = async () => {
         scout.disabled = true;
-        detail.textContent = "Scouting…";
+        detail.textContent = tr("Scouting…");
         const view = await (hud.onScoutPvpDefense?.(f.id) ?? Promise.resolve(null));
         scout.disabled = false;
         detail.innerHTML = "";
         if (!view || view.error) {
           detail.textContent =
-            view?.error === "no_defense" ? "No zombies on their farm — nothing to fight!"
-            : view?.error === "defender_level" ? `Their farm opens for invasions at level ${PVP_MIN_LEVEL}.`
-            : "Scouting failed — try again in a moment.";
+            view?.error === "no_defense" ? tr("No zombies on their farm — nothing to fight!")
+            : view?.error === "defender_level" ? trMsg`Their farm opens for invasions at level ${PVP_MIN_LEVEL}.`
+            : tr("Scouting failed — try again in a moment.");
           return;
         }
         const tier = view.attackerTier ?? 1;
         const line = document.createElement("div");
         line.className = "zteam-sub";
         line.textContent =
-          `Tier ${tier} ${TIER_STARS(tier)} defense · ${view.defenders?.length ?? 0} defenders · ` +
-          `${view.authored ? "arranged" : "auto"}` +
-          ((view.pairAttacksToday ?? 0) > 0
-            ? ` · ${view.pairAttacksToday}/${view.pairAttackLimit} attacks today`
-            : "");
+          trMsg`Tier ${tier} ${TIER_STARS(tier)} defense · ${view.defenders?.length ?? 0} defenders · ${view.authored ? tr("arranged") : tr("auto")}${(view.pairAttacksToday ?? 0) > 0
+            ? trMsg` · ${view.pairAttacksToday}/${view.pairAttackLimit} attacks today`
+            : ""}`;
         detail.appendChild(line);
         if (view.defenders?.length) detail.appendChild(defenseStrip(hud, view.defenders));
       };

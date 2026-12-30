@@ -10,7 +10,7 @@ import {
   CRAB_H, DESIGN_H, FIRE_CELL_PX, FIRE_FADE_MS, FIRE_HEAD_OVERLAP, MEGA_BALL_R, MEGA_BODY_SPRITE,
   MEGA_DARKEN_S, MEGA_EYES, MEGA_EYE_BOX, MEGA_EYE_TOUCH_BOX, MEGA_FLASH_S, MEGA_HEAD_DX,
   MEGA_HEAD_SPRITE, MEGA_HOME, MEGA_SINK_PT, MEGA_SPEED, MEGA_START, MEGA_WANDER, MEGA_Z,
-  TRAPEZE_GRIP, UNIT_GROUND_NUDGE, ZOMBIE_H, clamp01, loadTex,
+  TRAPEZE_ARTIST_X, UNIT_GROUND_NUDGE, ZOMBIE_H, clamp01, loadTex,
 } from "./constants";
 import { bgRect } from "./build";
 import { spawnExplosion } from "./effects";
@@ -284,7 +284,7 @@ export function syncMegaBot(scene: RaidScene, dtSec: number) {
 
 /** Mirror the Trapeze Artist grab hazards into tappable sprites (with an HP bar while
  *  they carry a zombie). Tapping one calls sim.tapGrabber to whittle it down. */
-export function syncGrabbers(scene: RaidScene, visualLeadMs = 0) {
+export function syncGrabbers(scene: RaidScene) {
   if (!scene.grabTex) return;
   const live = new Set<string>();
   const s = scene.sizeScale();
@@ -325,50 +325,48 @@ export function syncGrabbers(scene: RaidScene, visualLeadMs = 0) {
     }
     const { root, pendulum, ropeExtension, body, bar } = entry;
     let visualRot = g.rot;
-    // Tokens have been posed already. Use the drawn crown, including the
-    // family height, rather than mapping the victim's sim position twice.
-    const id = g.targetId ?? g.grabbedId;
-    const tok = id ? scene.tokens.get(id) : undefined;
-    const gripX = tok?.root.x ?? scene.mapX(g.x);
-    // ZomBee's antennae project above its goggles. The head starts
-    // below those whiskers, unlike the hairline on ordinary rigs.
-    const crown = id && scene.sim.players.find(p => p.id === id)?.sourceKey === "ZombieActorGardenTier4"
-      ? 0.78 : 0.91;
-    const gripY = tok ? tok.root.y + tok.topY * tok.root.scale.y * crown : scene.mapProjY(g.y);
-    const handX = TRAPEZE_GRIP.x * s, handY = TRAPEZE_GRIP.y * s;
     if (g.state === "swoop") {
       // Original staging: the suspension is dead-center and a quarter-screen above
       // the viewport. The endpoint remains hidden until the artist swings into view.
       const pivotX = scene.app.screen.width / 2;
-      // Raise the off-screen pivot if even the unextended rope would
-      // overshoot a tall target. Never squash the artist to fit.
-      const pivotY = Math.min(-scene.app.screen.height * 0.25, gripY - Math.hypot(handX, handY));
+      const pivotY = -scene.app.screen.height * 0.25;
       root.position.set(pivotX, pivotY);
-      if (tok) {
-        const dx = gripX - pivotX, dy = gripY - pivotY;
-        const reach = Math.sqrt(Math.max(0, dx * dx + dy * dy - handY * handY));
-        entry.extensionLength = Math.max(0, reach - handX);
-        const contactRot = (Math.atan2(dy, dx) - Math.atan2(handY, reach)) * 180 / Math.PI;
+      const target = g.targetId
+        ? scene.sim.units.find((unit) => unit.id === g.targetId)
+        : null;
+      if (target) {
+        const targetX = scene.mapX(target.x);
+        const targetTok = scene.tokens.get(target.id);
+        const targetY = scene.mapY(target.y) + UNIT_GROUND_NUDGE * s +
+          (targetTok?.topY ?? -ZOMBIE_H) * 0.45 * s;
+        const dx = targetX - pivotX;
+        const dy = targetY - pivotY;
+        // Preserve the artist at normal stage scale. Only lengthen the two ropes
+        // between the suspension and the source bitmap when the lane is farther away.
+        entry.extensionLength = Math.max(
+          0,
+          Math.hypot(dx, dy) - TRAPEZE_ARTIST_X * s
+        );
+        const contactRot = Math.atan2(dy, dx) * 180 / Math.PI;
         const progress = Math.max(0, Math.min(1, 1 - g.pauseMs / g.swingTotalMs));
         const eased = progress * progress * (3 - 2 * progress);
         visualRot = g.swingStartDeg + (contactRot - g.swingStartDeg) * eased;
-        entry.approachDeg = visualRot;
       }
     } else {
-      // The sim snaps to vertical (raid 8) or jumps straight into a
-      // pendulum swing (raid 14). Ease the rope about the fixed palms.
-      if (entry.approachDeg !== undefined) {
-        entry.caughtMs ??= scene.sim.elapsed;
-        const t = clamp01((scene.sim.elapsed - entry.caughtMs + visualLeadMs) / 300);
-        visualRot = entry.approachDeg + (visualRot - entry.approachDeg) * t * t * (3 - 2 * t);
-        if (t === 1) entry.approachDeg = undefined;
-      }
-      // Invert the rotated grip vector. Raid 14 keeps swinging during
-      // the carry, so assuming a vertical rope loses the grip immediately.
-      const angle = visualRot * Math.PI / 180;
-      const along = entry.extensionLength + handX;
-      root.position.set(gripX - along * Math.cos(angle) + handY * Math.sin(angle),
-        gripY - along * Math.sin(angle) - handY * Math.cos(angle));
+      const z = g.grabbedId
+        ? scene.sim.units.find((unit) => unit.id === g.grabbedId)
+        : null;
+      // Once contact is made, put the suspension directly above the zombie. Derive
+      // its screen y from the visible rope length so the artist barely moves while
+      // the rig turns vertical and begins lifting.
+      root.position.set(
+        scene.mapX(g.x),
+        z
+          ? scene.mapProjY(z.y) +
+            (scene.tokens.get(z.id)?.topY ?? -ZOMBIE_H) * 0.45 * s -
+            entry.extensionLength - TRAPEZE_ARTIST_X * s
+          : scene.mapProjY(g.y)
+      );
     }
     // This source is a very wide 358x70 composition. Scaling both axes uniformly
     // preserves the authored trapeze/artist proportions; assigning a square width and
@@ -390,10 +388,9 @@ export function syncGrabbers(scene: RaidScene, visualLeadMs = 0) {
     if (g.hp < g.maxHp) {
       const w = 110 * s;
       const frac = Math.max(0, g.hp / g.maxHp);
-      // The suspension is offscreen. Put rescue progress over the artist.
-      const bx = gripX - root.x - w / 2, by = gripY - root.y - 108 * s;
-      bar.roundRect(bx, by, w, 6, 3).fill({ color: 0x000000, alpha: 0.55 });
-      bar.roundRect(bx, by, w * frac, 6, 3).fill({ color: 0xff5252 });
+      const by = -20 * s;
+      bar.roundRect(-w / 2, by, w, 6, 3).fill({ color: 0x000000, alpha: 0.55 });
+      bar.roundRect(-w / 2, by, w * frac, 6, 3).fill({ color: 0xff5252 });
     }
   }
   for (const [id, entry] of scene.grabSprites) {

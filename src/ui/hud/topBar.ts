@@ -1,5 +1,6 @@
 // The HUD's top bar: the gold, brains, XP and Life Force chips, the account name, and
 // fitting the bar to the screen. Split out of hud.ts.
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { fitRow, fitTexts } from "../fitText";
 import { lifeForceProgress } from "../../lifeForce";
@@ -52,12 +53,12 @@ export function refreshLifeForceChip(hud: Hud) {
   if (!hud.lfChip) return;
   const p = lifeForceProgress(hud.state.lifeForce);
   const pct = Math.round(p.progress * 100);
-  hud.lfBadge.textContent = String(p.level);
+  hud.lfBadge.textContent = tr(String(p.level));
   hud.lfFill.style.width = `${pct}%`;
   hud.lfChip.style.setProperty("--lf", `${pct}%`);
   hud.lfChip.setAttribute(
     "aria-label",
-    `Life Force level ${p.level}: ${p.total.toLocaleString()}${p.next === null ? "" : ` of ${p.next.toLocaleString()}`}. Opens details.`
+    trMsg`Life Force level ${p.level}: ${p.total.toLocaleString()}${p.next === null ? "" : trMsg` of ${p.next.toLocaleString()}`}. Opens details.`
   );
 }
 
@@ -139,8 +140,8 @@ export function buildTopBar(hud: Hud) {
   }
   const name = document.createElement("div");
   name.className = "nameplate";
-  name.textContent = "Zombie Farmer";
-  name.title = hud.playMode === "local" ? "Local Farm" : "Account";
+  name.textContent = tr("Zombie Farmer");
+  name.title = hud.playMode === "local" ? tr("Local Farm") : tr("Account");
   name.setAttribute("role", "button");
   // Clicking your name opens the Account menu (who you're signed in as + Sign
   // out). Profile SWITCHING is intentionally not exposed here for now (see
@@ -149,10 +150,10 @@ export function buildTopBar(hud: Hud) {
   hud.nameEl = name;
   hud.playStatusEl = document.createElement("button");
   hud.playStatusEl.className = "play-status local";
-  hud.playStatusEl.textContent = "LOCAL FARM";
+  hud.playStatusEl.textContent = tr("LOCAL FARM");
   hud.playStatusEl.setAttribute("type", "button");
-  hud.playStatusEl.setAttribute("aria-label", "Current farm: Local Farm. Choose Local or Online.");
-  hud.playStatusEl.title = "Choose Local or Online";
+  hud.playStatusEl.setAttribute("aria-label", tr("Current farm: Local Farm. Choose Local or Online."));
+  hud.playStatusEl.title = tr("Choose Local or Online");
   hud.playStatusEl.onclick = () => {
     if (hud.playMode === "online" && hud.onSyncRequested) hud.onSyncRequested();
     else hud.openProfiles();
@@ -163,7 +164,7 @@ export function buildTopBar(hud: Hud) {
   // Sign out is reachable on every platform.
   const prof = document.createElement("button");
   prof.className = "profbtn";
-  prof.title = hud.playMode === "local" ? "Local Farm" : "Account";
+  prof.title = hud.playMode === "local" ? tr("Local Farm") : tr("Account");
   prof.setAttribute("aria-label", prof.title);
   const profImg = document.createElement("img");
   profImg.src = UI("Icon_Quest_Social.png");
@@ -202,6 +203,6 @@ export function refreshAccount(hud: Hud) {
 export function refreshName(hud: Hud) {
   if (!hud.nameEl) return;
   const acct = hud.myAccount?.();
-  hud.nameEl.textContent = acct?.name || "Zombie Farmer";
+  hud.nameEl.textContent = acct?.name || tr("Zombie Farmer");
   fitTopBar(hud);
 }

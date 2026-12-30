@@ -146,8 +146,7 @@ export function pivotPoint(model, name, back) {
     // fallback — the top-most part of the assembly, which for a shoulder-down arm is the
     // shoulder end. A one-part assembly resolves to its own anchor, i.e. no change.
     if (back) {
-      const bs = (model.pivots || []).find((q) => q.name === "back-shoulder")
-        || (model.pivots || []).find((q) => q.name === "shoulder-back");
+      const bs = (model.pivots || []).find((q) => q.name === "back-shoulder");
       if (bs) return { x: bs.x, y: bs.y };
     } else if (model.shoulder) {
       return { x: model.shoulder.x, y: model.shoulder.y };

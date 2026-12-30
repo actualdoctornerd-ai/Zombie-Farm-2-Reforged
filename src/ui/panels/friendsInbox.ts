@@ -1,5 +1,6 @@
 // The Friends panel's gift inbox and friend requests.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { INBOX_PREVIEW, giftRewardLabel } from "../hudHelpers";
 import { MAX_FRIENDS } from "../../net/protocol";
@@ -31,7 +32,7 @@ export function createFriendsInbox(hud: Hud, shared: FriendsInboxShared) {
     const shown = shared.inboxExpanded ? gifts : gifts.slice(0, INBOX_PREVIEW);
     const hd = document.createElement("div");
     hd.className = "fr-inbox-h fr-sticky-h";
-    hd.textContent = `🎁 Gifts for you (${gifts.length})`;
+    hd.textContent = trMsg`🎁 Gifts for you (${gifts.length})`;
     if (gifts.length > 1) {
       hd.appendChild(shared.bulkButton("Open all", "Opening…", shared.confirmOpenAll));
     }
@@ -43,25 +44,25 @@ export function createFriendsInbox(hud: Hud, shared: FriendsInboxShared) {
       nm.className = "prof-name";
       // The contents were fixed when the gift was sent, but they stay sealed until
       // it's opened — the inbox never says what's inside.
-      nm.append("🎁 Gift from ");
+      nm.append(tr("🎁 Gift from "));
       const bfrom = document.createElement("b");
       bfrom.textContent = g.fromName; // textContent: no markup from account strings
       nm.appendChild(bfrom);
       const claim = document.createElement("button");
       claim.className = "prof-btn play";
-      claim.textContent = "Open";
+      claim.textContent = tr("Open");
       claim.onclick = async () => {
         claim.disabled = true;
         const result = await (hud.onClaimGift?.(g.id) ?? Promise.resolve("Couldn't claim that gift."));
         if (typeof result === "string") {
-          hud.showToast(result);
+          hud.showToast(tr(result));
           claim.disabled = false;
         } else {
           // null = already opened elsewhere: drop it from the inbox, but don't
           // pretend it paid out something the player never received.
           hud.showToast(result
-            ? `${g.fromName} sent you ${giftRewardLabel(result)}!`
-            : "That gift had already been opened.");
+            ? trMsg`${g.fromName} sent you ${giftRewardLabel(result)}!`
+            : tr("That gift had already been opened."));
           await shared.refresh();
         }
       };
@@ -74,8 +75,8 @@ export function createFriendsInbox(hud: Hud, shared: FriendsInboxShared) {
       const toggle = document.createElement("button");
       toggle.className = "prof-btn fr-inbox-toggle";
       toggle.textContent = shared.inboxExpanded
-        ? "Show fewer"
-        : `Show all ${gifts.length} gifts`;
+        ? tr("Show fewer")
+        : trMsg`Show all ${gifts.length} gifts`;
       toggle.onclick = () => { shared.inboxExpanded = !shared.inboxExpanded; renderInbox(); };
       more.appendChild(toggle);
       shared.inboxWrap.appendChild(more);
@@ -89,7 +90,7 @@ export function createFriendsInbox(hud: Hud, shared: FriendsInboxShared) {
     if (!reqs.length) return;
     const hd = document.createElement("div");
     hd.className = "fr-inbox-h";
-    hd.textContent = `👋 Friend requests (${reqs.length})`;
+    hd.textContent = trMsg`👋 Friend requests (${reqs.length})`;
     shared.requestsWrap.appendChild(hd);
     for (const r of reqs) {
       const row = document.createElement("div");
@@ -101,7 +102,7 @@ export function createFriendsInbox(hud: Hud, shared: FriendsInboxShared) {
       acts.className = "prof-actions";
       const accept = document.createElement("button");
       accept.className = "prof-btn play";
-      accept.textContent = "Accept";
+      accept.textContent = tr("Accept");
       accept.onclick = async () => {
         accept.disabled = true;
         const err = await (hud.onAcceptRequest?.(r.fromAccountId) ?? Promise.resolve("offline"));
@@ -110,17 +111,17 @@ export function createFriendsInbox(hud: Hud, shared: FriendsInboxShared) {
         if (err) {
           hud.showToast(
             err === "friends_full"
-              ? `Your friends list is full (${MAX_FRIENDS}). Remove someone to accept.`
-              : err === "requester_full" ? `${r.name}'s friends list is full.`
-              : "Couldn't accept that request."
+              ? trMsg`Your friends list is full (${MAX_FRIENDS}). Remove someone to accept.`
+              : err === "requester_full" ? trMsg`${r.name}'s friends list is full.`
+              : tr("Couldn't accept that request.")
           );
           accept.disabled = false;
         }
-        else { hud.showToast(`You and ${r.name} are now friends! 🧟`); await shared.refresh(); }
+        else { hud.showToast(trMsg`You and ${r.name} are now friends! 🧟`); await shared.refresh(); }
       };
       const reject = document.createElement("button");
       reject.className = "prof-btn del";
-      reject.textContent = "Ignore";
+      reject.textContent = tr("Ignore");
       reject.onclick = async () => {
         reject.disabled = true;
         await hud.onRejectRequest?.(r.fromAccountId);

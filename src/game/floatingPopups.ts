@@ -1,6 +1,8 @@
 // World-space feedback popups: the pooled floating "+31g" texts, purchase XP,
 // harvest icons and the Epic Boss token pop.
 
+import { motion } from "../motion";
+import { t as tr } from "../i18n";
 import { Assets, Container, Graphics, Sprite, Text, TextStyle, Texture, type TextureSource, type ContainerChild } from "pixi.js";
 import { Field, type HarvestResult } from "../Field";
 import { Hud } from "../hud";
@@ -57,7 +59,7 @@ export function createFloatingPopups(deps: FloatingPopupsDeps) {
       .replace(/([+-]\d+)b\b/g, "$1 brains")
       .replace(/([+-]\d+)xp\b/g, "$1 XP");
     const f = floatPool.pop() ?? makeFloat();
-    f.text.text = readable;
+    f.text.text = tr(readable);
     if (currency) {
       f.icon.texture = deps.feedbackIcons[currency];
       f.icon.width = f.icon.height = FLOAT_ICON;
@@ -84,7 +86,7 @@ export function createFloatingPopups(deps: FloatingPopupsDeps) {
   const showPurchaseXp = (xp: number, at?: { x: number; y: number }) => {
     const feedback = purchaseXpFeedback(xp);
     if (!feedback) return;
-    if (at) floatText(at.x, at.y, feedback.floating, 0.42);
+    if (at) floatText(at.x, at.y, tr(feedback.floating), 0.42);
     else deps.hud.showToast(feedback.toast);
   };
 
@@ -96,7 +98,7 @@ export function createFloatingPopups(deps: FloatingPopupsDeps) {
     dx: number; rise: number; spin: number; baseScale: number;
   }[] = [];
   const popHarvestIcon = (result: HarvestResult, x: number, y: number) => {
-    if (result.zombieKey) return;
+    if (result.zombieKey || !motion.farm) return;
     const texture = deps.assets.cropIcon[result.icon];
     if (!texture) return;
     const count = Math.random() < 0.5 ? 4 : 5;

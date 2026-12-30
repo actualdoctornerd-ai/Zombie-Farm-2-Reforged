@@ -1,7 +1,6 @@
 import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { EnemyModel } from "../assets";
-import { setRigClips } from "./clipRuntime";
 import { EnemyActor } from "./EnemyActor";
 
 const arm = (px: number, py: number, back: boolean) => ({
@@ -16,69 +15,6 @@ const part = (
 ) => ({
   rx: 0, ry: 0, rw: 1, rh: 1, px, py, ax: 0.5, ay: 0, z: 0,
   rot: 0, group, back,
-});
-
-describe("boss turns on the way off the perch", () => {
-  it("mirrors about the hips even when a long weapon skews the bounds", () => {
-    const model: EnemyModel = {
-      parts: [part("leg", 60, 100, true), part("leg", 96, 100), arm(210, 32, false)],
-      neck: null,
-    };
-    const actor = new EnemyActor(Texture.EMPTY, model, "FarmStageActorBoss", true);
-    actor.container.scale.set(1.5);
-    const rig = actor.container.children[0];
-    const x = (local: number) => rig.toGlobal({ x: local, y: 100 }).x;
-    for (const dir of [-1, 1, 0, -1]) {
-      actor.setFacingFromDelta(dir);
-      actor.update(1 / 60, true);
-      expect(x(78)).toBeCloseTo(78 * 1.5);
-      expect(x(60)).toBeCloseTo((dir < 0 ? 60 : 96) * 1.5);
-    }
-  });
-
-  it("keeps an authored idle and swing mirrored between procedural walk frames", () => {
-    setRigClips("enemy", {
-      turningBoss: {
-        idle: { duration: 1, tracks: [] },
-        attack: { duration: 1, tracks: [
-          { target: "root", channel: "x", keys: [[0, -7]] },
-          { target: "root", channel: "rot", keys: [[0, 20]] },
-          { target: "root", channel: "scaleY", keys: [[0, 1.2]] },
-        ] },
-      },
-    });
-    try {
-      const model: EnemyModel = {
-        parts: [part("leg", 60, 100, true), part("leg", 96, 100)], neck: null,
-      };
-      const actor = new EnemyActor(Texture.EMPTY, model, "turningBoss", true);
-      const rig = actor.container.children[0];
-      const point = () => rig.toGlobal({ x: 60, y: 100 });
-      const attack = { atkProg: 0.5, damageTiming: 0.5 };
-      actor.update(0, false, attack);
-      const left = point();
-      actor.setFacingFromDelta(1);
-      actor.update(0, true);
-      expect(point().x).toBeCloseTo(96);
-      expect(point().y).toBeCloseTo(100);
-      actor.update(0, false);
-      expect(point().x).toBeCloseTo(96);
-      actor.update(0, false, attack);
-      expect(point().x).toBeCloseTo(2 * 78 - left.x);
-      expect(point().y).toBeCloseTo(left.y);
-    } finally {
-      setRigClips("enemy", null);
-    }
-  });
-
-  it("keeps a legless boss centred on its resting bounds", () => {
-    const model: EnemyModel = { parts: [part("body", 63, 20)], neck: null };
-    const actor = new EnemyActor(Texture.EMPTY, model, "BeachStageActorBoss", true);
-    actor.setFacingFromDelta(1);
-    actor.update(0, true);
-    const b = actor.container.getLocalBounds();
-    expect(b.x + b.width / 2).toBeCloseTo(63);
-  });
 });
 
 describe("EnemyActor pirate attacks", () => {
@@ -390,35 +326,5 @@ describe("EnemyActor Robot raid attacks", () => {
 
     expect(rig.bodies[0].sp.rotation).toBeCloseTo(-20 * Math.PI / 180, 4);
     expect(rig.headParts[0].sp.rotation).toBeCloseTo(100 * Math.PI / 180, 4);
-  });
-});
-
-describe("perch and lane poses", () => {
-  const model: EnemyModel = {
-    parts: [arm(0, 0, true), part("body", 4, 4), arm(6, 0, false)],
-    neck: null, shoulder: { x: 8, y: 4 }, pivots: [{ name: "back-shoulder", x: 2, y: 4 }],
-  };
-  it("reveals both flexed arms only after leaving the office window", () => {
-    const boss = new EnemyActor(Texture.EMPTY, model, "CityStageActorBoss");
-    const parts = boss.container.children[0].children;
-    for (const high of [true, false, true, false]) {
-      boss.update(0.05, false, high ? { clip: "throw", atkProg: 0.7, damageTiming: 0.9 } : null, high);
-      expect(parts.map(p => p.visible)).toEqual([!high, true, !high]);
-    }
-  });
-
-  it("lowers the captain's hooks and brings the throwing arm back to rest", () => {
-    const boss = new EnemyActor(Texture.EMPTY, model, "PirateStageActorBoss");
-    const [far,, near] = boss.container.children[0].children;
-    boss.update(0, false);
-    const rest = near.rotation;
-    expect(rest).toBeLessThan(-1);
-    expect(far.rotation).toBeLessThan(-0.5);
-    const farRest = far.rotation;
-    boss.update(0, false, { clip: "throw", atkProg: 0.77, damageTiming: 0.9 }, true);
-    expect(near.rotation).toBeGreaterThan(rest + 1);
-    expect(far.rotation).toBeCloseTo(farRest);
-    boss.update(0, true);
-    expect(near.rotation).toBeCloseTo(rest);
   });
 });

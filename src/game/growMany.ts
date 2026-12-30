@@ -1,5 +1,6 @@
 // Grow Many: Insta-Grow on a whole selection of crops at once (Storage, Boosts, Grow Many).
 // The window is src/ui/panels/growAll.ts and the arithmetic src/growAll.ts.
+import { msg as trMsg, t as tr } from "../i18n";
 import { groupGrowable, plotsForAmounts, type GrowGroup } from "../growAll";
 import { FARM_BULK_LIMIT } from "../net/protocol";
 import type { BoostsDeps } from "./boosts";
@@ -14,7 +15,7 @@ export function createGrowMany(
       isZombie: info.isZombie, remainingMs: info.remainingMs }];
   }));
   const grow = (amounts: ReadonlyMap<string, number>): number => {
-    if (blocked()) { deps.hud.showToast("Can't change the farm right now."); return 0; }
+    if (blocked()) { deps.hud.showToast(tr("Can't change the farm right now.")); return 0; }
     const grown = deps.field.growPlots(plotsForAmounts(groups(), amounts, deps.state.boostCount(boostKey)));
     if (!grown.length) return 0;
     if (deps.state.onInventory) {
@@ -26,7 +27,7 @@ export function createGrowMany(
       }
     } else deps.state.useBoost(boostKey, grown.length);
     deps.audio.play("instaGrow");
-    deps.hud.showToast(`${grown.length} crop${grown.length === 1 ? "" : "s"} grown!`);
+    deps.hud.showToast(trMsg`${grown.length} crop${grown.length === 1 ? "" : "s"} grown!`);
     deps.saveManager.save();
     return grown.length;
   };

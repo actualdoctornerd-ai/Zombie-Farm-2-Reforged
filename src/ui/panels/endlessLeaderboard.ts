@@ -1,3 +1,4 @@
+import { msg as trMsg, t as tr, html as trHtml } from "../../i18n";
 import { ENDLESS_FIGHTS_PER_LOCATION, endlessModeOpen } from "../../raid/endless";
 import type { Hud } from "../../hud";
 import type { EndlessLeaderboardEntry } from "../../net/api";
@@ -20,13 +21,13 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
     host: hud.el,
     bgClass: "raid-bg endless-lb-bg",
     panelClass: "endless-lb-panel",
-    title: "Endless Leaderboard",
+    title: tr("Endless Leaderboard"),
     replaceSelector: ".endless-lb-bg",
   });
 
   const subtitle = document.createElement("p");
   subtitle.className = "endless-lb-subtitle";
-  subtitle.textContent = "Top 25 · deepest floor ranks first · first to reach it breaks ties";
+  subtitle.textContent = tr("Top 25 · deepest floor ranks first · first to reach it breaks ties");
   const modeTabs = document.createElement("div");
   modeTabs.className = "endless-lb-tabs";
   const status = document.createElement("div");
@@ -34,7 +35,7 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
   status.setAttribute("role", "status");
   const list = document.createElement("div");
   list.className = "endless-lb-list";
-  list.setAttribute("aria-label", "Endless leaderboard entries");
+  list.setAttribute("aria-label", tr("Endless leaderboard entries"));
   const boardTabs = document.createElement("div");
   boardTabs.className = "endless-lb-tabs";
   panel.append(subtitle, boardTabs, modeTabs, status, list);
@@ -47,7 +48,7 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
   let requestSerial = 0;
 
   const showEmpty = (message: string) => {
-    status.textContent = message;
+    status.textContent = tr(message);
     list.replaceChildren();
   };
 
@@ -59,17 +60,17 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
       const retry = document.createElement("button");
       retry.type = "button";
       retry.className = "endless-lb-retry";
-      retry.textContent = "Try again";
+      retry.textContent = tr("Try again");
       retry.onclick = () => { void load(); };
       list.appendChild(retry);
       return;
     }
-    status.textContent = entries.length ? `${entries.length} of 25 records` : "No completed runs yet. Be the first to set a record!";
+    status.textContent = entries.length ? trMsg`${entries.length} of 25 records` : tr("No completed runs yet. Be the first to set a record!");
     if (!entries.length) return;
 
     const headings = document.createElement("div");
     headings.className = "endless-lb-headings";
-    headings.innerHTML = "<span>Rank</span><span>Player</span><span>Best</span><span>Army</span>";
+    headings.innerHTML = trHtml`<span>Rank</span><span>Player</span><span>Best</span><span>Army</span>`;
     list.appendChild(headings);
 
     for (const entry of entries) {
@@ -81,18 +82,18 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
       row.className = "endless-lb-row";
       const rank = document.createElement("span");
       rank.className = "endless-lb-rank";
-      rank.textContent = medal(entry.rank);
+      rank.textContent = tr(medal(entry.rank));
       const name = document.createElement("span");
       name.className = "endless-lb-name";
-      name.textContent = entry.name.trim() || "Player";
+      name.textContent = entry.name.trim() || tr("Player");
       const depth = document.createElement("span");
       depth.className = "endless-lb-depth";
       const tier = Math.ceil(Math.max(0, entry.deepestFloor) / ENDLESS_FIGHTS_PER_LOCATION);
-      depth.textContent = `T${tier} · Floor ${entry.deepestFloor}`;
+      depth.textContent = trMsg`T${tier} · Floor ${entry.deepestFloor}`;
       const armyToggle = document.createElement("button");
       armyToggle.type = "button";
       armyToggle.className = "endless-lb-army-toggle";
-      armyToggle.textContent = `Army (${entry.army.length})`;
+      armyToggle.textContent = trMsg`Army (${entry.army.length})`;
       armyToggle.setAttribute("aria-expanded", "false");
       row.append(rank, name, depth, armyToggle);
 
@@ -101,7 +102,7 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
       army.hidden = true;
       if (!entry.army.length) {
         const empty = document.createElement("p");
-        empty.textContent = "Army details unavailable for this record.";
+        empty.textContent = tr("Army details unavailable for this record.");
         army.appendChild(empty);
       } else {
         entry.army.forEach((member, index) => {
@@ -109,14 +110,14 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
           unit.className = "endless-lb-unit";
           const position = document.createElement("span");
           position.className = "endless-lb-position";
-          position.textContent = String(index + 1).padStart(2, "0");
+          position.textContent = tr(String(index + 1).padStart(2, "0"));
           const details = document.createElement("span");
           details.className = "endless-lb-unit-details";
           const species = document.createElement("strong");
-          species.textContent = friendlySpecies(member.species);
+          species.textContent = tr(friendlySpecies(member.species));
           const traits = document.createElement("span");
           const mutations = mutationLabelFor(member.species, member.mutation);
-          traits.textContent = `${mutations || "No mutations"} · ${VET_RANKS[Math.max(0, Math.min(VET_RANKS.length - 1, Math.floor(member.veterancy)))]}`;
+          traits.textContent = trMsg`${mutations || tr("No mutations")} · ${tr(VET_RANKS[Math.max(0, Math.min(VET_RANKS.length - 1, Math.floor(member.veterancy)))])}`;
           details.append(species, traits);
           unit.append(position, details);
           army.appendChild(unit);
@@ -125,7 +126,7 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
       armyToggle.onclick = () => {
         const expanded = armyToggle.getAttribute("aria-expanded") === "true";
         armyToggle.setAttribute("aria-expanded", String(!expanded));
-        armyToggle.textContent = expanded ? `Army (${entry.army.length})` : "Hide army";
+        armyToggle.textContent = expanded ? trMsg`Army (${entry.army.length})` : tr("Hide army");
         army.hidden = expanded;
       };
       card.append(row, army);
@@ -154,7 +155,7 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
       const tab = document.createElement("button");
       tab.type = "button";
       tab.className = "endless-lb-tab";
-      tab.textContent = label;
+      tab.textContent = tr(label);
       tab.setAttribute("aria-pressed", String(value === board));
       if (value === board) tab.classList.add("selected");
       tab.onclick = () => {
@@ -173,7 +174,7 @@ export function openEndlessLeaderboardPanel(hud: Hud): void {
       const tab = document.createElement("button");
       tab.type = "button";
       tab.className = "endless-lb-tab";
-      tab.textContent = label;
+      tab.textContent = tr(label);
       tab.setAttribute("aria-pressed", String(value === mode));
       if (value === mode) tab.classList.add("selected");
       tab.onclick = () => {

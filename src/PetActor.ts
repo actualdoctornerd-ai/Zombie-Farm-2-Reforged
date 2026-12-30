@@ -1,3 +1,4 @@
+import { motion } from "./motion";
 import { Assets, Container, Rectangle, Sprite, Texture } from "pixi.js";
 import type { PetAnimationDef, PetDef } from "./assets";
 import { BASE } from "./base";
@@ -108,7 +109,7 @@ export class PetActor {
       if (Math.abs(dx) > 0.1) this.sprite.scale.x = Math.abs(this.def.scale) * (dx > 0 ? -1 : 1);
     }
 
-    this.frameTime += dt;
+    if (motion.farm || this.moving) this.frameTime += dt;
     const seconds = Math.max(0.025, this.animation.frameSeconds);
     while (this.frameTime >= seconds) {
       this.frameTime -= seconds;

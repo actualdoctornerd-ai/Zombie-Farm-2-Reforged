@@ -2,6 +2,7 @@
 // model the farm uses (assets.zombieModels), with the SAME idle-tilt + leg-step
 // walk animation as ZombieUnit — just decoupled from the farm's field/pathing.
 // The scene positions it and tells it whether it's moving each frame.
+import { motion } from "../motion";
 import { Container, Rectangle, Sprite, type Texture } from "pixi.js";
 import { GameAssets, ZombieModel } from "../assets";
 import { slotOf } from "../zombie/mutations";
@@ -542,8 +543,10 @@ export class RaidActor {
     }
 
     this.t += dt;
-    this.specialHeadFx?.update(dt);
-    if (this.flipbook?.idle.length) {
+    // Battle Animations off: standing zombies hold still. Steps and attacks always play.
+    const animate = motion.battle || moving;
+    if (animate) this.specialHeadFx?.update(dt);
+    if (this.flipbook?.idle.length && animate) {
       // One loop for waiting and advancing alike; poseArms() overrides it with the
       // attack strip while a swing is in flight.
       const idle = this.flipbook.idle;
@@ -556,7 +559,7 @@ export class RaidActor {
       eye.sp.scale.y += (eye.baseScaleY * eyeTarget - eye.sp.scale.y) * eyeEase;
     }
     // Head tilt (rocks back/forth; faster while moving).
-    this.tiltPhase = advanceTilt(this.tiltPhase, dt, moving, ZOMBIE_TILT);
+    if (animate) this.tiltPhase = advanceTilt(this.tiltPhase, dt, moving, ZOMBIE_TILT);
     rotateHead(this.headParts, this.neck, tiltAngle(this.tiltPhase, moving, ZOMBIE_TILT));
 
     // Legs step while moving.

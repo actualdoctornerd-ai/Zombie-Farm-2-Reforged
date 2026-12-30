@@ -1,5 +1,6 @@
 // The HUD's save handlers: local save profiles (switch, create, rename, delete), farm
 // switching, save export/import and reset.
+import { saveLanguage, t as tr } from "../i18n";
 import { Hud } from "../hud";
 import { SaveManager } from "../save/SaveManager";
 import * as profiles from "../save/profiles";
@@ -47,6 +48,14 @@ export function createProfileHooks(deps: ProfileHooksDeps) {
     setPreferredPlayMode(destination);
     location.reload();
   };
+  deps.hud.onSetLanguage = async (selected) => {
+    // Settle commands before reloading. Language is a device preference.
+    await deps.economy?.flush();
+    deps.saveManager.flushCritical();
+    if (!saveLanguage(selected)) throw new Error("Language preference could not be saved.");
+    deps.saveManager.suspend();
+    location.reload();
+  };
   // Online has no full blob on this device (only presentation), so the file is
   // serialised from the live server-hydrated game. Settle the outbox first, or a
   // just-spent balance / just-harvested zombie would be missing from the copy.
@@ -55,21 +64,21 @@ export function createProfileHooks(deps: ProfileHooksDeps) {
     deps.saveManager.flushCritical();
     const raw = deps.saveManager.exportOnline();
     if (!raw) {
-      deps.hud.showToast("Online Farm could not be exported.");
+      deps.hud.showToast(tr("Online Farm could not be exported."));
       return;
     }
     deps.downloadSaveFile(raw, "online");
-    deps.hud.showToast("Online Farm exported. Load it with Local Farm's Import.");
+    deps.hud.showToast(tr("Online Farm exported. Load it with Local Farm's Import."));
   };
   deps.hud.onExportSave = deps.playMode === "local" ? () => {
     deps.saveManager.flushCritical();
     const raw = deps.saveManager.exportLocal();
     if (!raw) {
-      deps.hud.showToast("Local Farm could not be exported.");
+      deps.hud.showToast(tr("Local Farm could not be exported."));
       return;
     }
     deps.downloadSaveFile(raw, "local");
-    deps.hud.showToast("Local Farm backup exported.");
+    deps.hud.showToast(tr("Local Farm backup exported."));
   } : () => { void exportOnlineFarm(); };
   deps.hud.onImportLocal = deps.playMode === "local" ? (raw) => {
     if (!deps.saveManager.importLocal(raw)) return false;

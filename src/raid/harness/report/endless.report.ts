@@ -20,6 +20,7 @@ import { makeOwned } from "../../../zombie/types";
 import { MAX_VET_RANK } from "../../../zombie/traits";
 import { flyFight } from "../pilot";
 import { COMPETENT, EXPERT, makePilot, type PilotProfile } from "../pilots";
+import { HEAL_ABILITIES } from "../../../zombie/abilities";
 import type { ZombieDef } from "../../../assets";
 
 const ENV = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
@@ -55,7 +56,7 @@ function boonScore(run: EndlessRunState, b: EndlessBoon): number {
     case "drill-garden": return 10 * share("Garden");
     case "battering-ram": return 12 * share("Headless");
     case "bulwark": return 9 * share("Headless");
-    case "green-thumb": return share("Garden") > 0 ? 4 : 0;
+    case "green-thumb": return run.units.some((u) => u.abilities.some((a) => HEAL_ABILITIES.includes(a) || a === "lastLaugh")) ? 4 : 0;
     case "brute-force": return 12 * share("Large");
     case "frenzy": return 12 * share("Female");
     case "grit": return 8 * share("Regular");

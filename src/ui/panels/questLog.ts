@@ -1,6 +1,7 @@
 // Quest log: the list of active quests, a quest's detail page and its objective rows.
 // Takes the Hud instance as its first argument.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { QuestView } from "../../quest/types";
 import type { ObjectiveLine } from "../../quest/questProgress";
@@ -9,14 +10,14 @@ import { hollyQuestBoard } from "./hollyBoard";
 
 export function renderQuestLog(hud: Hud, panel: HTMLElement) {
   const heading = panel.querySelector("h2");
-  if (heading) heading.textContent = `Quests (${hud.questViews.length})`;
+  if (heading) heading.textContent = trMsg`Quests (${hud.questViews.length})`;
   panel.querySelector(".qlog-list")?.remove();
   const list = document.createElement("div");
   list.className = "qlog-list";
   if (!hud.questViews.length) {
     const empty = document.createElement("div");
     empty.className = "qlog-empty";
-    empty.textContent = "No active quests right now.";
+    empty.textContent = tr("No active quests right now.");
     list.appendChild(empty);
   }
   for (const q of hud.questViews) {
@@ -30,7 +31,7 @@ export function renderQuestLog(hud: Hud, panel: HTMLElement) {
     body.className = "qlog-body";
     const title = document.createElement("div");
     title.className = "qlog-title";
-    title.innerHTML = `<span>${q.title}</span><span class="qlog-prog">${done}/${q.objectives.length}</span>`;
+    title.innerHTML = trHtml`<span>${tr(q.title)}</span><span class="qlog-prog">${done}/${q.objectives.length}</span>`;
     body.appendChild(title);
     q.objectives.forEach((o, i) => body.appendChild(objectiveRow(hud, q.id, i, o, "qlog-obj")));
     if (q.reward) {
@@ -41,7 +42,7 @@ export function renderQuestLog(hud: Hud, panel: HTMLElement) {
       rewardIcon.alt = "";
       rewardIcon.onerror = () => { rewardIcon.style.visibility = "hidden"; };
       const rewardLabel = document.createElement("span");
-      rewardLabel.textContent = `Reward: ${q.reward.label}`;
+      rewardLabel.textContent = trMsg`Reward: ${tr(q.reward.label)}`;
       reward.append(rewardIcon, rewardLabel);
       // A few achievements pay a brain ON TOP of their XP. Shown as a second chip so
       // the headline reward keeps its usual shape.
@@ -51,7 +52,7 @@ export function renderQuestLog(hud: Hud, panel: HTMLElement) {
         bonusIcon.alt = "";
         bonusIcon.onerror = () => { bonusIcon.style.visibility = "hidden"; };
         const bonusLabel = document.createElement("span");
-        bonusLabel.textContent = q.bonus.label;
+        bonusLabel.textContent = tr(q.bonus.label);
         reward.append(bonusIcon, bonusLabel);
       }
       body.appendChild(reward);
@@ -66,19 +67,19 @@ export function renderQuestLog(hud: Hud, panel: HTMLElement) {
 
 export function renderQuestDetail(hud: Hud, panel: HTMLElement, q: QuestView) {
   const heading = panel.querySelector("h2");
-  if (heading) heading.textContent = q.title;
+  if (heading) heading.textContent = tr(q.title);
   panel.querySelectorAll(".qobj, .qtip, .qreward-title, .qreward").forEach((node) => node.remove());
   q.objectives.forEach((o, i) => panel.appendChild(objectiveRow(hud, q.id, i, o, "qobj")));
   if (q.tip) {
     const tip = document.createElement("p");
     tip.className = "qtip";
-    tip.textContent = q.tip;
+    tip.textContent = tr(q.tip);
     panel.appendChild(tip);
   }
   if (q.reward) {
     const heading = document.createElement("div");
     heading.className = "qreward-title";
-    heading.textContent = "Reward";
+    heading.textContent = tr("Reward");
     const reward = document.createElement("div");
     reward.className = "qreward";
     const icon = document.createElement("img");
@@ -86,7 +87,7 @@ export function renderQuestDetail(hud: Hud, panel: HTMLElement, q: QuestView) {
     icon.alt = "";
     icon.onerror = () => { icon.style.visibility = "hidden"; };
     const label = document.createElement("span");
-    label.textContent = q.reward.label;
+    label.textContent = tr(q.reward.label);
     reward.append(icon, label);
     // The brain a few achievements pay alongside their XP (see questBonusRewardInfo).
     if (q.bonus) {
@@ -95,7 +96,7 @@ export function renderQuestDetail(hud: Hud, panel: HTMLElement, q: QuestView) {
       bonusIcon.alt = "";
       bonusIcon.onerror = () => { bonusIcon.style.visibility = "hidden"; };
       const bonusLabel = document.createElement("span");
-      bonusLabel.textContent = q.bonus.label;
+      bonusLabel.textContent = tr(q.bonus.label);
       reward.append(bonusIcon, bonusLabel);
     }
     panel.append(heading, reward);
@@ -134,7 +135,7 @@ export function objectiveRow(hud: Hud, questId: string, index: number, o: Object
   toggle.className = "qobj-toggle";
   toggle.textContent = `${label} ${open ? "▾" : "▸"}`;
   toggle.setAttribute("aria-expanded", String(open));
-  toggle.title = open ? "Hide the list" : "Show each one";
+  toggle.title = open ? tr("Hide the list") : tr("Show each one");
   toggle.onclick = (event) => {
     event.stopPropagation();
     if (open) hud.expandedObjectives.delete(key);
@@ -148,7 +149,7 @@ export function objectiveRow(hud: Hud, questId: string, index: number, o: Object
     for (const d of o.detail) {
       const chip = document.createElement("span");
       chip.className = "qobj-chip" + (d.done ? " done" : "");
-      chip.textContent = `${d.done ? "✓ " : ""}${d.text} ${Math.min(d.count, d.total)}/${d.total}`;
+      chip.textContent = `${d.done ? "✓ " : ""}${tr(d.text)} ${Math.min(d.count, d.total)}/${d.total}`;
       list.appendChild(chip);
     }
     row.appendChild(list);

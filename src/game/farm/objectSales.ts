@@ -1,6 +1,7 @@
 // Selling objects: a placed object, items in the shed, and Received items, one at a time
 // or in bulk, online and offline.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import { PlaceableDef, canSellPlaceable } from "../../assets";
 import { takeStoredObject } from "../../storedObjectOwnership";
 import { describeStoredSale, planStoredSale } from "../../shedBulkSell";
@@ -56,7 +57,7 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
     }
     const c = tileCenter(o.oc, o.or);
     deps.objectPurchases.delete(id);
-    deps.floatText(c.x, c.y, `+${refund}g`);
+    deps.floatText(c.x, c.y, trMsg`+${refund}g`);
   };
 
   /** Gold ONE stored copy pays. Priced from what that exact copy cost — two Hedges
@@ -108,14 +109,14 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
     // the graveyard when it was stored), so selling it from here frees nothing.
     if (!def || !canSellObject(def)) return false;
     if (!instanceId) {
-      deps.hud.showToast("That item is no longer in your shed.");
+      deps.hud.showToast(tr("That item is no longer in your shed."));
       return false;
     }
     const refund = storedRefund(key, instanceId);
     if (!await deps.hud.confirmInGame(
-      `Sell ${def.name}?`,
-      `Sell this stored item for ${refund} gold? This cannot be undone.`,
-      `Sell +${refund}g`,
+      trMsg`Sell ${tr(def.name)}?`,
+      trMsg`Sell this stored item for ${refund} gold? This cannot be undone.`,
+      trMsg`Sell +${refund}g`,
     )) return false;
     if (!sellStoredLot({ key, instanceId, refund })) return false;
     deps.audio.play("sell");
@@ -132,14 +133,14 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
     if (deps.onlineGameplayBlocked()) return null;
     const plan = planShedSale(keys);
     if (!plan.lots.length) {
-      deps.hud.showToast("Those items are no longer in your shed.");
+      deps.hud.showToast(tr("Those items are no longer in your shed."));
       return null;
     }
     const what = describeStoredSale(plan.lots, (key) => deps.placeCatalog.get(key)?.name ?? key);
     if (!await deps.hud.confirmInGame(
-      `Sell ${plan.lots.length} stored item${plan.lots.length === 1 ? "" : "s"}?`,
-      `${what} — for ${plan.gold.toLocaleString()} gold. This cannot be undone.`,
-      `Sell +${plan.gold.toLocaleString()}g`,
+      trMsg`Sell ${plan.lots.length} stored item${plan.lots.length === 1 ? "" : tr("s")}?`,
+      trMsg`${what} — for ${plan.gold.toLocaleString()} gold. This cannot be undone.`,
+      trMsg`Sell +${plan.gold.toLocaleString()}g`,
     )) return null;
     // Each copy is re-checked against the shed as it is consumed — the dialog was
     // open long enough for a reconcile or another panel to move things — and a copy
@@ -152,14 +153,14 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
       sold++;
     }
     if (!sold) {
-      deps.hud.showToast("Those items are no longer in your shed.");
+      deps.hud.showToast(tr("Those items are no longer in your shed."));
       return null;
     }
     deps.audio.play("sell");
     const short = plan.lots.length - sold + plan.missing;
     deps.hud.showToast(
-      `Sold ${sold} item${sold === 1 ? "" : "s"} for ${gold.toLocaleString()} gold.` +
-      (short ? ` ${short} ${short === 1 ? "was" : "were"} no longer in your shed.` : "")
+      trMsg`Sold ${sold} item${sold === 1 ? "" : tr("s")} for ${gold.toLocaleString()} gold.${tr(
+      (short ? ` ${short} ${short === 1 ? "was" : "were"} no longer in your shed.` : ""))}`
     );
     return gold;
   };
@@ -171,9 +172,9 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
     if (!entry || !def || def.category === "functional") return false;
     const refund = sellRefund(def);
     if (!await deps.hud.confirmInGame(
-      `Sell ${def.name}?`,
-      `Sell this reward directly from Received for ${refund} gold? This cannot be undone.`,
-      `Sell +${refund}g`,
+      trMsg`Sell ${tr(def.name)}?`,
+      trMsg`Sell this reward directly from Received for ${refund} gold? This cannot be undone.`,
+      trMsg`Sell +${refund}g`,
     )) return false;
     if (deps.economy) {
       // One command, and deliberately not the claim-then-refund pair this used to be.
@@ -206,7 +207,7 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
     if (deps.onlineGameplayBlocked()) return null;
     const lots = receivedSaleLots(indices);
     if (!lots.length) {
-      deps.hud.showToast("Those rewards are no longer in Received.");
+      deps.hud.showToast(tr("Those rewards are no longer in Received."));
       return null;
     }
     const total = lots.reduce((a, l) => a + l.refund, 0);
@@ -214,9 +215,9 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
     for (const l of lots) tally.set(l.entry, (tally.get(l.entry) ?? 0) + 1);
     const what = [...tally].map(([name, n]) => (n > 1 ? `${n} × ${name}` : name)).join(", ");
     if (!await deps.hud.confirmInGame(
-      `Sell ${lots.length} reward${lots.length === 1 ? "" : "s"}?`,
-      `${what} — for ${total.toLocaleString()} gold. This cannot be undone.`,
-      `Sell +${total.toLocaleString()}g`,
+      trMsg`Sell ${lots.length} reward${lots.length === 1 ? "" : tr("s")}?`,
+      trMsg`${what} — for ${total.toLocaleString()} gold. This cannot be undone.`,
+      trMsg`Sell +${total.toLocaleString()}g`,
     )) return null;
     // Highest index first so each removal leaves the lower ones where they were, and
     // each is re-checked against the bucket (the dialog was open long enough for it
@@ -233,14 +234,14 @@ export function createObjectSales(deps: FarmObjectsDeps, shared: ObjectSalesShar
       sold++;
     }
     if (!sold) {
-      deps.hud.showToast("Those rewards could not be sold.");
+      deps.hud.showToast(tr("Those rewards could not be sold."));
       return null;
     }
     deps.audio.play("sell");
     const short = lots.length - sold;
     deps.hud.showToast(
-      `Sold ${sold} reward${sold === 1 ? "" : "s"} for ${gold.toLocaleString()} gold.` +
-      (short ? ` ${short} could not be sold.` : "")
+      trMsg`Sold ${sold} reward${sold === 1 ? "" : tr("s")} for ${gold.toLocaleString()} gold.${tr(
+      (short ? ` ${short} could not be sold.` : ""))}`
     );
     return gold;
   };

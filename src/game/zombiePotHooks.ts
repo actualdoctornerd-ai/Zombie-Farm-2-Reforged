@@ -1,5 +1,6 @@
 // The Zombie Pot's HUD handlers: its status, insta-grow, combining two zombies and
 // collecting the result.
+import { msg as trMsg, t as tr } from "../i18n";
 import { PlaceableDef, BoostDef } from "../assets";
 import { Field } from "../Field";
 import { ZombieField } from "../zombie/ZombieField";
@@ -76,7 +77,7 @@ export function createZombiePotHooks(deps: ZombiePotHooksDeps) {
     } else deps.state.useBoost(def.key);
     deps.audio.play("instaGrow");
     const point = deps.field.objectWorkPoint(potId);
-    if (point) deps.floatText(point.x, point.y - 48, "Ready!");
+    if (point) deps.floatText(point.x, point.y - 48, tr("Ready!"));
     deps.saveManager.save();
     return true;
   };
@@ -92,7 +93,7 @@ export function createZombiePotHooks(deps: ZombiePotHooksDeps) {
     if (deps.onlineGameplayBlocked()) return false;
     if (!deps.activePotId) return false;
     try { if (deps.economy) [idA, idB] = await deps.economy.settleUnitIds([idA, idB]); }
-    catch { deps.hud.showToast("Could not confirm those zombies. Please reconnect."); return false; }
+    catch { deps.hud.showToast(tr("Could not confirm those zombies. Please reconnect.")); return false; }
     const ok = deps.zombies.combine(idA, idB, potBaseMs(), deps.activePotId);
     if (ok) {
       deps.saveManager.flushCritical();
@@ -122,11 +123,11 @@ export function createZombiePotHooks(deps: ZombiePotHooksDeps) {
         deps.questBus.post(QuestEvent.CombinerHarvested, z.typeName, 1, deps.unitSubjectAliasesOf(z));
       }
       const c = tileCenter(z.col, z.row);
-      deps.floatText(c.x, c.y, z.mutation ? `${z.name}!` : z.name);
+      deps.floatText(c.x, c.y, z.mutation ? trMsg`${z.name}!` : z.name);
       // No toast naming the result: the Pot's ready view already shows the finished
       // zombie — portrait, name and inherited mutations — before it is collected.
       try { await deps.economy?.settleBeforeDependency(); }
-      catch { deps.hud.showToast("The combine result is waiting for the server to reconnect."); }
+      catch { deps.hud.showToast(tr("The combine result is waiting for the server to reconnect.")); }
       deps.zombies.confirmCombineCollection(targetPotId);
       deps.saveManager.flushCritical();
     } else if (deps.zombies.combineReadyFor(targetPotId) &&
@@ -135,7 +136,7 @@ export function createZombiePotHooks(deps: ZombiePotHooksDeps) {
       // ordinary "wait for a slot" refusal — the collection could not be handed to the
       // server (or its species no longer resolves). collectCombine has already put the
       // job back; say so rather than letting the button appear dead.
-      deps.hud.showToast("That combine could not be confirmed just now — it is still in the Pot. Try again in a moment.");
+      deps.hud.showToast(tr("That combine could not be confirmed just now — it is still in the Pot. Try again in a moment."));
     }
     return z ? z.name : null;
   };

@@ -1,7 +1,7 @@
 // Building the raid scene: loading the stage, background and perch, and creating every
 // layer before the fight starts. Split out of RaidScene.ts.
 import type { RaidScene } from "../RaidScene";
-import { RenderLayer, Rectangle, Sprite, Texture } from "pixi.js";
+import { Rectangle, Sprite, Texture } from "pixi.js";
 import { raidImage, zombiePortrait } from "../../assets";
 import { isEpicBossKey } from "../../epicBoss/combat";
 import { ALIEN_LASER_SPRITE, SimUnit } from "../BattleSim";
@@ -23,12 +23,6 @@ import { makeToken } from "./tokens";
 import { layout } from "./layout";
 import { buildMegaBot } from "./hazardViews";
 import { planThrownZombie } from "./effects";
-
-const DOOR_PLATES = new Set([
-  "fightBGFarm_barn.png", "fightBGCity_front.png", "fightBGPirate_front.png",
-  "fightBGNinja_front.png", "fightBGCircus_car_overlay.png", "fightBGPixel_front.png",
-  "fightBGHalloween2011_front.png",
-]);
 
 export async function build(scene: RaidScene) {
   // Stage: render EVERY level asset as its own parallax layer, positioned in the
@@ -52,28 +46,15 @@ export async function build(scene: RaidScene) {
     scene.stageLayer.addChild(sp);
   }
   computePerch(scene);
-  // The opaque pixels of the original front plate are the door jamb,
-  // arch, potted plant or car body. Keep its cutouts and antialiasing.
-  // Do not treat a full backdrop or the robot floor as a door.
-  scene.container.addChild(scene.bossBackLayer);
+  // Move the perch structure into a FRONT layer, with the boss layer just behind
+  // it: render order becomes backdrop → stage (bg) → boss → perch structure →
+  // ground tokens. So the boss stands behind the barn/silo (legs hidden by the
+  // roof) while enemies in the doorway still draw in front of the structure.
   if (scene.perchLayer) {
     scene.stageLayer.removeChild(scene.perchLayer.sp);
     scene.stageFrontLayer.addChild(scene.perchLayer.sp);
-    if (DOOR_PLATES.has(scene.perchLayer.asset.sprite) && !scene.bossFallsFromSky) {
-      scene.entranceLayer = scene.container.addChild(new RenderLayer({
-        sortableChildren: true, sortFunction: (a, b) => (a.parent?.zIndex ?? 0) - (b.parent?.zIndex ?? 0),
-      }));
-      scene.entranceLayer.eventMode = "none";
-    }
   }
-  scene.container.addChild(scene.stageFrontLayer);
-  // The eave covers the ninja's ear and the post covers the Count's
-  // cloak. Draw only the UI above these foreground pieces.
-  const plate = scene.perchLayer?.asset.sprite;
-  if (!scene.bossFallsFromSky && (plate === "fightBGNinja_front.png" || plate === "fightBGHalloween2011_front.png")) {
-    scene.roofBarLayer = scene.container.addChild(new RenderLayer());
-    scene.roofBarLayer.eventMode = "none";
-  }
+  scene.container.addChild(scene.bossBackLayer, scene.stageFrontLayer);
 
   // Enemy sprites: one composited actor per enemy type (farmhand/boss/…). Fall
   // back to the raid's flat enemy icon / boss portrait for types without one.

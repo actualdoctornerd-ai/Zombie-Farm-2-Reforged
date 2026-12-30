@@ -1,5 +1,6 @@
 // The Market's purchase handlers: buying objects to place, the shed's look, building
 // upgrades (shed, Mausoleum), Farm Size and ground climates.
+import { msg as trMsg, t as tr } from "../i18n";
 import { ensureObjectTextures, PlaceableDef, placeablePurchaseLimit, objectTint, type GameAssets } from "../assets";
 import { accountEndlessBestTier } from "../raid/endlessPerks";
 import { objectSkinOptions, resolveObjectSkin } from "../objectSkins";
@@ -136,7 +137,7 @@ export function createMarketHooks(deps: MarketHooksDeps) {
     }
     deps.audio.play("buy");
     deps.saveManager.save(); // persist the new size (server owns it; blob is an offline cache)
-    deps.hud.showToast(`Farm expanded to ${size}×${size}!`);
+    deps.hud.showToast(trMsg`Farm expanded to ${size}×${size}!`);
     deps.questBus.post(QuestEvent.ItemBought, up.name);
     return true;
   };
@@ -165,7 +166,7 @@ export function createMarketHooks(deps: MarketHooksDeps) {
     }
     deps.field.setClimate(c.terrain);
     deps.saveManager.save();
-    deps.hud.showToast(`${c.name} applied!`);
+    deps.hud.showToast(trMsg`${tr(c.name)} applied!`);
     deps.questBus.post(QuestEvent.ItemBought, c.name);
     deps.audio.play("buy");
     return true;
@@ -209,7 +210,7 @@ export function createMarketHooks(deps: MarketHooksDeps) {
     const o = deps.field.objectOriginOf(id);
     if (o) {
       const c = tileCenter(o.oc, o.or);
-      deps.floatText(c.x, c.y, `-${def.cost}${def.brainsNeeded ? "b" : "g"}`);
+      deps.floatText(c.x, c.y, trMsg`-${def.cost}${def.brainsNeeded ? tr("b") : tr("g")}`);
       deps.showPurchaseXp(xp, c);
     }
     deps.questBus.post(QuestEvent.ItemBought, def.name, 1, deps.objectAliases.get(def.key) ?? []);

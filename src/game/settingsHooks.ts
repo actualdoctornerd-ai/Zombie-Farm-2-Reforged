@@ -1,14 +1,16 @@
 // The Settings menu's live display options: night lighting, the farm background, zombie
 // appearance, and the raid boost counts the pickers show.
+import type { Application, Renderer } from "pixi.js";
 import { ZombieField } from "../zombie/ZombieField";
 import { Hud } from "../hud";
 import { SaveManager } from "../save/SaveManager";
-import { setFarmBackground, type FarmBackground, zombieAppearancePrefs, setZombieBodyColorMode, setShowZombieMutations } from "../prefs";
+import { setFarmBackground, setFrameRate, type FarmBackground, zombieAppearancePrefs, setZombieBodyColorMode, setShowZombieMutations } from "../prefs";
 import type { RaidManager } from "../raid/RaidManager";
 
 /** Everything this module reads from main()'s scope. Getters, so values are read live;
  *  the writable ones are variables main() still owns and this module assigns. */
 export interface SettingsHooksDeps {
+  readonly app: Application<Renderer>;
   readonly buildFoliage: () => void;
   displayedFarmBackground: FarmBackground;
   readonly hud: Hud;
@@ -24,6 +26,12 @@ export function createSettingsHooks(deps: SettingsHooksDeps) {
   // Night lighting toggle (Developer menu). Was the N key; now driven from the HUD.
   deps.hud.getNight = () => deps.isNight;
   deps.hud.onSetNight = (on) => deps.setNight(on);
+
+  // Frame rate (Settings): the ticker takes the new cap from its next frame.
+  deps.hud.onSetFrameRate = (rate) => {
+    setFrameRate(rate);
+    deps.app.ticker.maxFPS = Number(rate);
+  };
 
   // Farm Background picker (Settings): re-seed & rebuild the foliage ring live at
   // the new density — no reload, same spirit as the night toggle.

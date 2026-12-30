@@ -1,5 +1,6 @@
 // The HUD's account and social handlers: friends, friend requests, gifts, the Black Market,
 // sign-out and account deletion, offline and online, plus the boot-time inbox toasts.
+import { msg as trMsg, t as tr } from "../i18n";
 import { GameState } from "../GameState";
 import { Hud } from "../hud";
 import { SaveManager } from "../save/SaveManager";
@@ -307,12 +308,12 @@ export function createSocialHooks(deps: SocialHooksDeps) {
     // and inbox data remains on-demand when those menus open.
     void deps.hud.refreshInbox?.().then(() => {
       const n = deps.hud.getInbox?.().length ?? 0;
-      if (n) deps.hud.showToast(`You have ${n} gift${n === 1 ? "" : "s"} waiting! 🎁`);
+      if (n) deps.hud.showToast(trMsg`You have ${n} gift${n === 1 ? "" : "s"} waiting! 🎁`);
       deps.hud.refreshSocialBadges();
     }).catch(() => { /* best-effort toast; offline boot must not surface an error */ });
     void deps.hud.refreshRequests?.().then(() => {
       const n = deps.hud.getRequests?.().length ?? 0;
-      if (n) deps.hud.showToast(`You have ${n} friend request${n === 1 ? "" : "s"}! 👋`);
+      if (n) deps.hud.showToast(trMsg`You have ${n} friend request${n === 1 ? "" : "s"}! 👋`);
       deps.hud.refreshSocialBadges();
     }).catch(() => { /* best-effort toast; offline boot must not surface an error */ });
     void deps.hud.getBlackMarketFulfillments?.().then((rows) => {
@@ -322,8 +323,8 @@ export function createSocialHooks(deps: SocialHooksDeps) {
       // farm yet — so it names the toast whenever the batch contains one.
       const zombies = rows.filter((row) => row.awaitingClaim).length;
       if (zombies) deps.hud.showToast(zombies === 1
-        ? "A Black Market zombie is waiting for you! Visit the market to collect. 🧟"
-        : `${zombies} Black Market zombies are waiting for you! Visit the market to collect. 🧟`);
+        ? tr("A Black Market zombie is waiting for you! Visit the market to collect. 🧟")
+        : trMsg`${zombies} Black Market zombies are waiting for you! Visit the market to collect. 🧟`);
       else {
         // Name the money when the market is holding some: this toast used to promise a
         // "collect" that only dismissed a notice, because the payment had already landed.
@@ -339,10 +340,10 @@ export function createSocialHooks(deps: SocialHooksDeps) {
             ? `${entry.amount.toLocaleString()} gold`
             : `${entry.amount.toLocaleString()} brain${entry.amount === 1 ? "" : "s"}`);
         deps.hud.showToast(owed.length
-          ? `${owed.join(" and ")} from your Black Market sales are waiting! Visit the market to collect. 💰`
+          ? trMsg`${owed.join(" and ")} from your Black Market sales are waiting! Visit the market to collect. 💰`
           : n === 1
-            ? "One of your Black Market posts was fulfilled! Visit the market to collect. 💰"
-            : `${n} of your Black Market posts were fulfilled! Visit the market to collect. 💰`);
+            ? tr("One of your Black Market posts was fulfilled! Visit the market to collect. 💰")
+            : trMsg`${n} of your Black Market posts were fulfilled! Visit the market to collect. 💰`);
       }
     }).catch(() => { /* best-effort toast; a market-disabled server must not surface an error */ });
   }

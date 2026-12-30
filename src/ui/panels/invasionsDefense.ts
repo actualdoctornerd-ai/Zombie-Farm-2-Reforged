@@ -1,5 +1,6 @@
 // The friend-invasions panel's Defense tab and the defense formation editor.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { favoriteStar } from "../favoriteStar";
 import { markPrimary, openModal } from "../Modal";
@@ -30,31 +31,28 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
   const renderDefense = () => {
     const holder = document.createElement("div");
     holder.className = "pvp-list";
-    holder.textContent = "Loading your defense…";
+    holder.textContent = tr("Loading your defense…");
     shared.body.appendChild(holder);
     void (async () => {
       const view = await (hud.getPvpDefense?.() ?? Promise.resolve(null));
       if (!holder.isConnected) return;
       holder.innerHTML = "";
       if (!view) {
-        holder.textContent = "Couldn't load your defense — try again in a moment.";
+        holder.textContent = tr("Couldn't load your defense — try again in a moment.");
         return;
       }
       const formation = view.mode === "formation";
       const note = document.createElement("p");
       note.className = "rd-intro";
       note.textContent = formation
-        ? "When a friend invades, these zombies defend your farm — one of each kind, " +
-          "each with a job. Zombies play nice with each other, so no losses are permanent."
-        : "When a friend invades, these zombies defend your farm. " +
-          "Zombies play nice with each other, so no losses are permanent. " +
-          "Arrange your own line-up, or let the farm field its strongest automatically.";
+        ? trMsg`When a friend invades, these zombies defend your farm — one of each kind, each with a job. Zombies play nice with each other, so no losses are permanent.`
+        : trMsg`When a friend invades, these zombies defend your farm. Zombies play nice with each other, so no losses are permanent. Arrange your own line-up, or let the farm field its strongest automatically.`;
       holder.appendChild(note);
 
       if (view.error === "no_defense") {
         const empty = document.createElement("div");
         empty.className = "zr-empty";
-        empty.textContent = "You need at least one zombie before anyone can invade you.";
+        empty.textContent = tr("You need at least one zombie before anyone can invade you.");
         holder.appendChild(empty);
         return;
       }
@@ -66,15 +64,14 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
         const head = document.createElement("div");
         head.className = "zteam-nm";
         head.textContent = formation
-          ? `Your farm's defenders (${view.defense.defenders.length})`
+          ? trMsg`Your farm's defenders (${view.defense.defenders.length})`
           : view.defense.authored
-            ? `Your arranged defense (${view.defense.defenders.length})`
-            : `Auto defense: your strongest ${view.defense.defenders.length}`;
+            ? trMsg`Your arranged defense (${view.defense.defenders.length})`
+            : trMsg`Auto defense: your strongest ${view.defense.defenders.length}`;
         const sub = document.createElement("div");
         sub.className = "zteam-sub";
         sub.textContent =
-          `Tier ${view.defense.tier} ${shared.TIER_STARS(view.defense.tier)} defense. ` +
-          "Stronger defenders give more boosts — hold the farm and the reward is yours.";
+          trMsg`Tier ${view.defense.tier} ${shared.TIER_STARS(view.defense.tier)} defense. Stronger defenders give more boosts — hold the farm and the reward is yours.`;
         info.append(head, sub, formation
           ? shared.formationList(hud, view.defense.defenders)
           : shared.defenseStrip(hud, view.defense.defenders));
@@ -87,8 +84,8 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
       const edit = document.createElement("button");
       edit.className = "zbtn deploy";
       edit.textContent = formation
-        ? (view.defense?.authored ? "Choose defenders" : "Pick your defenders")
-        : (view.defense?.authored ? "Edit line-up" : "Arrange a line-up");
+        ? tr((view.defense?.authored ? "Choose defenders" : "Pick your defenders"))
+        : tr((view.defense?.authored ? "Edit line-up" : "Arrange a line-up"));
       edit.onclick = () => openDefenseEditor(hud, view.unitIds, formation, () => {
         shared.body.innerHTML = "";
         renderDefense();
@@ -99,7 +96,7 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
       if (view.defense && hud.onTestPvpDefense) {
         const test = document.createElement("button");
         test.className = "zbtn store";
-        test.textContent = "⚔ Test your defense";
+        test.textContent = tr("⚔ Test your defense");
         test.onclick = () => {
           shared.close();
           hud.onTestPvpDefense?.();
@@ -109,12 +106,12 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
       if (view.defense?.authored) {
         const auto = document.createElement("button");
         auto.className = "zbtn store";
-        auto.textContent = "Use strongest automatically";
+        auto.textContent = tr("Use strongest automatically");
         auto.onclick = async () => {
           auto.disabled = true;
           const err = await (hud.onSavePvpDefense?.([]) ?? Promise.resolve("offline"));
-          if (err) { hud.showToast("Couldn't update the defense."); auto.disabled = false; return; }
-          hud.showToast("Defense set to automatic — your strongest stand guard.");
+          if (err) { hud.showToast(tr("Couldn't update the defense.")); auto.disabled = false; return; }
+          hud.showToast(tr("Defense set to automatic — your strongest stand guard."));
           shared.body.innerHTML = "";
           renderDefense();
         };
@@ -168,15 +165,15 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
     }
 
     const title = document.createElement("h2");
-    title.textContent = "Arrange your defense";
+    title.textContent = tr("Arrange your defense");
     const counter = document.createElement("span");
     counter.className = "army-count";
     head.append(title, counter);
     const blurb = document.createElement("p");
     blurb.className = "zteam-note";
     blurb.textContent = formation
-      ? "One of each class — they each fill their own job."
-      : "They walk out in the order you pick.";
+      ? tr("One of each class — they each fill their own job.")
+      : tr("They walk out in the order you pick.");
     head.append(blurb);
 
     const save = document.createElement("button");
@@ -186,15 +183,15 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
     const refresh = () => {
       const n = selectedCount(order);
       const filled = new Set(order.filter(Boolean).map((id) => roleOf(id!)));
-      counter.textContent = formation ? `${n} / ${cap} jobs filled` : `${n} / ${cap} standing`;
+      counter.textContent = formation ? trMsg`${n} / ${cap} jobs filled` : trMsg`${n} / ${cap} standing`;
       counter.classList.toggle("short", !n);
       const empty = shared.DEFENSE_ROLES.filter((role) => !filled.has(role));
       if (formation) {
         blurb.textContent = empty.length === shared.DEFENSE_ROLES.length
-          ? "One of each class — they each fill their own job."
+          ? tr("One of each class — they each fill their own job.")
           : empty.length
-            ? `No one on: ${empty.map((role) => shared.ROLE_NAME[role]).join(", ")}.`
-            : "Every job filled — a full formation.";
+            ? trMsg`No one on: ${empty.map((role) => shared.ROLE_NAME[role]).join(", ")}.`
+            : tr("Every job filled — a full formation.");
       }
       for (const card of grid.querySelectorAll<HTMLElement>(".army-card")) {
         const id = card.dataset.id!;
@@ -205,16 +202,16 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
         // as taken so the one-per-class rule is visible before the click, not after.
         card.classList.toggle("taken", formation && at < 0 && !!role && filled.has(role));
         const tick = card.querySelector<HTMLElement>(".tick");
-        if (tick) tick.textContent = at >= 0 ? String(at + 1) : "";
+        if (tick) tick.textContent = at >= 0 ? tr(String(at + 1)) : "";
       }
-      save.textContent = n ? `Save defense of ${n}` : "Pick at least one";
+      save.textContent = n ? trMsg`Save defense of ${n}` : tr("Pick at least one");
       save.disabled = !n;
     };
 
     if (!roster.length) {
       const empty = document.createElement("div");
       empty.className = "zr-empty";
-      empty.textContent = "You do not own any zombies yet.";
+      empty.textContent = tr("You do not own any zombies yet.");
       grid.appendChild(empty);
     }
     // Any owned zombie can stand in the defense — resting ones included: the
@@ -240,14 +237,14 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
       nm.textContent = z.name;
       const ty = document.createElement("div");
       ty.className = "army-ty";
-      ty.textContent = z.typeName;
+      ty.textContent = tr(z.typeName);
       const job = document.createElement("div");
       job.className = "army-st pvp-job";
       const role = roleForGroup(z.group);
-      job.textContent = formation ? (role ? shared.ROLE_NAME[role] : "No job") : "";
+      job.textContent = formation ? (role ? shared.ROLE_NAME[role] : tr("No job")) : "";
       const where = document.createElement("div");
       where.className = "army-st zteam-where";
-      where.textContent = z.stored ? "Resting" : "On farm";
+      where.textContent = z.stored ? tr("Resting") : tr("On farm");
       const tick = document.createElement("span");
       tick.className = "tick";
       card.append(tick, por, nm, ty, job, where, favoriteStar(hudRef, z));
@@ -266,7 +263,7 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
 
     const strongest = document.createElement("button");
     strongest.className = "raid-quick";
-    strongest.textContent = formation ? "One of each class" : "Fill with current farm";
+    strongest.textContent = formation ? tr("One of each class") : tr("Fill with current farm");
     strongest.onclick = () => {
       if (!formation) {
         order = roster.filter((z) => !z.stored).slice(0, cap).map((z) => z.id);
@@ -285,7 +282,7 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
     };
     const clear = document.createElement("button");
     clear.className = "raid-quick";
-    clear.textContent = "Clear";
+    clear.textContent = tr("Clear");
     clear.onclick = () => { order = []; refresh(); };
 
     save.onclick = async () => {
@@ -295,12 +292,12 @@ export function createInvasionsDefense(hud: Hud, shared: InvasionsDefenseShared)
       const err = await (hudRef.onSavePvpDefense?.(ids) ?? Promise.resolve("offline"));
       if (err) {
         hudRef.showToast(err === "duplicate_class"
-          ? "Only one zombie of each class can stand — they each fill their own job."
-          : "Couldn't save the defense — try again in a moment.");
+          ? tr("Only one zombie of each class can stand — they each fill their own job.")
+          : tr("Couldn't save the defense — try again in a moment."));
         save.disabled = false;
         return;
       }
-      hudRef.showToast("Defense saved — that's the order they'll stand in.");
+      hudRef.showToast(tr("Defense saved — that's the order they'll stand in."));
       closeEditor();
       afterSave();
     };

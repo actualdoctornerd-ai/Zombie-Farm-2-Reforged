@@ -2,6 +2,7 @@
 // the farm and the shed, and listing, saving, renaming and deleting them. The rules are
 // in src/farmLayouts.ts.
 
+import { msg as trMsg, t as tr } from "../../i18n";
 import { turnFlip, ensureObjectTextures, PlaceableDef } from "../../assets";
 import { objectFootprint } from "../../Field";
 import { takeStoredObject } from "../../storedObjectOwnership";
@@ -130,11 +131,11 @@ export function createLayoutHooks(deps: FarmObjectsDeps, shared: LayoutHooksShar
         footprintTiles(item).some(({ col, row }) => !!deps.field.plotOriginAt(col, row))).length;
       const blocked = pending.length - onPlot;
       const skipped = plan.missing.length + plan.stuck.length;
-      return `Loaded "${layout.name}": ${placed} placed, ${stored} stored` +
-        (onPlot ? ` · ${onPlot} left in the shed — a plot covers their spot` : "") +
-        (blocked ? ` · ${blocked} left in the shed — something else is in the way` +
-          (toStore.length ? " (the shed filled up)" : "") : "") +
-        (skipped ? ` · ${skipped} skipped (no longer owned, or can't move)` : "") + ".";
+      return trMsg`Loaded "${layout.name}": ${placed} placed, ${stored} stored${
+        (onPlot ? trMsg` · ${onPlot} left in the shed — a plot covers their spot` : "") }${
+        (blocked ? trMsg` · ${blocked} left in the shed — something else is in the way` +
+          (toStore.length ? tr(" (the shed filled up)") : "") : "") }${
+        (skipped ? trMsg` · ${skipped} skipped (no longer owned, or can't move)` : "") }.`;
     } finally {
       layoutLoading = false;
     }

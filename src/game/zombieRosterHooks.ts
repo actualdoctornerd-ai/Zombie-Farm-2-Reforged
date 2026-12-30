@@ -1,5 +1,6 @@
 // The Zombies menu's HUD handlers: the roster, both Almanacs, renaming, storing,
 // deploying, locating and selling zombies, the Mausoleum upgrade, and saved Zombie Teams.
+import { msg as trMsg, t as tr } from "../i18n";
 import { ensureObjectTextures, PlaceableDef, ZombieDef, zombiePortrait, type GameAssets } from "../assets";
 import { Field, CropConfig } from "../Field";
 import { ZombieField } from "../zombie/ZombieField";
@@ -181,13 +182,13 @@ export function createZombieRosterHooks(deps: ZombieRosterHooksDeps) {
   deps.hud.onZombieStore = async (id) => {
     if (deps.onlineGameplayBlocked()) return;
     try { if (deps.economy) [id] = await deps.economy.settleUnitIds([id]); }
-    catch { deps.hud.showToast("Could not confirm that zombie. Please reconnect."); return; }
+    catch { deps.hud.showToast(tr("Could not confirm that zombie. Please reconnect.")); return; }
     if (deps.field.mausoleumId() && !deps.zombies.mausoleumFull && deps.zombies.store(id)) deps.economy?.submitRosterStatus(id, true);
   };
   deps.hud.onZombieDeploy = async (id) => {
     if (deps.onlineGameplayBlocked()) return;
     try { if (deps.economy) [id] = await deps.economy.settleUnitIds([id]); }
-    catch { deps.hud.showToast("Could not confirm that zombie. Please reconnect."); return; }
+    catch { deps.hud.showToast(tr("Could not confirm that zombie. Please reconnect.")); return; }
     if (deps.zombies.deploy(id)) deps.economy?.submitRosterStatus(id, false);
   };
   deps.hud.onZombieLocate = (id) => {
@@ -221,7 +222,7 @@ export function createZombieRosterHooks(deps: ZombieRosterHooksDeps) {
         if (settledTeams) deps.state.zombieTeams = settled;
       }
     } catch {
-      deps.hud.showToast("Could not confirm your zombies. Please reconnect.");
+      deps.hud.showToast(tr("Could not confirm your zombies. Please reconnect."));
       return null;
     }
     const plan = planTeamAssembly(members, deps.zombies.roster(), deps.state.zombieMax, deps.zombies.mausoleumCap);
@@ -266,9 +267,9 @@ export function createZombieRosterHooks(deps: ZombieRosterHooksDeps) {
   deps.hud.onZombieSell = async (id) => {
     if (deps.onlineGameplayBlocked()) return;
     try { if (deps.economy) [id] = await deps.economy.settleUnitIds([id]); }
-    catch { deps.hud.showToast("Could not confirm that zombie. Please reconnect."); return; }
+    catch { deps.hud.showToast(tr("Could not confirm that zombie. Please reconnect.")); return; }
     const z = deps.zombies.roster().find((r) => r.id === id);
-    if (!z) { deps.hud.showToast("That zombie is no longer available."); return; }
+    if (!z) { deps.hud.showToast(tr("That zombie is no longer available.")); return; }
     const def = deps.zombieDefs.get(z.key);
     const value = zombieSellValue(def?.cost ?? 0, !!def?.brainsNeeded);
     const p = deps.zombies.selectById(id); // deployed unit's world pos (null if stored)
@@ -280,6 +281,6 @@ export function createZombieRosterHooks(deps: ZombieRosterHooksDeps) {
     // locally as before.
     if (deps.state.onRosterSell) deps.state.onRosterSell(id, value);
     else deps.state.addGold(value);
-    if (p) deps.floatText(p.x, p.y, `+${value}g`);
+    if (p) deps.floatText(p.x, p.y, trMsg`+${value}g`);
   };
 }

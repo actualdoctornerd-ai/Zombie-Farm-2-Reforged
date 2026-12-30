@@ -1,6 +1,7 @@
 // Plant menu: the crop/zombie seed picker opened on an empty plot, and its cards.
 // Takes the Hud instance as its first argument.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { UI, magnifierButton } from "../hudHelpers";
 import { CropConfig } from "../../Field";
@@ -81,7 +82,7 @@ export function openPlantMenu(hud: Hud, onPick: (cfg: CropConfig) => void, opts?
   const mkScreen = (label: string, on: () => void) => {
     const b = document.createElement("button");
     b.className = "pm-screen";
-    b.textContent = label;
+    b.textContent = tr(label);
     b.onclick = () => {
       Object.values(screenBtns).forEach((x) => x.classList.remove("sel"));
       b.classList.add("sel");
@@ -97,7 +98,7 @@ export function openPlantMenu(hud: Hud, onPick: (cfg: CropConfig) => void, opts?
     const b = document.createElement("button");
     b.className = "pm-subtab";
     b.dataset.cat = cat;
-    b.textContent = cat.toUpperCase();
+    b.textContent = tr(cat.toUpperCase());
     b.onclick = () => { zcat = cat; showZombies(); };
     subtabs.appendChild(b);
   });
@@ -148,12 +149,12 @@ export function buildCard(hud: Hud, c: MenuCard, onPick: (c: MenuCard) => void, 
 
   const name = document.createElement("div");
   name.className = "pm-name";
-  name.textContent = c.name;
+  name.textContent = tr(c.name);
   // Zombies carry the same magnifier as their Market cards, so the picker opened
   // from a plot can show what a gravestone grows into before it is planted. It sits
   // beside the name here: this card's corners already hold the time/cost readouts.
   if (c.cfg.isZombie && c.zombie) {
-    const info = magnifierButton(`See ${c.name}'s card`, "See this zombie's card",
+    const info = magnifierButton(trMsg`See ${tr(c.name)}'s card`, "See this zombie's card",
       () => openCatalogZombieCard(hud, c));
     info.classList.add("pm-info");
     name.appendChild(info);
@@ -169,7 +170,7 @@ export function buildCard(hud: Hud, c: MenuCard, onPick: (c: MenuCard) => void, 
   right.className = "pm-right";
   if (c.sell !== undefined) {
     const s = document.createElement("span");
-    s.innerHTML = `<img src="${UI("topbar_money_icon.png")}">+${c.sell}`;
+    s.innerHTML = trHtml`<img src="${UI("topbar_money_icon.png")}">+${c.sell}`;
     right.appendChild(s);
   }
   // Plants only: zombie crops earn XP too, but growing one is about the unit you
@@ -178,11 +179,11 @@ export function buildCard(hud: Hud, c: MenuCard, onPick: (c: MenuCard) => void, 
   if (cardXp) {
     const x = document.createElement("span");
     x.className = "pm-xp";
-    x.innerHTML = `<img src="${UI("topbar_exp_icon.png")}">+${cardXp}`;
+    x.innerHTML = trHtml`<img src="${UI("topbar_exp_icon.png")}">+${cardXp}`;
     right.appendChild(x);
   }
   const t = document.createElement("span");
-  t.innerHTML = `<img src="${UI("icon_time.png")}">${c.timeLabel}`;
+  t.innerHTML = trHtml`<img src="${UI("icon_time.png")}">${tr(c.timeLabel)}`;
   if (c.cfg.noInstaGrow) t.appendChild(hud.noInstaGrowMark("card"));
   right.appendChild(t);
 
@@ -190,10 +191,10 @@ export function buildCard(hud: Hud, c: MenuCard, onPick: (c: MenuCard) => void, 
   cost.className = "pm-cost";
   // Locked cards show the requirement (level or grave) instead of a buyable cost.
   cost.innerHTML = levelLocked
-    ? `<span class="pm-lock">🔒 ${tierLocked ? c.tierUnlock!.hint : `Lvl ${c.level}`}</span>`
+    ? trHtml`<span class="pm-lock">🔒 ${tierLocked ? tr(c.tierUnlock!.hint) : trHtml`Lvl ${c.level}`}</span>`
     : graveLock
-      ? `<span class="pm-lock">🔒 ${c.cfg.unlockGrave} Grave</span>`
-      : `${c.cost}<img src="${UI(c.brains ? "topbar_brain_icon.png" : "topbar_money_icon.png")}">`;
+      ? trHtml`<span class="pm-lock">🔒 ${tr(c.cfg.unlockGrave)} Grave</span>`
+      : trHtml`${c.cost}<img src="${UI(c.brains ? "topbar_brain_icon.png" : "topbar_money_icon.png")}">`;
 
   card.append(name, port, right, cost);
   if (!locked) card.onclick = () => onPick(c);

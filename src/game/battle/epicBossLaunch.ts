@@ -1,4 +1,5 @@
 // Launching an Epic Boss fight and settling it, online or offline.
+import { msg as trMsg, t as tr } from "../../i18n";
 import { FESTIVE_OWL_ID } from "../../christmasEvent";
 import { abilitySlotUnlocked } from "../../lifeForce";
 import { Hud } from "../../hud";
@@ -40,7 +41,7 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
     const def = deps.selectEpicBoss(deps.state.epicBossRun?.bossId);
     const gate = deps.epicBoss.start(deps.state.epicBossRun, partyIds);
     if (!gate.ok) {
-      deps.hud.showToast("That Epic Boss event is no longer active.");
+      deps.hud.showToast(tr("That Epic Boss event is no longer active."));
       deps.syncEpicBossUi();
       return false;
     }
@@ -69,7 +70,7 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
         );
         if (settled.missingIds.length) {
           const names = settled.missingIds.map((id) => selectedNames.get(id) ?? "A selected zombie");
-          deps.hud.showToast(`${names.join(", ")} ${names.length === 1 ? "is" : "are"} no longer available. Your army was refreshed.`);
+          deps.hud.showToast(trMsg`${names.join(", ")} ${names.length === 1 ? tr("is") : tr("are")} no longer available. Your army was refreshed.`);
           deps.hud.refreshEpicBossArmy();
           return false;
         }
@@ -91,20 +92,20 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
         deps.state.setEpicBossRun(epicBossRunToClient(opened.event, opened.serverTime ?? Date.now()));
       } catch (error) {
         const code = errCode(error);
-        if (code === "insufficient_tokens") deps.hud.showToast("You need a Boss Token.");
-        else if (code === "insufficient_brains") deps.hud.showToast(`You need ${EPIC_BOSS_FIGHT_BRAIN_COST} brains.`);
-        else if (code === "battle_in_progress") deps.hud.showToast("Another battle is already in progress.");
-        else if (code === "bad_roster") deps.hud.showToast("One of those zombies is unavailable. Please choose your army again.");
-        else if (code === "no_concentration") deps.hud.showToast("You don't have a Concentration to spend.");
+        if (code === "insufficient_tokens") deps.hud.showToast(tr("You need a Boss Token."));
+        else if (code === "insufficient_brains") deps.hud.showToast(trMsg`You need ${EPIC_BOSS_FIGHT_BRAIN_COST} brains.`);
+        else if (code === "battle_in_progress") deps.hud.showToast(tr("Another battle is already in progress."));
+        else if (code === "bad_roster") deps.hud.showToast(tr("One of those zombies is unavailable. Please choose your army again."));
+        else if (code === "no_concentration") deps.hud.showToast(tr("You don't have a Concentration to spend."));
         else if (code === "stale_ruleset") {
           // Same refusal, same remedy as an invasion (see the raid launch path): this tab
           // predates the deployed Worker, so it would simulate the fight under different
           // rules than the replay. Nothing was charged — no token, no brain, no session —
           // and only a reload fixes it, so say so instead of "please reconnect".
-          deps.hud.showToast("The game has updated. Reload to keep fighting.", 6000);
+          deps.hud.showToast(tr("The game has updated. Reload to keep fighting."), 6000);
           promptReload("The game has updated. Reload to keep fighting.");
         }
-        else deps.hud.showToast("The Epic Boss fight could not be started. Please reconnect and try again.");
+        else deps.hud.showToast(tr("The Epic Boss fight could not be started. Please reconnect and try again."));
         return false;
       }
     } else {
@@ -118,11 +119,11 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
       // it at /epic-boss/start and echoed the result.
       if (spendConcentration) deps.state.useBoost(CONCENTRATION_KEY);
       if (payment === "token") {
-        if ((gate.run.tokenCount ?? 0) < 1) { deps.hud.showToast("You need a Boss Token."); return false; }
+        if ((gate.run.tokenCount ?? 0) < 1) { deps.hud.showToast(tr("You need a Boss Token.")); return false; }
         deps.state.setEpicBossRun({ ...gate.run, tokenCount: gate.run.tokenCount - 1 });
       } else {
         if (!deps.state.spendBrains(EPIC_BOSS_FIGHT_BRAIN_COST, "epic_boss_fight")) {
-          deps.hud.showToast(`You need ${EPIC_BOSS_FIGHT_BRAIN_COST} brains.`);
+          deps.hud.showToast(trMsg`You need ${EPIC_BOSS_FIGHT_BRAIN_COST} brains.`);
           return false;
         }
         deps.state.setEpicBossRun(gate.run);
@@ -187,7 +188,7 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
       onBrainRelease: (sourceKey) => deps.audio.brainForZombie(sourceKey),
       onZombieDeploy: (sourceKey) => deps.audio.brainForZombie(sourceKey),
       confirmRetreat: () => deps.hud.confirmInGame(
-        "Retreat from battle?", `This attempt will end and ${def.name} will escape.`, "Retreat"
+        tr("Retreat from battle?"), trMsg`This attempt will end and ${tr(def.name)} will escape.`, tr("Retreat")
       ),
       onFinish: (outcome, finalTick, inputs) => {
         // `granted` is supplied ONLINE, where the server has already rolled the brain and
@@ -263,7 +264,7 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
             for (const unit of server.newZombies) {
               if (!unit.received) deps.zombies.grantReward(unit.key, deps.walk.tile.col, deps.walk.tile.row, unit.id, unit.stored);
               rewardDrops.push(deps.rewardZombieDrop(unit));
-              deps.hud.showToast(`${deps.zombieDefs.get(unit.key)?.name ?? "Epic reward zombie"} joined your ${unit.received ? "Received storage" : unit.stored ? "Mausoleum" : "farm"}!`);
+              deps.hud.showToast(trMsg`${tr(deps.zombieDefs.get(unit.key)?.name ?? "Epic reward zombie")} joined your ${unit.received ? tr("Received storage") : unit.stored ? tr("Mausoleum") : tr("farm")}!`);
             }
             deps.economy?.adoptEpicBossResult(server);
             void deps.economy?.refreshAuthoritative().catch(() => { /* reconcile again on next settle */ });
@@ -296,7 +297,7 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
               ...rewardDrops,
             ], server.currency ?? { brains: 0, gold: 0 });
           }).catch(() => {
-            deps.hud.showToast("The fight result could not be verified. Reconnecting will recover it.");
+            deps.hud.showToast(tr("The fight result could not be verified. Reconnecting will recover it."));
             shared.abandonBattle();
             deps.flushQuestCompletions();
           });
@@ -336,7 +337,7 @@ export function createEpicBossLaunch(deps: BattleLaunchDeps, shared: EpicBossLau
       console.warn("[epic boss] battle scene failed to load", error);
       crumb("battle:failed", def.name);
       shared.abandonBattle();
-      deps.hud.showToast("The battle could not be loaded. This attempt was lost — reload and try again.", 6000);
+      deps.hud.showToast(tr("The battle could not be loaded. This attempt was lost — reload and try again."), 6000);
       void deps.economy?.refreshAuthoritative().catch(() => { /* recovered on the next sync */ });
     });
     return true;

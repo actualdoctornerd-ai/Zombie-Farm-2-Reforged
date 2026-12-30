@@ -1,6 +1,7 @@
 // Starting the online economy (an online farm only, never while visiting): the
 // EconomyClient, the sync badge, and applying the server's authoritative projections to
 // the field, roster, caps and HUD.
+import { msg as trMsg, t as tr } from "../i18n";
 import { ensureObjectTexture, objectAnimFiles, objectSpriteFiles, PlaceableDef, ZombieDef, zombiePortrait, type GameAssets } from "../assets";
 import { armyCapacityOf } from "../armyCapacity";
 import { shedCapacityOf } from "../shedCapacity";
@@ -100,8 +101,8 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
     // requests; the badge itself is the feedback (SAVING (n) → SYNCED as it lands).
     deps.hud.onSyncRequested = () => {
       const outcome = deps.economy!.syncNow();
-      if (outcome === "idle") deps.hud.showToast("Everything is synced.");
-      else if (outcome === "paused") deps.hud.showToast("Reconnecting to your farm…");
+      if (outcome === "idle") deps.hud.showToast(tr("Everything is synced."));
+      else if (outcome === "paused") deps.hud.showToast(tr("Reconnecting to your farm…"));
     };
     // This tab's JS and the deployed Worker disagree about the raid ruleset, so every
     // invasion would be refused at /raid/start. Tell the player up front — the fix is a
@@ -126,7 +127,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
       if (deps.field.markFertilized(oc, or)) {
         deps.zombies.animateFertilize(oc, or);
         const c = tileCenter(oc, or);
-        deps.floatText(c.x, c.y - 18, "Fertilized!");
+        deps.floatText(c.x, c.y - 18, tr("Fertilized!"));
       }
     };
     deps.economy.onFarmState = (farmState) => {
@@ -264,7 +265,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
       for (const orphan of noRoom) {
         if (rehomeWarned.has(orphan.instanceId)) continue;
         rehomeWarned.add(orphan.instanceId);
-        deps.hud.showToast(`No room to put your ${orphan.def.name} back — clear a space and it will reappear.`);
+        deps.hud.showToast(trMsg`No room to put your ${tr(orphan.def.name)} back — clear a space and it will reappear.`);
       }
       const homelessIds = new Set(noRoom.map((orphan) => orphan.instanceId));
       for (const orphan of orphans) if (!homelessIds.has(orphan.instanceId)) rehomeWarned.delete(orphan.instanceId);
@@ -296,8 +297,8 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
         // parents are ordinary roster units again and the reconcile below will show
         // them. Persist immediately so a reload cannot resurrect the phantom Pot.
         deps.hud.showToast(pots.retired.length > 1
-          ? "Some Zombie Pot combines could not be confirmed — those zombies are back on your farm."
-          : "That Zombie Pot combine could not be confirmed — your zombies are back on your farm.");
+          ? tr("Some Zombie Pot combines could not be confirmed — those zombies are back on your farm.")
+          : tr("That Zombie Pot combine could not be confirmed — your zombies are back on your farm."));
         deps.saveManager.flushCritical();
       }
       const hidden = new Set(deps.zombies.pendingPotParents().flatMap((pot) => [pot.parentAId, pot.parentBId]));
@@ -390,7 +391,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
     // and on the console so a screenshot names the branch.
     deps.economy.onGameplayUnavailable = (reason) => {
       deps.hud.setPlayStatus("online", "reconnecting");
-      deps.hud.showToast(`Online gameplay paused (${reason}) — reconnecting to your farm.`);
+      deps.hud.showToast(trMsg`Online gameplay paused (${reason}) — reconnecting to your farm.`);
       console.warn(`[zf] gameplay paused: ${reason} | ${deps.economy?.unavailableReason}`);
       // Also into the diagnostics buffer, which is what Settings > Diagnostics > Copy
       // hands to a bug report. The console line above is gone the moment the tab is
@@ -493,7 +494,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
         insufficient: "there are not enough funds", no_effect: "the game state changed",
         prior_command_failed: "an earlier related action failed",
       };
-      deps.hud.showToast(`${subject} was rolled back: ${reason[error] ?? error.replace(/_/g, " ")}.`);
+      deps.hud.showToast(trMsg`${subject} was rolled back: ${reason[error] ?? error.replace(/_/g, " ")}.`);
     };
     // A drag-paint stroke travels as ONE command, so a stroke the server only partly
     // accepted has no per-plot rejection to report. Summarise it instead — otherwise the
@@ -508,7 +509,7 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
         none_owned: "there was not enough Insta-Grow", no_effect: "there was nothing left to grow",
       };
       deps.hud.showToast(
-        `${plots} plot${plots === 1 ? "" : "s"} skipped: ${reason[error] ?? error.replace(/_/g, " ")}.`
+        trMsg`${plots} plot${plots === 1 ? "" : tr("s")} skipped: ${reason[error] ?? error.replace(/_/g, " ")}.`
       );
     };
     // The server rolled the Life Force harvest and some zombies did not grow. The client
@@ -519,12 +520,12 @@ export function createOnlineEconomy(deps: OnlineEconomyDeps) {
         const unit = deps.zombies.roster().find((u) => u.id === item.id);
         if (unit) deps.state.unrecordZombieGrown(unit.key);
         const at = deps.field.plotCenterOf(item.oc, item.or);
-        deps.floatText(at.x, at.y, "It didn't make it!", 0.42);
+        deps.floatText(at.x, at.y, tr("It didn't make it!"), 0.42);
       }
       deps.hud.showToast(
         failed.length === 1
-          ? "A zombie didn't make it. Raise your Life Force to protect your harvests."
-          : `${failed.length} zombies didn't make it. Raise your Life Force to protect your harvests.`
+          ? tr("A zombie didn't make it. Raise your Life Force to protect your harvests.")
+          : trMsg`${failed.length} zombies didn't make it. Raise your Life Force to protect your harvests.`
       );
     };
     void deps.economy.start();

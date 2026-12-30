@@ -102,6 +102,15 @@ describe("Treat (JackoZombie)", () => {
     expect(gone.hp).toBe(0);
   });
 
+  it("heals more under Green Thumb, like every other healing ability", () => {
+    const { sim, j, a } = party();
+    j.healMult = 1.2;
+    a.hp = Math.round(a.maxHp * 0.3);
+    const before = a.hp;
+    kill(sim, j);
+    expect(a.hp).toBe(before + Math.round(a.maxHp * LAST_LAUGH_HEAL_FRAC * 1.2));
+  });
+
   it("goes off when JackoZombie blows itself up with Explode Ver.2", () => {
     const { sim, j, a, e } = party();
     a.hp = Math.round(a.maxHp * 0.5);

@@ -4147,159 +4147,6 @@
    ]
   }
  },
- "FarmStageActorFarmhand": {
-  "attack:FarmhandPoke": {
-   "duration": 0.5,
-   "loop": true,
-   "timeBase": "source",
-   "damageTiming": 0.33,
-   "attackName": "FarmhandPoke",
-   "note": "Poke (5). Slide the fork along the shaft while the hand reaches forward from the shoulder.",
-   "tracks": [
-    {
-     "name": "breathe (free-running)",
-     "target": "root",
-     "channel": "y",
-     "wave": {
-      "amp": 0.6,
-      "cycles": 1,
-      "phase": 0
-     },
-     "free": {
-      "period": 4.488
-     }
-    },
-    {
-     "name": "head rock (free-running)",
-     "target": "head",
-     "channel": "rot",
-     "pivot": "neck",
-     "keys": [
-      [
-       0,
-       2.578
-      ],
-      [
-       0.3,
-       0
-      ],
-      [
-       0.6,
-       -2.578
-      ],
-      [
-       0.8,
-       0
-      ],
-      [
-       1,
-       2.578
-      ]
-     ],
-     "free": {
-      "period": 4
-     }
-    },
-    {
-     "name": "head flail",
-     "target": "head",
-     "channel": "x",
-     "ease": "linear",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.25,
-       -8
-      ],
-      [
-       0.5,
-       0
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "head dip",
-     "target": "head",
-     "channel": "y",
-     "ease": "linear",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.25,
-       1
-      ],
-      [
-       0.5,
-       0
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "extend hand",
-     "target": "arm.front.1",
-     "channel": "rot",
-     "pivot": "shoulder",
-     "ease": "linear",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.25,
-       45
-      ],
-      [
-       0.5,
-       0
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "level thrust",
-     "target": "arm.front.0",
-     "channel": "x",
-     "ease": "linear",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.25,
-       -30
-      ],
-      [
-       0.5,
-       0
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    }
-   ]
-  }
- },
  "FarmStageActorLumberjack": {
   "attack:LumberjackSpecial": {
    "duration": 0.5,
@@ -4705,10 +4552,10 @@
   "attack:LumberjackSlice": {
    "duration": 0.5,
    "loop": true,
-   "timeBase": "source",
+   "timeBase": "cycle",
    "damageTiming": 0.75,
    "attackName": "LumberjackSlice",
-   "note": "Slice (17). Rotate the axe fist at the elbow before carrying it with the sleeve. The blade passes through contact at 0.75 and continues down to 0.90.",
+   "note": "Generic procedural swing \u2014 the rig has no authored timeline.",
    "tracks": [
     {
      "name": "breathe (free-running)",
@@ -4755,18 +4602,158 @@
      }
     },
     {
-     "name": "head flail",
-     "target": "head",
+     "name": "body lunge",
+     "target": "root",
+     "channel": "x",
+     "ease": "smooth",
+     "keys": [
+      [
+       0.28,
+       0
+      ],
+      [
+       0.82,
+       -5
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "body wind-up",
+     "target": "root",
      "channel": "x",
      "ease": "linear",
      "keys": [
       [
-       0,
+       0.28,
        0
       ],
       [
-       0.5,
-       -8
+       0.303,
+       0.228
+      ],
+      [
+       0.325,
+       0.453
+      ],
+      [
+       0.348,
+       0.67
+      ],
+      [
+       0.37,
+       0.875
+      ],
+      [
+       0.393,
+       1.065
+      ],
+      [
+       0.415,
+       1.237
+      ],
+      [
+       0.438,
+       1.388
+      ],
+      [
+       0.46,
+       1.516
+      ],
+      [
+       0.483,
+       1.617
+      ],
+      [
+       0.505,
+       1.69
+      ],
+      [
+       0.528,
+       1.735
+      ],
+      [
+       0.55,
+       1.75
+      ],
+      [
+       0.573,
+       1.735
+      ],
+      [
+       0.595,
+       1.69
+      ],
+      [
+       0.618,
+       1.617
+      ],
+      [
+       0.64,
+       1.516
+      ],
+      [
+       0.663,
+       1.388
+      ],
+      [
+       0.685,
+       1.237
+      ],
+      [
+       0.708,
+       1.065
+      ],
+      [
+       0.73,
+       0.875
+      ],
+      [
+       0.753,
+       0.67
+      ],
+      [
+       0.775,
+       0.453
+      ],
+      [
+       0.798,
+       0.228
+      ],
+      [
+       0.82,
+       0
+      ],
+      [
+       0.843,
+       0
+      ],
+      [
+       0.865,
+       0
+      ],
+      [
+       0.888,
+       0
+      ],
+      [
+       0.91,
+       0
+      ],
+      [
+       0.933,
+       0
+      ],
+      [
+       0.955,
+       0
+      ],
+      [
+       0.978,
+       0
       ],
       [
        1,
@@ -4775,68 +4762,23 @@
      ]
     },
     {
-     "name": "head dip",
-     "target": "head",
-     "channel": "y",
-     "ease": "linear",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.5,
-       1
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "axe wrist",
-     "target": "arm.front.0",
-     "channel": "rot",
-     "pivot": "elbow",
-     "ease": "linear",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.6,
-       25
-      ],
-      [
-       0.9,
-       -85
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "lift and cut",
+     "name": "front arm chop",
      "target": "arm.front",
      "channel": "rot",
      "pivot": "shoulder",
-     "ease": "linear",
+     "ease": "smooth",
      "keys": [
       [
-       0,
+       0.28,
        0
       ],
       [
-       0.5,
-       150
+       0.604,
+       -48.701
       ],
       [
-       0.9,
-       0
+       0.82,
+       22.918
       ],
       [
        1,
@@ -4845,23 +4787,160 @@
      ]
     },
     {
-     "name": "rear arm counterweight",
+     "name": "back arm counter-swing",
+     "target": "arm.back",
+     "channel": "rot",
+     "pivot": "shoulder-back",
+     "ease": "smooth",
+     "keys": [
+      [
+       0.28,
+       0
+      ],
+      [
+       0.82,
+       -28.648
+      ],
+      [
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "name": "back arm wind-up",
      "target": "arm.back",
      "channel": "rot",
      "pivot": "shoulder-back",
      "ease": "linear",
      "keys": [
       [
-       0,
+       0.28,
        0
       ],
       [
-       0.5,
+       0.303,
+       1.309
+      ],
+      [
+       0.325,
+       2.595
+      ],
+      [
+       0.348,
+       3.837
+      ],
+      [
+       0.37,
+       5.013
+      ],
+      [
+       0.393,
+       6.104
+      ],
+      [
+       0.415,
+       7.09
+      ],
+      [
+       0.438,
+       7.955
+      ],
+      [
+       0.46,
+       8.684
+      ],
+      [
+       0.483,
+       9.264
+      ],
+      [
+       0.505,
+       9.685
+      ],
+      [
+       0.528,
+       9.941
+      ],
+      [
+       0.55,
+       10.027
+      ],
+      [
+       0.573,
+       9.941
+      ],
+      [
+       0.595,
+       9.685
+      ],
+      [
+       0.618,
+       9.264
+      ],
+      [
+       0.64,
+       8.684
+      ],
+      [
+       0.663,
+       7.955
+      ],
+      [
+       0.685,
+       7.09
+      ],
+      [
+       0.708,
+       6.104
+      ],
+      [
+       0.73,
+       5.013
+      ],
+      [
+       0.753,
+       3.837
+      ],
+      [
+       0.775,
+       2.595
+      ],
+      [
+       0.798,
+       1.309
+      ],
+      [
+       0.82,
        0
       ],
       [
-       0.9,
-       50
+       0.843,
+       0
+      ],
+      [
+       0.865,
+       0
+      ],
+      [
+       0.888,
+       0
+      ],
+      [
+       0.91,
+       0
+      ],
+      [
+       0.933,
+       0
+      ],
+      [
+       0.955,
+       0
+      ],
+      [
+       0.978,
+       0
       ],
       [
        1,
@@ -5369,58 +5448,10 @@
      ]
     },
     {
-     "name": "elbow extension",
-     "target": "arm.front.1",
-     "channel": "y",
-     "keys": [
-      [
-       0,
-       0
-      ],
-      [
-       0.9,
-       15.3
-      ],
-      [
-       1,
-       0
-      ]
-     ]
-    },
-    {
-     "name": "elbow follows upper arm",
-     "target": "arm.front.1",
-     "channel": "rot",
-     "pivot": "auto",
-     "keys": [
-      [
-       0,
-       90
-      ],
-      [
-       0.12,
-       0
-      ],
-      [
-       0.65,
-       180
-      ],
-      [
-       0.95,
-       -270
-      ],
-      [
-       1,
-       90
-      ]
-     ],
-     "posOnly": true
-    },
-    {
      "name": "secondary arm spin",
      "target": "arm.front.1",
      "channel": "rot",
-     "pivot": "self",
+     "pivot": "auto",
      "keys": [
       [
        0,

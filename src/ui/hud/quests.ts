@@ -1,5 +1,6 @@
 // The HUD's quest tracker: the quest cards, the periodic-quest button, the quest log and
 // a quest's detail. Split out of hud.ts.
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { QuestView, type QuestRewardInfo } from "../../quest/types";
 import { openModal, type ModalHandle } from "../Modal";
@@ -35,7 +36,7 @@ export function questCard(hud: Hud, q: QuestView): HTMLButtonElement {
   const card = document.createElement("button");
   card.className = "quest quest-entry";
   const done = q.objectives.filter((o) => o.done).length;
-  card.title = `${q.title} (${done}/${q.objectives.length})`; // hover summary
+  card.title = trMsg`${tr(q.title)} (${done}/${q.objectives.length})`; // hover summary
   const img = document.createElement("img");
   img.src = UI(q.icon);
   img.onerror = () => { img.style.visibility = "hidden"; }; // tolerate missing art
@@ -43,7 +44,7 @@ export function questCard(hud: Hud, q: QuestView): HTMLButtonElement {
   // Progress badge: completed objectives out of total.
   const badge = document.createElement("span");
   badge.className = "qbadge";
-  badge.textContent = `${done}/${q.objectives.length}`;
+  badge.textContent = trMsg`${done}/${q.objectives.length}`;
   card.appendChild(badge);
   card.onclick = () => openQuestDetail(hud, q);
   return card;
@@ -60,11 +61,11 @@ export function renderQuests(hud: Hud) {
   if (hud.questViews.length) {
     const more = document.createElement("button");
     more.className = "quest qmore";
-    more.title = "View all quests (Q)";
-    more.innerHTML = `<span class="qmore-glyph">☰</span>`;
+    more.title = tr("View all quests (Q)");
+    more.innerHTML = trHtml`<span class="qmore-glyph">☰</span>`;
     const badge = document.createElement("span");
     badge.className = "qbadge";
-    badge.textContent = String(hud.questViews.length);
+    badge.textContent = tr(String(hud.questViews.length));
     more.appendChild(badge);
     more.onclick = () => openQuestLog(hud);
     hud.questCol.appendChild(more);
@@ -84,9 +85,9 @@ export function renderPeriodicButton(hud: Hud) {
     (total, scope) => total + scope.quests.filter((q) => q.done && !q.claimed).length, 0);
   const button = document.createElement("button");
   button.className = "quest qperiodic" + (claimable ? " ready" : "");
-  button.title = claimable ? `${claimable} quest reward${claimable === 1 ? "" : "s"} to collect`
-    : "Daily & weekly quests";
-  button.setAttribute("aria-label", button.title);
+  button.title = claimable ? trMsg`${claimable} quest reward${claimable === 1 ? "" : tr("s")} to collect`
+    : tr("Daily & weekly quests");
+  button.setAttribute("aria-label", tr(button.title));
   const glyph = document.createElement("span");
   glyph.className = "qperiodic-glyph";
   glyph.textContent = "★";
@@ -97,7 +98,7 @@ export function renderPeriodicButton(hud: Hud) {
   if (claimable) {
     const badge = document.createElement("span");
     badge.className = "qbadge";
-    badge.textContent = String(claimable);
+    badge.textContent = tr(String(claimable));
     button.appendChild(badge);
   }
   button.onclick = () => hud.openPeriodicQuests();
@@ -130,7 +131,7 @@ export function openQuestLog(hud: Hud) {
   hud.questLogModal?.close();
   let handle!: ModalHandle;
   handle = openModal({
-    host: hud.el, panelClass: "questlog", title: "Quests",
+    host: hud.el, panelClass: "questlog", title: tr("Quests"),
     onClose: () => { if (hud.questLogModal === handle) hud.questLogModal = null; },
   });
   hud.questLogModal = handle;
@@ -144,7 +145,7 @@ export function openQuestDetail(hud: Hud, q: QuestView) {
   handle = openModal({
     host: hud.el,
     panelClass: "qdetail",
-    title: q.title,
+    title: tr(q.title),
     onClose: () => {
       if (hud.questDetailModal?.handle === handle) hud.questDetailModal = null;
     },
@@ -161,7 +162,7 @@ export function questUnlockLine(_hud: Hud, unlock: QuestRewardInfo, cls: string,
   icon.alt = "";
   icon.onerror = () => { icon.style.visibility = "hidden"; };
   const label = document.createElement("span");
-  label.textContent = `${prefix}: ${unlock.label}`;
+  label.textContent = `${tr(prefix)}: ${tr(unlock.label)}`;
   line.append(icon, label);
   return line;
 }

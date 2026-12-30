@@ -6,6 +6,7 @@
 //
 // Animation: the head group rocks back/forth, the legs step while moving, and the
 // whole rig translates along its path.
+import { motion } from "../motion";
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { GameAssets, MutationPart, ZombieModel } from "../assets";
 import { Field } from "../Field";
@@ -644,7 +645,7 @@ export class ZombieUnit {
       }
     } else if (this.walker.walking) {
       this.walker.advance(SPEED_PX * dt);
-    } else if (!this.sleeping) {
+    } else if (!this.sleeping && motion.farm) {
       // Napping units stay put; only wandering units pick a new destination.
       this.pauseMs -= dt * 1000;
       if (this.pauseMs <= 0) {
@@ -653,12 +654,15 @@ export class ZombieUnit {
       }
     }
     this.setEyesClosed(this.sleeping && !this.walker.walking);
-    this.tilt(dt, walking);
+    // Farm Animations off: a zombie finishes the walk it is on, then stands still. Its feet and
+    // arms still settle, so it never freezes mid-stride.
+    const animate = motion.farm || walking;
+    if (animate) this.tilt(dt, walking);
     this.legs(walking, dt);
     this.poseArms(walking, dt);
-    this.stepFlipbook(dt, walking);
+    if (animate) this.stepFlipbook(dt, walking);
     this.updateFarmEffects();
-    this.specialHeadFx?.update(dt);
+    if (animate) this.specialHeadFx?.update(dt);
     this.root.scale.set(this.renderScale * this.facing, this.renderScale);
     this.syncInvasionBubble();
     this.sync();

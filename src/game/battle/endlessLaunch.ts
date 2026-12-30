@@ -1,5 +1,6 @@
 // Endless Mode: the local or server engine, opening a run, each floor's fight, boss
 // choice, and ending or leaving a run.
+import { msg as trMsg, t as tr } from "../../i18n";
 import { raidImage } from "../../assets";
 import { abilitySlotUnlocked } from "../../lifeForce";
 import { setAccountEndlessBestTier } from "../../raid/endlessPerks";
@@ -143,7 +144,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
    *  button. */
   const goHomeFromEndless = () => {
     leaveEndlessStage();
-    deps.hud.showToast("Run saved. Resume it from Endless whenever you're ready.", 5000);
+    deps.hud.showToast(tr("Run saved. Resume it from Endless whenever you're ready."), 5000);
   };
   const END_RUN_BODY = "This ends the run for good: you keep your loot and the gold for every floor cleared, " +
     "and the next run starts over and costs its entry again.";
@@ -163,7 +164,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
       await settleEndlessDead(result);
     } catch (error) {
       leaveEndlessStage(); // never strand the player on a finished stage with no tally
-      deps.hud.showToast(error instanceof api.ApiError ? `Could not end run: ${error.code}` : "Could not end the Endless run. Reconnect and try again.", 7000);
+      deps.hud.showToast(error instanceof api.ApiError ? trMsg`Could not end run: ${error.code}` : tr("Could not end the Endless run. Reconnect and try again."), 7000);
     }
   };
   const chooseEndlessBoss = async (view: api.EndlessBossView, mode: EndlessMode) => {
@@ -173,7 +174,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
       void endlessApi.choose(sid, boon, curse, location, order).then((result) => {
         if (result.fight) launchEndlessFight(sid, result.fight, mode);
         else if (result.bossDraft) void chooseEndlessBoss(result as unknown as api.EndlessBossView, mode);
-      }).catch((error) => deps.hud.showToast(error instanceof api.ApiError ? `Could not save choices: ${error.code}` : "Could not save the boss choices. Your run is still saved."));
+      }).catch((error) => deps.hud.showToast(error instanceof api.ApiError ? trMsg`Could not save choices: ${error.code}` : tr("Could not save the boss choices. Your run is still saved.")));
     }, () => { void endEndlessRun(); }, goHomeFromEndless);
   };
   const stopOf = (fight: Record<string, unknown>) => fight as unknown as EndlessStop;
@@ -182,7 +183,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
     const wave = Number(rawFight.wave ?? 1);
     const location = rawFight.location as EndlessLocation;
     const stage = deps.assets.raids.find((item) => item.id === endlessLocationRaid[location]) ?? deps.assets.raids[0];
-    if (!stage) { deps.hud.showToast("Endless terrain could not be loaded."); return; }
+    if (!stage) { deps.hud.showToast(tr("Endless terrain could not be loaded.")); return; }
     // A boss floor is Dr. Groundhog on the location's stage: he is drawn exactly as in his
     // own Epic Boss fight (texture, animation strips, portrait, ground offset). Drawing only:
     // nothing here reaches the sim, which must match the server's (so no engage distance).
@@ -216,7 +217,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
       onZombieDeploy: (sourceKey) => deps.audio.brainForZombie(sourceKey),
       onVictory: () => deps.audio.playRaidVictory(),
       onDoOrDie: () => deps.audio.enterRaid("enrageBGM.mp3"),
-      confirmRetreat: () => deps.hud.confirmInGame("End this Endless run?", "Retreating ends the run. Gold for every cleared floor will be paid.", "End Run"),
+      confirmRetreat: () => deps.hud.confirmInGame(tr("End this Endless run?"), tr("Retreating ends the run. Gold for every cleared floor will be paid."), tr("End Run")),
       onFinish: (outcome, finalTick, inputs) => {
         // The server independently verifies the transcript and determines the result; the
         // client's own outcome supplies the tally's casualty count and who the player saw fall
@@ -258,7 +259,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
                   {
                     label: "End Run",
                     onClick: async () => {
-                      if (!await deps.hud.confirmInGame("End this Endless run?", END_RUN_BODY, "End Run")) return false;
+                      if (!await deps.hud.confirmInGame(tr("End this Endless run?"), END_RUN_BODY, tr("End Run"))) return false;
                       void endEndlessRun();
                     },
                   },
@@ -273,7 +274,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
               promptReload("The game has updated. Reload, then resume your run from Endless.");
               return;
             }
-            deps.hud.showToast(error instanceof api.ApiError ? `Endless result could not be saved (${error.code}). Resume to retry this floor.` : "Endless result could not be saved. Resume to retry this floor.", 8000);
+            deps.hud.showToast(error instanceof api.ApiError ? trMsg`Endless result could not be saved (${error.code}). Resume to retry this floor.` : tr("Endless result could not be saved. Resume to retry this floor."), 8000);
           });
         }, 0);
       },
@@ -285,7 +286,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
     }).catch((error) => {
       closeEndlessScene();
       recordDiagnostic({ at: Date.now(), kind: "error", where: "endless-battle", message: error instanceof Error ? error.message : String(error) });
-      deps.hud.showToast("Endless floor could not be loaded. Your saved run is ready to resume.", 7000);
+      deps.hud.showToast(tr("Endless floor could not be loaded. Your saved run is ready to resume."), 7000);
     });
   };
   const openEndless = async () => {
@@ -293,7 +294,7 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
     deps.hud.endlessFreeRun = false;
     try { active = await endlessApi.active(); } catch (error) {
       if (!(error instanceof api.ApiError) || error.status !== 404) {
-        deps.hud.showToast("Endless Mode is unavailable right now."); return;
+        deps.hud.showToast(tr("Endless Mode is unavailable right now.")); return;
       }
       deps.hud.endlessFreeRun = (error.body as { freeRunAvailable?: unknown } | undefined)?.freeRunAvailable === true;
     }
@@ -301,22 +302,22 @@ export function createEndlessLaunch(deps: BattleLaunchDeps, shared: EndlessLaunc
     endlessSessionId = hasActive ? active!.sessionId! : null;
     deps.hud.openEndlessHub(hasActive ? {
       sessionId: active!.sessionId!, mode: active!.mode!, wave: active!.wave!, stage: active!.stage!,
-      ...(active!.fight ? { stopLabel: endlessStopLabel(stopOf(active!.fight)) } : {}),
+      ...(active!.fight ? { stopLabel: endlessStopLabel(stopOf(active!.fight)).split(" · ").map((part) => tr(part)).join(" · ") } : {}),
     } : null, async (mode, ids, startTier, concentration) => {
       await deps.economy?.settleBeforeDependency();
       const selectedNames = new Map(deps.zombies.roster().map((z) => [z.id, z.name]));
       const settled = reconcilePartySelection(ids, deps.zombies.roster().filter((z) => !z.stored),
         (id) => deps.economy?.authoritativeUnitId(id) ?? id, deps.raids.partyView().cap);
-      if (settled.missingIds.length) { deps.hud.showToast(`${settled.missingIds.map((id) => selectedNames.get(id) ?? "A zombie").join(", ")} is no longer available. Choose your army again.`); return; }
+      if (settled.missingIds.length) { deps.hud.showToast(trMsg`${settled.missingIds.map((id) => selectedNames.get(id) ?? "A zombie").join(", ")} is no longer available. Choose your army again.`); return; }
       try {
         const started = await endlessApi.start(mode, settled.ids, startTier, concentration);
-        if (!started.ok || !started.sessionId || (!started.fight && !started.bossDraft)) { deps.hud.showToast(`Could not start Endless (${started.error ?? "unknown_error"}).`); return; }
+        if (!started.ok || !started.sessionId || (!started.fight && !started.bossDraft)) { deps.hud.showToast(trMsg`Could not start Endless (${started.error ?? "unknown_error"}).`); return; }
         endlessSessionId = started.sessionId;
         // The Concentration (and brain) left the server's inventory: show it.
         if (concentration) void deps.economy?.refreshAuthoritative().catch(() => undefined);
         if (started.fight) launchEndlessFight(started.sessionId, started.fight, mode);
         else void chooseEndlessBoss(started as unknown as api.EndlessBossView, mode);
-      } catch (error) { deps.hud.showToast(error instanceof api.ApiError ? `Could not start Endless (${error.code}).` : "Could not start Endless."); }
+      } catch (error) { deps.hud.showToast(error instanceof api.ApiError ? trMsg`Could not start Endless (${error.code}).` : tr("Could not start Endless.")); }
     }, () => {
       if (!active?.sessionId) return;
       if (active.stage === "boss-choice" && active.bossDraft) void chooseEndlessBoss(active as unknown as api.EndlessBossView, active.mode!);

@@ -285,11 +285,7 @@ const AUTHORED = {
   // Animation 14 — BroBot's two independent mechanical arm spins.
   BroBotAttack: [
     { name: "primary arm spin", target: "arm.front.0", channel: "rot", pivot: "auto", keys: [[0, 0], [0.05, 0], [0.65, 180], [0.95, -270], [1, 90]] },
-    // The elbow is 76.5 px below the upper arm anchor. Extend by 20% before
-    // orbiting the shoulder, then apply the forearm's own angle at the joint.
-    { name: "elbow extension", target: "arm.front.1", channel: "y", keys: [[0, 0], [0.9, 15.3], [1, 0]] },
-    { name: "elbow follows upper arm", target: "arm.front.1", channel: "rot", pivot: "auto", posOnly: true, keys: [[0, 0], [0.05, 0], [0.65, 180], [0.95, -270], [1, 90]] },
-    { name: "secondary arm spin", target: "arm.front.1", channel: "rot", pivot: "self", keys: [[0, 0], [0.01, 0], [0.61, 140], [0.96, -275], [1, 0]] },
+    { name: "secondary arm spin", target: "arm.front.1", channel: "rot", pivot: "auto", keys: [[0, 0], [0.01, 0], [0.61, 140], [0.96, -275], [1, 0]] },
     { name: "primary arm stretch x", target: "arm.front.0", channel: "scaleX", keys: [[0, 1], [0.9, 1.2], [1, 1]] },
     { name: "primary arm stretch y", target: "arm.front.0", channel: "scaleY", keys: [[0, 1], [0.9, 1.2], [1, 1]] },
     { name: "back arm", target: "arm.back", channel: "rot", pivot: "auto", keys: [[0, 0], [0.9, 10], [1, -20]] },
@@ -419,16 +415,6 @@ function enemyClips(key, model, combat) {
       keys: [[0, rad(ARM_PUNCH_DROOP)], [1, rad(ARM_PUNCH_DROOP)]],
     });
   }
-  // The captain's painted pose has both hooks aloft. Match the relaxed
-  // shoulders in EnemyActor for both free-running clips.
-  if (key === "PirateStageActorBoss") {
-    for (const tracks of [idleTracks, moveTracks]) {
-      tracks.push(
-        { name: "front hook at rest", target: "arm.front", channel: "rot", pivot: "shoulder", keys: [[0, -93], [1, -93]] },
-        { name: "back hook at rest", target: "arm.back", channel: "rot", pivot: "auto", keys: [[0, -57], [1, -57]] },
-      );
-    }
-  }
   clips.move = { duration: TILT_PERIOD_MOVE, loop: true, timeBase: "free", tracks: moveTracks };
 
   // --- attack(s): one clip per named attack the rig actually swings ---
@@ -460,28 +446,18 @@ function enemyClips(key, model, combat) {
 
   // --- boss throw + boss ability ---
   // RaidScene maps the perched boss's 0..1 wind-up straight onto the swing
-  // window. The roof poses for the farm, office and ship replace the
-  // generic lunge, independently of the ground attack clips.
+  // window, so both reuse the generic envelope on their own clock.
   if (isBoss) {
     // RaidScene feeds the renderer `atkProg = REST_FRAC + SWING_FRAC x swing`, so the
     // clip's own 0..1 IS the engine's swing parameter u. `simProgress` records that
     // mapping so the hit marker — and src/rigClips.test.ts — can follow it back.
-    const farm = key === "FarmStageActorBoss";
-    const office = key === "CityStageActorBoss";
-    const throwTracks = farm ? [
-      { name: "front arm follow-through", target: "arm.front", channel: "rot", pivot: "shoulder", keys: [[0, 0], [0.25, 130], [1, 0]] },
-    ] : key === "PirateStageActorBoss" ? [
-      { name: "front hook toss", target: "arm.front", channel: "rot", pivot: "shoulder", keys: [[0, -93], [0.68, -25], [1, -93]] },
-      { name: "back hook at rest", target: "arm.back", channel: "rot", pivot: "auto", keys: [[0, -57], [1, -57]] },
-    ] : office ? clone(idleTracks.filter(t => t.target === "arm.front"))
-      : genericTracks(model, key, THROW_DAMAGE_TIMING, (u) => u, 1);
     clips.throw = {
       duration: THROW_WINDOW_S, loop: true, timeBase: "windup",
       damageTiming: THROW_DAMAGE_TIMING,
       simProgress: { rest: REST_FRAC, span: SWING_FRAC, uSpan: 1 },
-      note: farm ? "The arm follows through after release." : office
-        ? "The window hides both arms until the boss walks out." : "Perched boss throw.",
-      tracks: persistentTracks(model, hasHead, hasLegs, "").concat(throwTracks),
+      note: "Perched boss throw: the arm cocks and swings, releasing the projectile at the hit mark.",
+      tracks: persistentTracks(model, hasHead, hasLegs, "")
+        .concat(genericTracks(model, key, THROW_DAMAGE_TIMING, (u) => u, 1)),
     };
     if ((combat.bossActions || []).length) {
       clips.ability = {
@@ -490,7 +466,7 @@ function enemyClips(key, model, combat) {
         simProgress: { rest: REST_FRAC, span: 0.64, uSpan: WALL_SPAN },
         note: "Boss special (wall summon): a slow raise/hold across the authored cast time.",
         tracks: persistentTracks(model, hasHead, hasLegs, "")
-          .concat(office ? clone(throwTracks) : genericTracks(model, key, WALL_DAMAGE_TIMING, (u) => u / WALL_SPAN, WALL_SPAN)),
+          .concat(genericTracks(model, key, WALL_DAMAGE_TIMING, (u) => u / WALL_SPAN, WALL_SPAN)),
       };
     }
   }

@@ -1,3 +1,4 @@
+import { t as tr } from "./i18n";
 // Every "how long until" the HUD shows. Three precisions, each picked for how often the
 // text is redrawn and how long the wait can be.
 
@@ -20,17 +21,17 @@ export function fmtCooldown(ms: number): string {
  *  happened ("resets in 0m" for its last minute). */
 export function fmtWait(ms: number, roundDown = false): string {
   const minutes = Math.max(0, (roundDown ? Math.floor : Math.ceil)(ms / 60_000));
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return tr(`${minutes}m`);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
-  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  if (hours < 24) return tr(`${hours}h ${String(minutes % 60).padStart(2, "0")}m`);
+  return tr(`${Math.floor(hours / 24)}d ${hours % 24}h`);
 }
 
 /** "45s" / "3m 20s" / "2h 5m" — a short job ticking down in an open panel (the
  *  combiner, a crop's info card). */
 export function fmtTimer(ms: number): string {
   const s = Math.ceil(ms / 1000);
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
-  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+  if (s < 60) return tr(`${s}s`);
+  if (s < 3600) return tr(`${Math.floor(s / 60)}m ${s % 60}s`);
+  return tr(`${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`);
 }

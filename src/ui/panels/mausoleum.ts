@@ -1,6 +1,7 @@
 // Mausoleum (stored zombies) and the picker that chooses a zombie to store.
 // Takes the Hud instance as its first argument.
 
+import { html as trHtml, msg as trMsg, t as tr } from "../../i18n";
 import type { Hud } from "../../hud";
 import { openModal } from "../Modal";
 import { keepScroll, remember } from "../viewState";
@@ -32,10 +33,10 @@ export function openMausoleum(hud: Hud) {
     const cap = hud.getMausoleumCap?.() ?? 0;
     head.innerHTML = "";
     const title = document.createElement("h2");
-    title.textContent = "Mausoleum";
+    title.textContent = tr("Mausoleum");
     const cnt = document.createElement("span");
     cnt.className = "zr-total";
-    cnt.textContent = `${stored.length} / ${cap} stored`;
+    cnt.textContent = trMsg`${stored.length} / ${cap} stored`;
     head.append(title, cnt);
     const view = recallRosterView(MAUSOLEUM_VIEW_KEY, stored);
     const filtered = isNarrowing(view);
@@ -43,7 +44,7 @@ export function openMausoleum(hud: Hud) {
     if (filtered) {
       const sub = document.createElement("span");
       sub.className = "zr-sub";
-      sub.textContent = ` · ${shown.length} shown`;
+      sub.textContent = trMsg` · ${shown.length} shown`;
       cnt.appendChild(sub);
     }
     if (stored.length > 1) {
@@ -69,9 +70,8 @@ export function openMausoleum(hud: Hud) {
         const slot = document.createElement("div");
         slot.className = "zr-card zr-slot-empty";
         slot.innerHTML =
-          `<div class="zr-por zr-por-empty"><span class="zr-plus">+</span></div>` +
-          `<div class="zr-name">Empty</div>`;
-        slot.title = "Store a zombie from the farm";
+          trHtml`<div class="zr-por zr-por-empty"><span class="zr-plus">+</span></div><div class="zr-name">Empty</div>`;
+        slot.title = tr("Store a zombie from the farm");
         slot.onclick = () => pickZombieToStore(hud, render);
         grid.appendChild(slot);
       }
@@ -83,8 +83,8 @@ export function openMausoleum(hud: Hud) {
     const teams = document.createElement("button");
     teams.className = "zbtn store";
     const savedTeams = hud.getTeams?.().length ?? 0;
-    teams.textContent = savedTeams ? `Teams (${savedTeams})` : "Teams";
-    teams.title = "Save and swap farm line-ups";
+    teams.textContent = savedTeams ? trMsg`Teams (${savedTeams})` : tr("Teams");
+    teams.title = tr("Save and swap farm line-ups");
     teams.onclick = () => openTeamsPanel(hud, render);
     foot.appendChild(teams);
 
@@ -93,7 +93,7 @@ export function openMausoleum(hud: Hud) {
     if (next) {
       const button = document.createElement("button");
       button.className = "zbtn deploy";
-      button.textContent = `Upgrade to ${next.slots} slots — ${next.cost}${next.brains ? "b" : "g"}`;
+      button.textContent = trMsg`Upgrade to ${next.slots} slots — ${next.cost}${next.brains ? tr("b") : tr("g")}`;
       button.onclick = async () => {
         button.disabled = true;
         if (await hud.confirmPurchase(next.name, next.cost, next.brains)) {
@@ -120,7 +120,7 @@ export function pickZombieToStore(hud: Hud, afterStore: () => void) {
   wrap.className = "zroster";
   const head = document.createElement("div");
   head.className = "zr-head";
-  head.innerHTML = `<h2>Store a Zombie</h2><span class="zr-total">Tap one to store</span>`;
+  head.innerHTML = trHtml`<h2>Store a Zombie</h2><span class="zr-total">Tap one to store</span>`;
   const grid = document.createElement("div");
   grid.className = "zr-grid";
   wrap.append(head, grid);
@@ -129,7 +129,7 @@ export function pickZombieToStore(hud: Hud, afterStore: () => void) {
   if (!onFarm.length) {
     const e = document.createElement("div");
     e.className = "zr-empty";
-    e.textContent = "No zombies on the farm to store.";
+    e.textContent = tr("No zombies on the farm to store.");
     grid.appendChild(e);
     return;
   }

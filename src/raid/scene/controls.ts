@@ -1,5 +1,6 @@
 // The raid HUD controls: focus bubble, ability strip, team bars, the judge's sign and
 // bubble panels, the bubble bot and the retreat button. Split out of RaidScene.ts.
+import { t as tr } from "../../i18n";
 import type { RaidScene } from "../RaidScene";
 import { Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
 import { raidImage } from "../../assets";
@@ -177,9 +178,7 @@ export function buildTeamBars(scene: RaidScene) {
     wrap.addChild(bar, fill);
     const label = new Text({
       text: "",
-      // Leave room for the final digit when the system fallback has
-      // wider glyphs than the canvas text measurement on Windows.
-      style: { fontFamily: ["Arial", "sans-serif"], padding: 4, fontSize: 16, fontWeight: "700", fill: 0xffffff },
+      style: { fontFamily: "sans-serif", fontSize: 16, fontWeight: "700", fill: 0xffffff },
     });
     label.y = 21;
     wrap.addChild(label);
@@ -202,7 +201,7 @@ export function buildTeamBars(scene: RaidScene) {
   scene.roundLabel.anchor.set(0.5, 0);
   scene.container.addChild(scene.roundLabel);
   scene.doOrDieBanner = new Text({
-    text: "DO OR DIE",
+    text: tr("DO OR DIE"),
     style: {
       fontFamily: "sans-serif", fontSize: 64, fontWeight: "900", fill: 0xff2a2a,
       stroke: { color: 0x14181f, width: 8 }, letterSpacing: 4,
@@ -416,7 +415,7 @@ export function tapSignBubble(scene: RaidScene, option: number) {
  *  In playback it is "End Replay": close the viewer, nothing to concede. */
 export function buildRetreatButton(scene: RaidScene) {
   const label = new Text({
-    text: scene.playback ? "✕ End Replay" : "⚑ Retreat",
+    text: scene.playback ? tr("✕ End Replay") : tr("⚑ Retreat"),
     style: { fontFamily: "sans-serif", fontSize: 14, fontWeight: "700", fill: 0xffffff },
   });
   label.position.set(12, 6);

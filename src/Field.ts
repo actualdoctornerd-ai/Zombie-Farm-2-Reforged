@@ -2,6 +2,7 @@
 // happens on PLOTS — 4x4 tile blocks that can be placed FREELY anywhere a 4x4 area
 // is available (not on a fixed lattice). A plot cycles through soil states:
 //   plowed -> planted -> (grows) -> harvest -> dirt (crop) / hole (zombie) -> re-till.
+import { motion } from "./motion";
 import { Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import {
   canMirrorObject, GameAssets, normalizeTurn, PlaceableDef, turnCount, turnFlip,
@@ -578,7 +579,7 @@ export class Field {
     // and advance animated decor. Both ride the one pass over the objects.
     const dtMs = dt * 1000;
     for (const o of this.objects.values()) {
-      if (o.anim && advanceObjectAnim(o.anim, dtMs, this.playAnimationSound))
+      if (o.anim && advanceObjectAnim(o.anim, dtMs, this.playAnimationSound, motion.farm))
         applyObjectAnim(this, o.sprite, o.anim);
       if (!o.def.harvestValue || o.ready || now < o.readyAt) continue;
       o.ready = true;

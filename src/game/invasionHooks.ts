@@ -1,5 +1,6 @@
 // The invasion and Epic Boss wiring: the RaidManager, the HUD's raid cards and status,
 // and starting, ending and syncing an Epic Boss event.
+import { msg as trMsg, t as tr } from "../i18n";
 import type { EpicBossDef } from "../epicBoss/types";
 import { epicRunEndsAt, HOLLY_CROP_KEY } from "../christmasEvent";
 import { ZombieDef, type GameAssets } from "../assets";
@@ -69,8 +70,8 @@ export function createInvasionHooks(deps: InvasionHooksDeps) {
       grantZombie: (key) => {
         const name = deps.zombieDefs.get(key)?.name ?? "Rare zombie";
         deps.hud.showToast(deps.grantEarnedZombie(key)
-          ? `${name} joined your farm!`
-          : `${name} was sent to Received.`);
+          ? trMsg`${name} joined your farm!`
+          : trMsg`${name} was sent to Received.`);
       },
       placedCount: (key) => deps.field.placedCount(key),
     },
@@ -206,7 +207,7 @@ export function createInvasionHooks(deps: InvasionHooksDeps) {
     const def = selectEpicBoss(bossId);
     const unlockLevel = epicBossUnlockLevel(def);
     if (deps.state.level < unlockLevel) {
-      deps.hud.showToast(`${def.name} unlocks at level ${unlockLevel}.`);
+      deps.hud.showToast(trMsg`${tr(def.name)} unlocks at level ${unlockLevel}.`);
       return false;
     }
     if (deps.onlineFarm) {
@@ -229,10 +230,10 @@ export function createInvasionHooks(deps: InvasionHooksDeps) {
         return true;
       } catch (error) {
         const code = errCode(error);
-        deps.hud.showToast(code === "locked" ? `${def.name} unlocks at level ${unlockLevel}.`
-          : code === "insufficient_brains" ? `You need ${def.costBrains} brains.`
-          : code === "gameplay_unavailable" || code === "offline" ? "Reconnecting to the farm serverâ€¦"
-          : "The Epic Boss event could not be started.");
+        deps.hud.showToast(code === "locked" ? trMsg`${tr(def.name)} unlocks at level ${unlockLevel}.`
+          : code === "insufficient_brains" ? trMsg`You need ${def.costBrains} brains.`
+          : code === "gameplay_unavailable" || code === "offline" ? tr("Reconnecting to the farm serverâ€¦")
+          : tr("The Epic Boss event could not be started."));
         return false;
       }
     }
@@ -260,8 +261,8 @@ export function createInvasionHooks(deps: InvasionHooksDeps) {
         deps.state.setEpicBossRun(epicBossRunToClient(ended.event, ended.serverTime ?? Date.now()));
       } catch (error) {
         const code = errCode(error);
-        deps.hud.showToast(code === "inactive" ? "That Epic Boss event has already ended."
-          : "The Epic Boss event could not be ended.");
+        deps.hud.showToast(code === "inactive" ? tr("That Epic Boss event has already ended.")
+          : tr("The Epic Boss event could not be ended."));
         return false;
       }
     } else {
