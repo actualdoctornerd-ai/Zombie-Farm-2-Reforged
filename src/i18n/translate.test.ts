@@ -70,7 +70,7 @@ describe("translation at the display boundary", () => {
     expect(msg`Sent ${3} gift${"s"}!`).toBe("送出了3份礼物！");
     expect(msg`${"s"} sent you ${"脑子"}!`).toBe("s送给你脑子！");
     expect(t("Win 3 invasions")).toBe("赢得3次入侵");
-    expect(t(" · 36% with a Brain Ticket")).toBe(" ·使用脑子门票时为36%");
+    expect(t(" · 36% with a Brain Ticket")).toBe(" ·使用精英入侵券时为36%");
   });
 
   it("searches both canonical English names and the player's displayed language", () => {

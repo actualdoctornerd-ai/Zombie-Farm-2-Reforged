@@ -97,7 +97,7 @@ export function confirmFriendAction(hud: Hud, friend: Friend, action: "remove" |
   cancel.onclick = () => close();
   const confirm = document.createElement("button");
   confirm.className = "zbtn sell";
-  confirm.textContent = action === "block" ? tr("Block") : tr("Remove");
+  confirm.textContent = action === "block" ? tr("Block friend") : tr("Remove");
   markPrimary(confirm); // Enter confirms
   confirm.onclick = async () => {
     confirm.disabled = true;

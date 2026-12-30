@@ -165,7 +165,7 @@ export function createFriendsList(hud: Hud, shared: FriendsListShared) {
         });
         const block = document.createElement("button");
         block.className = "prof-btn del fr-block";
-        block.textContent = tr("Block");
+        block.textContent = tr("Block friend");
         block.title = trMsg`Block ${f.name} (removes them and stops future requests/gifts)`;
         block.onclick = () => shared.confirmFriendAction(hud, f, "block", async () => {
           await hud.onBlockFriend?.(f.id);

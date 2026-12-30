@@ -6,7 +6,8 @@ import { newFarmStats } from "../stats";
 import { obtainHint } from "../zombie/almanac";
 import { mutationLabelFor, mutationTipText } from "../zombie/mutationDisplay";
 import type { ZombieDef } from "../assets";
-import { useMessages } from "./translate";
+import { badgeSummary } from "../social/badges";
+import { matchesLocalizedText, message, t, useMessages } from "./translate";
 import original from "./locales/zh-CN.json";
 import extra from "./locales/zh-CN-extra.json";
 
@@ -14,6 +15,27 @@ afterEach(() => useMessages("en", {}));
 const chinese = () => useMessages("zh-CN", { ...original, ...extra });
 
 describe("localized display paths", () => {
+  it("distinguishes species, tickets and quest targets without changing a player's name", () => {
+    chinese();
+    expect(t("Flower Zombie")).toBe("花花僵尸");
+    expect(t("Green Flower Ticket")).toBe(t("Green Flower Zombie") + "种植券");
+    expect(t("Plant one Green Flower Zombie!")).toContain(t("Green Flower Zombie"));
+    expect(t("Harvest 8 Zombots")).toContain(t("Zombot"));
+    expect(new Set(["Zombot", "Zombie Bot", "Robo Zombie"].map(key => t(key))).size).toBe(3);
+    expect(matchesLocalizedText("Green Flower Zombie", "绿色花花")).toBe(true);
+    expect(matchesLocalizedText("Green Flower Zombie", "green flower")).toBe(true);
+    expect(message("{0} sent you {1}!", "Green Flower Zombie", t("Brains"))).toBe("Green Flower Zombie送给你脑子！");
+  });
+
+  it("localizes the individual social notifications before composing a tooltip", () => {
+    chinese();
+    expect(t("Block")).toBe("格挡");
+    expect(t("Block friend")).toBe("屏蔽好友");
+    const pending = { gifts: 1, requests: 2, invaded: true };
+    expect(badgeSummary(pending)).toBe("1份礼物待领取，2条好友申请，你的农场被入侵了");
+    expect(badgeSummary({ ...pending, gifts: 3, requests: 0 }, "friends")).toBe("3份礼物待领取");
+  });
+
   it("draws localized work bars while keeping queued job kinds canonical", () => {
     for (const language of ["zh-CN", "en"] as const) {
       if (language === "zh-CN") chinese();
@@ -37,7 +59,7 @@ describe("localized display paths", () => {
         const bar = field.labelLayer.children[0] as Container;
         const label = bar.children.find(child => child instanceof Text) as Text;
         const labels = language === "zh-CN"
-          ? { till: "犁", plant: "种植", harvest: "收获", harvestTree: "收获" }
+          ? { till: "翻地", plant: "种植", harvest: "收获", harvestTree: "收获" }
           : { till: "Plow", plant: "Plant", harvest: "Harvest", harvestTree: "Harvest" };
         expect(label.text).toBe(labels[kind]);
         expect(jobs.serializePending()?.jobs[0].kind).toBe(kind);

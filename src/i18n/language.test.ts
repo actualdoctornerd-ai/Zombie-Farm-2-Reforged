@@ -45,8 +45,11 @@ describe("device language", () => {
     expect(getLanguage()).toBe("zh-CN");
     expect(document.documentElement.lang).toBe("zh-CN");
     expect(t("Language")).toBe("语言");
-    expect(t("Zombie Pot")).toBe("僵尸花盆");
+    expect(t("Zombie Pot")).toBe("僵尸合成锅");
+    expect(t("Flower Zombie Pot")).toBe("僵尸花盆");
+    expect(t("Green Flower Zombie")).toBe("绿色花花僵尸");
     await initLanguage("en");
     expect(t("Settings")).toBe("Settings");
+    expect(t("Green Flower Zombie")).toBe("Green Flower Zombie");
   });
 });
