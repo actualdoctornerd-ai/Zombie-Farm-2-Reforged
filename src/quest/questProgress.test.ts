@@ -71,12 +71,12 @@ describe("gauge readings", () => {
     ])).toBe(2);
   });
 
-  it("counts discovered basics and specials together, skipping unclassed and undiscovered keys", () => {
-    const classOf = (key: string) =>
-      ({ Regular: "basic", Zyborg: "basic", Pirate: "special" } as Record<string, "basic" | "special">)[key];
-    expect(almanacZombieCount({ Regular: 3, Zyborg: 1, Pirate: 1, Tomatohead: 2, Zero: 0 }, classOf)).toBe(3);
-    expect(almanacZombieCount(null, classOf)).toBe(0);
-    expect(almanacZombieCount([1, 2], classOf)).toBe(0);
+  it("counts discovered species plus owned ones once each, skipping unlisted keys", () => {
+    const listed = (key: string) => ["Regular", "Zyborg", "Pirate"].includes(key);
+    expect(almanacZombieCount({ Regular: 3, Zyborg: 1, Tomatohead: 2, Pirate: 0 }, listed)).toBe(2);
+    expect(almanacZombieCount({ Regular: 3 }, listed, ["Regular", "Pirate", "Pirate", "Tomatohead"])).toBe(2);
+    expect(almanacZombieCount(null, listed, ["Zyborg"])).toBe(1);
+    expect(almanacZombieCount([1, 2], listed)).toBe(0);
   });
 });
 

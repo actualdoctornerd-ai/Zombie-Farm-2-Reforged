@@ -8,7 +8,7 @@ import { encodeReceivedZombie } from "../../src/zombie/receivedReward";
 import { EPIC_PRIZE_SELL, RAID_DROP_SELL } from "../../src/awardSellValue";
 import plantRows from "../../public/assets/plants.json";
 import zombieRows from "../../public/assets/zombies.json";
-import { OMNI_FARMER_QUEST_ID, omniAlmanacClassifier, type AlmanacClassRow } from "../../src/quest/omniFarmer";
+import { OMNI_FARMER_QUEST_ID, almanacSpeciesTest, type AlmanacSpeciesRow } from "../../src/quest/omniFarmer";
 import { CROP_UNLOCKS, PRIZE_CROPS, type CropUnlock } from "../../src/cropUnlocks";
 import {
   applyCommandBatch,
@@ -2107,11 +2107,13 @@ describe("protocol v3 command engine", () => {
       applyQuestEvents(balance, quests, [{ type: INVASION_WIN, subject: "Zombies vs Lawyers" }]);
       expect(quests.completed).toContain(OMNI_FARMER_QUEST_ID);
     });
-    const classOf = omniAlmanacClassifier(zombieRows as AlmanacClassRow[]);
+    const listed = almanacSpeciesTest(zombieRows as AlmanacSpeciesRow[]);
+    const ofCategory = (category: string) => (zombieRows as AlmanacSpeciesRow[])
+      .filter((z) => listed(z.key) && z.category === category);
     /** A discovery map holding `basics` basic and `specials` special species. */
     const almanac = (basics: number, specials: number) => () => Object.fromEntries([
-      ...(zombieRows as { key: string }[]).filter((z) => classOf(z.key) === "basic").slice(0, basics),
-      ...(zombieRows as { key: string }[]).filter((z) => classOf(z.key) === "special").slice(0, specials),
+      ...ofCategory("normal").slice(0, basics),
+      ...ofCategory("special").slice(0, specials),
     ].map((z) => [z.key, 1]));
 
     it("tracks the 24 non-seasonal crops unlocked by level 44", () => {
@@ -2148,6 +2150,18 @@ describe("protocol v3 command engine", () => {
       const read = vi.fn(almanac(30, 20));
       applyCommandBatch(low, commands({ type: "writer.claim" }), { now: 1, almanacDiscovered: read });
       expect(read).not.toHaveBeenCalled();
+    });
+
+    it("counts a zombie already in the roster before its Almanac entry has been saved", () => {
+      // The reported "50/50, then 49/50 after a refresh": the harvest reached the server and
+      // the Almanac save did not.
+      const state = readyState(50);
+      const newest = ofCategory("special")[19].key;
+      state.roster.push({ id: "fresh", key: newest, mutation: 0, invasions: 0, stored: false });
+      const done = applyCommandBatch(state, commands({ type: "writer.claim" }), {
+        now: 1, almanacDiscovered: almanac(30, 19),
+      });
+      expect(done.state.quests.completed).toContain(OMNI_FARMER_QUEST_ID);
     });
 
     it("counts a stored item as not placed, and a copy of an item only once", () => {

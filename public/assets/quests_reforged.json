@@ -542,7 +542,7 @@
     "id": "20018",
     "title": "Omni-Farmer",
     "messageComplete": "Every crop grown, every corner decorated, fifty zombies catalogued. The Market has a bigger farm for you, and a Green Flower Zombie that never stays down.",
-    "tip": "Crops and elite invasions count from the moment this quest appears. Items and Almanac zombies count whenever you reach them. Almanac zombies are the Green, Blue, Red, Silver and Obsidian gravestones plus specials from Epic Bosses, invasions and the Market's special gravestones. Tap the crop line to see each crop.",
+    "tip": "Crops and elite invasions count from the moment this quest appears. Items and Almanac zombies count whenever you reach them. Every zombie your Zombie Almanac shows as discovered counts. Tap the crop line to see each crop.",
     "sprite": "Icon_Quest_HarvestVegetables.png",
     "levelRequired": 44,
     "prerequisiteQuest": -1,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { call, commandBody, grantBalance, grantRoster, signIn, uniqueSub, xpForLevel } from "./helpers";
 import { RAID_RULESET_VERSION } from "../../../src/raid/replay";
 import zombieRows from "../../../public/assets/zombies.json";
-import { OMNI_FARMER_QUEST_ID, omniAlmanacClassifier, type AlmanacClassRow } from "../../../src/quest/omniFarmer";
+import { OMNI_FARMER_QUEST_ID, almanacSpeciesTest, type AlmanacSpeciesRow } from "../../../src/quest/omniFarmer";
 import { QUEST_DEFINITIONS } from "../../src/questCatalog";
 
 // Omni-Farmer's prize end to end (owner, 2026-11-11; ruleset 90): the Green Flower Ticket
@@ -71,8 +71,8 @@ describe("Omni-Farmer prize", () => {
 
   it("reads the Almanac gauge from the saved presentation on the next command batch", async () => {
     const s = await level44("gf-almanac");
-    const classOf = omniAlmanacClassifier(zombieRows as AlmanacClassRow[]);
-    const counted = (zombieRows as { key: string }[]).filter((z) => classOf(z.key)).map((z) => z.key);
+    const listed = almanacSpeciesTest(zombieRows as AlmanacSpeciesRow[]);
+    const counted = (zombieRows as { key: string }[]).filter((z) => listed(z.key)).map((z) => z.key);
     const gaugeIndex = QUEST_DEFINITIONS[OMNI_FARMER_QUEST_ID].requirements
       .findIndex((r) => r.gauge === "almanacZombies");
     const progressAfter = async (n: number, batch: string) => {

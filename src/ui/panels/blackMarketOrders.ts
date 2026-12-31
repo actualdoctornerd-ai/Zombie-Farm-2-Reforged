@@ -90,8 +90,8 @@ export function createBlackMarketOrders(hud: Hud, shared: BlackMarketOrdersShare
         const mutationText = order.kind === "BUY_ZOMBIE"
           ? order.mutationRequired
             ? trMsg`Requested mutations: ${blackMarketMutationRequirementLabel(order.mutationRequired, tr)}`
-            : trMsg`Requested mutation: ${order.mutated ? tr("Any mutation")
-              : shared.cardFor(order.zombieKey)?.zombie?.mutation ? "No extra mutations" : "None"}`
+            : trMsg`Requested mutation: ${order.mutationAny ? tr("Mutated or not") : order.mutated ? tr("Any mutation")
+              : shared.cardFor(order.zombieKey)?.zombie?.mutation ? tr("No extra mutations") : tr("None")}`
           : trMsg`Mutated: ${order.mutated
             ? `${tr("Yes")}${order.mutation ? ` — ${mutationLabelFor(order.zombieKey, order.mutation)}` : ""}`
             : tr("No")}${order.invasions ? ` · ${tr(veterancy(order.invasions))}` : ""}`;
@@ -108,7 +108,7 @@ export function createBlackMarketOrders(hud: Hud, shared: BlackMarketOrdersShare
           ? ""
           : order.expiresAt <= serverNow
             ? tr(" · EXPIRED — free a farm or Mausoleum slot to take this zombie back")
-            : ` · expires in ${fmtWait(order.expiresAt - serverNow)}`;
+            : trMsg` · expires in ${fmtWait(order.expiresAt - serverNow)}`;
         marketCard.classList.toggle(
           "bm-expired", order.expiresAt !== undefined && order.expiresAt <= serverNow
         );

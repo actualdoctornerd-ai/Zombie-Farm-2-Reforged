@@ -123,7 +123,7 @@ export function renderQuestDetail(hud: Hud, panel: HTMLElement, q: QuestView) {
 export function objectiveRow(hud: Hud, questId: string, index: number, o: ObjectiveLine, cls: string): HTMLElement {
   const row = document.createElement("div");
   row.className = cls + (o.done ? " done" : "");
-  const label = `${o.done ? "✓" : "◆"} ${o.text}  (${Math.min(o.count, o.total)}/${o.total})`;
+  const label = `${o.done ? "✓" : "◆"} ${tr(o.text)}  (${Math.min(o.count, o.total)}/${o.total})`;
   if (!o.detail?.length) {
     row.textContent = label;
     return row;

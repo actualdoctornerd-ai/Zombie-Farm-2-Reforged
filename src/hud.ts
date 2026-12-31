@@ -748,7 +748,7 @@ export class Hud {
   }) => Promise<BlackMarketListResponse>) | null = null;
   onCreateBlackMarketOrder: ((input:
     | { kind: "SELL_ZOMBIE"; unitId: string; price: number; currency: BlackMarketCurrency }
-    | { kind: "BUY_ZOMBIE"; zombieKey: string; mutated: boolean; mutationRequired?: number;
+    | { kind: "BUY_ZOMBIE"; zombieKey: string; mutated: boolean; mutationRequired?: number; mutationAny?: boolean;
         price: number; currency: BlackMarketCurrency }
   ) => Promise<BlackMarketMutationResponse>) | null = null;
   onCancelBlackMarketOrder: ((orderId: string) => Promise<BlackMarketMutationResponse>) | null = null;

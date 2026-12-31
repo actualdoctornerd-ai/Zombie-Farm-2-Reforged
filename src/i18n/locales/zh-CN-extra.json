@@ -2665,7 +2665,7 @@
   "Community": "社区",
   "Couldn't reach the server. Check your connection, then try again.": "无法连接服务器。请检查网络，然后再试一次。",
   "Counting Holly Berries…": "正在清点冬青浆果…",
-  "Crops and elite invasions count from the moment this quest appears. Items and Almanac zombies count whenever you reach them. Almanac zombies are the Green, Blue, Red, Silver and Obsidian gravestones plus specials from Epic Bosses, invasions and the Market's special gravestones. Tap the crop line to see each crop.": "作物和精英入侵从任务出现时开始计算。物品和图鉴僵尸则随时达成都算数。图鉴僵尸包括绿色、蓝色、红色、银色和黑曜石坟墓的僵尸，以及来自史诗头目、入侵和市场特殊坟墓的特殊僵尸。点击作物一行可查看每种作物。",
+  "Crops and elite invasions count from the moment this quest appears. Items and Almanac zombies count whenever you reach them. Every zombie your Zombie Almanac shows as discovered counts. Tap the crop line to see each crop.": "作物和精英入侵从任务出现时开始计算。物品和图鉴僵尸则随时达成都算数。僵尸图鉴中显示为已发现的每种僵尸都计入。点击作物一行可查看每种作物。",
   "Crowded": "拥挤",
   "Dazing Blows": "眩晕打击",
   "Deepest tier cleared: T{0}": "已通过的最高阶级：第{0}阶",
@@ -3059,5 +3059,10 @@
   "The Remove tool will permanently sell this item for {0} gold. This cannot be undone.{1}": "移除工具会以{0}金币永久出售这件物品，且无法撤销。{1}",
   "+16 shed slots": "+16仓库栏位",
   "+16 shed slots a tier": "每阶+16仓库栏位",
-  "+8 Mausoleum slots": "+8陵墓栏位"
+  "+8 Mausoleum slots": "+8陵墓栏位",
+  "Harvest 5 of every crop": "每种作物各收获5次",
+  "Harvest 500 of one crop": "将任意一种作物收获500次",
+  "the 90×90 farm in the Market": "市场中的90×90农场",
+  "{0} (best: {1})": "{0}（最高：{1}）",
+  "Mutated or not": "有无变种均可"
 }
