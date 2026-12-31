@@ -19,7 +19,7 @@ import { epicBossById } from "../epicBoss/catalog";
 import { GAMEPLAY_PROTOCOL } from "../net/protocol";
 import { epicBossRunToClient, serverTimestampToClient } from "../net/clock";
 import { reconcileTutorialCompletion } from "../tutorial/steps";
-import { backfillDiscovered, sanitizeDiscovered } from "../zombie/almanac";
+import { repairDiscovered, sanitizeDiscovered } from "../zombie/almanac";
 import { repairMutationDiscovered, sanitizeMutationDiscovered } from "../zombie/mutationAlmanac";
 import { sanitizeFallen, sanitizeFallenUncapped } from "../zombie/memorial";
 import { sanitizeTeams } from "../zombie/teams";
@@ -849,10 +849,9 @@ export class SaveManager {
     // Almanac discovery counts. A save written before the Almanac existed has
     // none — seed them from the roster it carries, so a long-running farm does
     // not open its collection to a wall of silhouettes it obviously earned.
-    const discovered = sanitizeDiscovered(data.almanac?.discovered);
-    this.state.zombieDiscovered = Object.keys(discovered).length
-      ? discovered
-      : backfillDiscovered(data.ownedZombies ?? []);
+    // One that has them still gets every owned species floored in (repairDiscovered).
+    this.state.zombieDiscovered = repairDiscovered(
+      sanitizeDiscovered(data.almanac?.discovered), data.ownedZombies ?? []);
     // The same for mutations, seeded independently: a save from between the two tabs
     // shipping has species counts and no mutation ones, so an emptiness test on the
     // species map would wrongly conclude this one needs no backfill either. And

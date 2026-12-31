@@ -142,6 +142,11 @@ export function blackMarketPurchaseLock(
  * so a mutation added to mutations.ts is requestable the moment it exists. */
 export const REQUESTABLE_MUTATION_MASK = ALL_MUTATIONS_MASK;
 
+/** `black_market_orders.mutation_required` on a "Mutated or not" request, whose
+ * `mutated_required` is 0. Every other post naming a mutation has `mutated_required` 1, so
+ * the pair is unambiguous and needed no migration. Off the wire it is `mutationAny`. */
+export const ANY_ZOMBIE_MUTATION_SENTINEL = 1;
+
 /** A specific request matches when the bit is present, even if the zombie carries
  * other mutations too. Without a specific bit, preserve the any/none behavior.
  *
@@ -152,8 +157,10 @@ export function matchesBlackMarketMutation(
   mutationMask: number,
   mutated: boolean,
   mutationRequired?: number,
-  inherent = 0
+  inherent = 0,
+  mutationAny = false
 ): boolean {
+  if (mutationAny) return true;
   if (mutationRequired === undefined) {
     return mutated ? mutationMask !== 0 : maskWithout(mutationMask, inherent) === 0;
   }

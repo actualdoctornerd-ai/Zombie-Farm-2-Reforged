@@ -475,6 +475,9 @@ export interface BlackMarketOrderView {
   /** Mutation-choice mask requested by a BUY_ZOMBIE order. Bits within one body
    * slot are OR alternatives; requirements across different slots are ANDed. */
   mutationRequired?: number;
+  /** A BUY_ZOMBIE order that takes the zombie mutated or not. `mutated` is false beside it,
+   * so a client from before this existed reads the post as "None" and offers clean ones. */
+  mutationAny?: boolean;
   mutation?: number;
   invasions?: number;
   /** The listed zombie's body tint, so its card looks like the unit it describes

@@ -6,8 +6,10 @@ import plants from "../../public/assets/plants.json";
 import upgrades from "../../public/assets/upgrades.json";
 import zombies from "../../public/assets/zombies.json";
 import boosts from "../../public/assets/boosts.json";
-import { OMNI_FARMER_EXPANSION_SIZE, OMNI_FARMER_PRIZE_ZOMBIE, OMNI_FARMER_QUEST_ID, omniAlmanacClassifier, omniFarmerUnlocked } from "./omniFarmer";
-import { GAUGE_NOTIFICATION } from "./questProgress";
+import { OMNI_FARMER_EXPANSION_SIZE, OMNI_FARMER_PRIZE_ZOMBIE, OMNI_FARMER_QUEST_ID, almanacSpeciesTest, omniFarmerUnlocked } from "./omniFarmer";
+import { almanacZombieCount, GAUGE_NOTIFICATION } from "./questProgress";
+import { almanacEntries } from "../zombie/almanac";
+import type { ZombieDef } from "../assets";
 
 type Req = { notificationID: string; notificationObject: string; countTotal: number; gauge?: string; sweep?: boolean };
 const quest = (reforged as Record<string, {
@@ -22,7 +24,7 @@ describe("Omni-Farmer", () => {
     expect(quest.rewardUnlock).toMatch(/90/);
   });
 
-  it("asks for 50 different items placed and 50 Almanac zombies, any mix of basic and special", () => {
+  it("asks for 50 different items placed and 50 Almanac zombies", () => {
     const gauges = quest.requirements.filter((r) => r.gauge);
     expect(gauges.map((r) => [r.gauge, r.countTotal])).toEqual([
       ["uniqueItemsPlaced", 50],
@@ -62,35 +64,15 @@ describe("Omni-Farmer", () => {
     expect(tiers.filter((t) => t.quest).length).toBe(1);
   });
 
-  describe("Almanac classes", () => {
-    type Row = { key: string; name: string; category: string; marketHidden?: boolean; rewardOnly?: boolean | null };
-    const rows = zombies as Row[];
-    const classOf = omniAlmanacClassifier(rows);
-    const named = (cls: "basic" | "special") => rows.filter((r) => classOf(r.key) === cls).map((r) => r.name);
-
-    it("counts every normal species as basic: six body types x Green, Blue, Red, Silver, Obsidian", () => {
-      expect(named("basic")).toHaveLength(30);
-      expect(named("basic")).toEqual(expect.arrayContaining(["Zombie", "Zyborg", "Zombot", "Robo Zombie", "Zombinator"]));
-    });
-
-    it("counts epic, invasion and the five plantable Market specials as special", () => {
-      const specials = named("special");
-      const plantable = rows.filter((r) => r.category === "special" && !r.marketHidden && !r.rewardOnly).map((r) => r.name);
-      expect(plantable.sort()).toEqual(["Bombie", "Crazy Zombie", "Cupid Zombie", "Dapper Zombie", "Granny Zombie"]);
-      expect(specials).toEqual(expect.arrayContaining([
-        ...plantable,
-        "Dr. Zombie", // Epic Boss
-        "Old McZombie", // invasion drop
-        "Sheriff Zombie", // elite invasion drop
-      ]));
-      expect(specials.length + named("basic").length).toBeGreaterThanOrEqual(50); // reachable
-    });
-
-    it("leaves mutants and Zombie Pot promotions out", () => {
-      expect(classOf("ZombieActorRegularTier1Potatoes")).toBeUndefined(); // Potato Zombie (mutant)
-      expect(classOf("ZombieActorGardenTier5")).toBeUndefined(); // Zombutterfly (Pot tier-5)
-      expect(classOf("ZombieActorRegularTier5")).toBeUndefined(); // Zombotron (Pot tier-5)
-    });
+  it("counts exactly the zombies the Almanac counts as discovered", () => {
+    const rows = zombies as unknown as ZombieDef[];
+    const everything = Object.fromEntries(rows.map((row) => [row.key, 1]));
+    const listed = almanacEntries(rows, everything);
+    expect(almanacZombieCount(everything, almanacSpeciesTest(rows))).toBe(listed.length);
+    const names = listed.map((row) => row.name);
+    // The ones the quest used to skip: a Pot special and a Christmas zombie.
+    expect(names).toEqual(expect.arrayContaining(["Zombotron", "Jack Frost"]));
+    expect(names).not.toContain("Potato Zombie"); // mutant gravestones are in neither
   });
 
   it("pays 100k gold, the 90x90 unlock and the Green Flower Ticket", () => {

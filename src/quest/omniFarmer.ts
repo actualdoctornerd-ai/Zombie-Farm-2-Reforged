@@ -1,13 +1,10 @@
 // Omni-Farmer: the level-44 quest whose completion puts the 90x90 farm up for sale
 // (owner, 2026-11-11). The quest's own objectives live in quests_reforged.json; this
 // file holds the facts the Market (client) and shop.size (Worker) both gate on, and the
-// Almanac split its two zombie objectives count by.
+// species its Almanac objective counts.
 //
 // KEEP IN SYNC with QUEST_SIZE_TIERS in tools/reforge_economy.py (the tier's `quest`),
 // pinned by quest/omniFarmer.test.ts.
-import { EPIC_QUEST_ZOMBIE_REWARDS } from "../epicBoss/rewards";
-import { RAID_ZOMBIE_SOURCES } from "../raid/zombieDrops";
-
 export const OMNI_FARMER_QUEST_ID = "20018";
 export const OMNI_FARMER_EXPANSION_SIZE = 90;
 /** The zombie the quest's Green Flower Ticket plants (public/assets/zombies.json `ticket`). */
@@ -19,43 +16,18 @@ export const omniFarmerUnlocked = (completedQuestIds: Iterable<string>): boolean
   return false;
 };
 
-/** Which zombies count toward Omni-Farmer's "discover 50 zombies" objective (owner,
- *  2026-11-11: basics — green, blue, red, silver, obsidian — and specials from epics,
- *  invasions and the 5 plantable specials; "just 50 total", any mix of the two).
- *
- *  - basic:   the catalog's `normal` species — six body types at Green, Blue, Red,
- *             Silver and Obsidian (30 in all).
- *  - special: a `special` species won from an Epic Boss event, dropped by an invasion
- *             (ordinary or elite), or grown from one of the Market's special
- *             gravestones (Bombie, Dapper, Granny, Cupid, Crazy).
- *
- *  Everything else does not count: mutant base species (the Almanac does not list
- *  them), Zombie Pot tier-5 promotions, and specials with no source wired up. */
-export type AlmanacClass = "basic" | "special";
-
-export interface AlmanacClassRow {
+/** Which zombies count toward Omni-Farmer's "discover 50 zombies" objective: every species
+ *  the Zombie Almanac lists, so the quest and the Almanac's own "N discovered" always read
+ *  the same number (player report, 2026-12-30: Zombie Pot specials and the Christmas zombies
+ *  showed as discovered in one and were skipped by the other). Only the mutant gravestone
+ *  species stay out, exactly as almanacEntries (zombie/almanac.ts) leaves them out. */
+export interface AlmanacSpeciesRow {
   key: string;
   category?: string;
-  marketHidden?: boolean;
-  rewardOnly?: boolean | null;
 }
 
-const EARNED_SPECIALS = new Set<string>([
-  ...Object.values(EPIC_QUEST_ZOMBIE_REWARDS),
-  ...RAID_ZOMBIE_SOURCES.map((source) => source.drop.key),
-]);
-
-/** Build the classifier once from the zombie catalog (zombies.json rows). */
-export function omniAlmanacClassifier(
-  rows: readonly AlmanacClassRow[]
-): (key: string) => AlmanacClass | undefined {
-  const classes = new Map<string, AlmanacClass>();
-  for (const row of rows) {
-    if (row.category === "normal") classes.set(row.key, "basic");
-    else if (row.category === "special" &&
-      (EARNED_SPECIALS.has(row.key) || (!row.marketHidden && !row.rewardOnly))) {
-      classes.set(row.key, "special");
-    }
-  }
-  return (key) => classes.get(key);
+/** Build the test once from the zombie catalog (zombies.json rows). */
+export function almanacSpeciesTest(rows: readonly AlmanacSpeciesRow[]): (key: string) => boolean {
+  const listed = new Set(rows.filter((row) => row.category !== "mutant").map((row) => row.key));
+  return (key) => listed.has(key);
 }

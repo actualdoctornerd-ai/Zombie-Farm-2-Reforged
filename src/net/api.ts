@@ -547,7 +547,7 @@ export const createBlackMarketOrder = (body:
   | { operationId: string; expectedAccountVersion: number; kind: "SELL_ZOMBIE"; unitId: string;
       price: number; currency: BlackMarketCurrency }
   | { operationId: string; expectedAccountVersion: number; kind: "BUY_ZOMBIE"; zombieKey: string;
-      mutated: boolean; mutationRequired?: number; price: number; currency: BlackMarketCurrency }
+      mutated: boolean; mutationRequired?: number; mutationAny?: boolean; price: number; currency: BlackMarketCurrency }
 ) => req<BlackMarketMutationResponse>("POST", "/black-market/orders", body);
 
 export const cancelBlackMarketOrder = (id: string, operationId: string, expectedAccountVersion: number) =>

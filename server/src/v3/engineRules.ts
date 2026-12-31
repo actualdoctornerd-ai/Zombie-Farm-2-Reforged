@@ -30,7 +30,7 @@ import { bossForFavoriteCrop, luresEpicBoss } from "../../../src/epicBoss/favori
 import { reopenEpicQuests } from "../../../src/epicBoss/rewards";
 import { questSubjectMatches } from "../../../src/quest/matching";
 import { almanacZombieCount, applyGauges, hasGauges, requirementsMet, uniquePlacedItems, type QuestGauges } from "../../../src/quest/questProgress";
-import { omniAlmanacClassifier } from "../../../src/quest/omniFarmer";
+import { almanacSpeciesTest } from "../../../src/quest/omniFarmer";
 import { refreshPeriodicState, xpToNextLevel } from "../../../src/quest/periodic/generate";
 import type { PeriodicQuestState } from "../../../src/quest/periodic/types";
 import { objectQuestAliases } from "../../../src/quest/objectVariants";
@@ -120,11 +120,12 @@ interface ZombieRule extends NamedRule {
 export const plantNames = new Map((plantRows as (NamedRule & { key: string })[]).map((r) => [r.key, r.name]));
 const zombieRules = zombieRows as ZombieRule[];
 export const zombieNames = new Map(zombieRules.map((r) => [r.key, r.name]));
-const omniAlmanacClass = omniAlmanacClassifier(zombieRules);
+const isAlmanacSpecies = almanacSpeciesTest(zombieRules);
 
 /** The gauge readings (src/quest/questProgress.ts) for this account as it stands.
  *  `almanacDiscovered` is the presentation blob's `almanac.discovered` — client-authored,
- *  the only place the Almanac lives (see server/src/index.ts). Trusting it here is a
+ *  the only place the Almanac lives (see server/src/index.ts). It trails the roster by one
+ *  presentation save, so the species in the roster are counted alongside it. Trusting it here is a
  *  deliberate, bounded choice: a forged Almanac can only skip one objective of a quest
  *  whose reward is the RIGHT to buy land at full price, on the forger's own farm. */
 export function questGaugesOf(
@@ -140,7 +141,8 @@ export function questGaugesOf(
     uniqueItemsPlaced: uniquePlacedItems(state.objects.objects.map((o) => ({
       key: o.catalogKey, placed: o.status === "placed",
     }))),
-    almanacZombies: almanacZombieCount(almanacDiscovered, omniAlmanacClass),
+    almanacZombies: almanacZombieCount(
+      almanacDiscovered, isAlmanacSpecies, state.roster.map((unit) => unit.key)),
   };
 }
 const decorThemes = new Map((placeableRows as Array<{ key: string; theme?: string }>).map((p) => [p.key, p.theme]));

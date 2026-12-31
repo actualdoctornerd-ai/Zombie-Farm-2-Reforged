@@ -16,6 +16,13 @@ afterEach(() => useMessages("en", {}));
 const chinese = () => useMessages("zh-CN", { ...original, ...extra });
 
 describe("localized display paths", () => {
+  it("distinguishes unrestricted requests from requests requiring a mutation", () => {
+    chinese();
+    expect(t("Mutated or not")).toBe("不限变异");
+    expect(t("Any mutation")).toBe("任意变异");
+    expect(message("Requested mutation: {0}", t("Mutated or not"))).toBe("求购的变异：不限变异");
+  });
+
   it("distinguishes species, tickets and quest targets without changing a player's name", () => {
     chinese();
     expect(t("Flower Zombie")).toBe("花花僵尸");

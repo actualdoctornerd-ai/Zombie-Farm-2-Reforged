@@ -104,6 +104,9 @@ describe("Black Market purchase requirements", () => {
     expect(matchesBlackMarketMutation(16384, false, undefined, 16384)).toBe(true);
     expect(matchesBlackMarketMutation(16384 | 4, false, undefined, 16384)).toBe(false);
     expect(matchesBlackMarketMutation(16384, false)).toBe(false);
+    // "Mutated or not" takes either.
+    expect(matchesBlackMarketMutation(0, false, undefined, 0, true)).toBe(true);
+    expect(matchesBlackMarketMutation(4 | 8, false, undefined, 0, true)).toBe(true);
   });
 
   it("makes every catalogued mutation requestable, including ones added later", () => {

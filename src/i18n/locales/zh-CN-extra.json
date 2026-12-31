@@ -2553,7 +2553,7 @@
   "· Each revival costs 1 brain.": "· 每次复活花费一个脑子。",
   "· First clear: {0} XP": "·首次通关：{0}经验值",
   "· Golden Dice raise it": "·金骰子可提高几率",
-  "· expires in {0}": "·{0}后过期",
+  "· expires in {0}": "· 将于 {0} 后到期",
   "· skips the {0} wait, but the invasion turns ELITE": "· 跳过{0}的等待，但这次入侵将变为精英入侵",
   "· x1.5 every hour you fight on": "· 每小时 ×1.5",
   "· {0} XP per win": "·每次获胜{0}经验值",
@@ -2666,7 +2666,7 @@
   "Community": "社区",
   "Couldn't reach the server. Check your connection, then try again.": "无法连接服务器，请检查网络后重试。",
   "Counting Holly Berries…": "正在清点冬青果……",
-  "Crops and elite invasions count from the moment this quest appears. Items and Almanac zombies count whenever you reach them. Almanac zombies are the Green, Blue, Red, Silver and Obsidian gravestones plus specials from Epic Bosses, invasions and the Market's special gravestones. Tap the crop line to see each crop.": "作物收获和精英入侵胜场从本任务出现时开始累计；摆设和僵尸图鉴则按当前进度计算。图鉴计入绿色、蓝色、红色、银色和黑曜石墓碑种出的基本僵尸，以及史诗 Boss、入侵和商店特殊墓碑获得的特殊僵尸。点击作物目标，可查看每种作物的进度。",
+  "Crops and elite invasions count from the moment this quest appears. Items and Almanac zombies count whenever you reach them. Every zombie your Zombie Almanac shows as discovered counts. Tap the crop line to see each crop.": "任务出现后才开始累计作物收获量和精英入侵胜场。摆设和图鉴按已有进度计算。僵尸图鉴中每种已发现的僵尸都算，点击作物目标可查看各作物的进度。",
   "Crowded": "挤作一团",
   "Dazing Blows": "眩晕打击",
   "Deepest tier cleared: T{0}": "已通过的最高阶级：第{0}阶",
@@ -3305,5 +3305,10 @@
   "Zombotron": "机甲僵尸",
   "Zombutterfly": "蝴蝶僵尸",
   "Zyborg": "赛博僵尸",
-  ", ": "，"
+  ", ": "，",
+  "Harvest 5 of every crop": "每种作物各收获 5 个",
+  "Harvest 500 of one crop": "任选一种作物，累计收获 500 个",
+  "the 90×90 farm in the Market": "商店中的 90×90 农场",
+  "{0} (best: {1})": "{0}（当前最多：{1}）",
+  "Mutated or not": "不限变异"
 }

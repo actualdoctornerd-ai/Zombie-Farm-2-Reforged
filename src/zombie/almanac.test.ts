@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  almanacEntries, backfillDiscovered, isEpicZombie, isObtainable, obtainHint, sanitizeDiscovered,
+  almanacEntries, backfillDiscovered, isEpicZombie, isObtainable, obtainHint, repairDiscovered, sanitizeDiscovered,
 } from "./almanac";
 import { EPIC_QUEST_ZOMBIE_REWARDS } from "../epicBoss/rewards";
 import type { ZombieDef } from "../assets";
@@ -131,6 +131,16 @@ describe("backfillDiscovered", () => {
   it("counts each owned copy per species", () => {
     expect(backfillDiscovered([{ key: "a" }, { key: "a" }, { key: "b" }]))
       .toEqual({ a: 2, b: 1 });
+  });
+});
+
+describe("repairDiscovered", () => {
+  it("adds owned species the saved map missed, without raising the rest", () => {
+    const saved = { a: 5, gone: 1 };
+    const repaired = repairDiscovered(saved, [{ key: "a" }, { key: "b" }, { key: "b" }]);
+    expect(repaired).toEqual({ a: 5, gone: 1, b: 1 });
+    expect(repairDiscovered(repaired, [{ key: "a" }, { key: "b" }])).toEqual(repaired);
+    expect(repairDiscovered({}, [{ key: "a" }, { key: "a" }])).toEqual({ a: 2 });
   });
 });
 

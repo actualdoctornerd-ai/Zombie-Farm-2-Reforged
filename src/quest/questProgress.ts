@@ -16,6 +16,8 @@
 //
 // A quest with neither is judged exactly as before: every count >= its countTotal.
 
+import { msg as trMsg, t as tr } from "../i18n/translate";
+
 /** The live readings a gauge requirement can name. */
 export type QuestGauge = "uniqueItemsPlaced" | "almanacZombies"
   // The Christmas event (src/christmasEvent.ts): Holly harvested, holiday decor standing on the
@@ -100,20 +102,23 @@ export function uniquePlacedItems(objects: Iterable<{ key: string; placed: boole
   return keys.size;
 }
 
-/** Discovered Zombie Almanac species (count >= 1) that `classOf` classes at all
- *  (quest/omniFarmer.ts omniAlmanacClassifier): basics and specials together. A key it
- *  does not class — a mutant base species, a Pot promotion, an unknown key — is skipped. */
+/** Discovered Zombie Almanac species (count >= 1) that the Almanac lists (`isSpecies`,
+ *  quest/omniFarmer.ts almanacSpeciesTest). `owned` adds the species in the roster: the
+ *  discovery map is saved separately from the zombies themselves, so a zombie that is
+ *  already on the farm counts even when its Almanac entry has not been saved yet. */
 export function almanacZombieCount(
   discovered: unknown,
-  classOf: (key: string) => "basic" | "special" | undefined
+  isSpecies: (key: string) => boolean,
+  owned: Iterable<string> = []
 ): number {
-  if (!discovered || typeof discovered !== "object" || Array.isArray(discovered)) return 0;
-  let n = 0;
-  for (const [key, count] of Object.entries(discovered as Record<string, unknown>)) {
-    if (typeof count !== "number" || !(count >= 1)) continue;
-    if (classOf(key)) n++;
+  const found = new Set<string>();
+  for (const key of owned) if (isSpecies(key)) found.add(key);
+  if (discovered && typeof discovered === "object" && !Array.isArray(discovered)) {
+    for (const [key, count] of Object.entries(discovered as Record<string, unknown>)) {
+      if (typeof count === "number" && count >= 1 && isSpecies(key)) found.add(key);
+    }
   }
-  return n;
+  return found.size;
 }
 
 type LineRequirement = ProgressRequirement & { text: string; notificationObject?: string };
@@ -164,9 +169,11 @@ export function objectiveLines(
       });
       const top = members.reduce((best, m) => (m.n > best.n ? m : best), members[0]);
       const best = top?.n ?? 0;
-      const leader = best > 0 && top ? ` (best: ${top.r.notificationObject})` : "";
+      const bestText = tr(sweep.bestText ?? `Harvest ${sweep.best} of one crop`);
       lines.push({
-        text: `${sweep.bestText ?? `Harvest ${sweep.best} of one crop`}${leader}`,
+        text: best > 0 && top?.r.notificationObject
+          ? trMsg`${bestText} (best: ${tr(top.r.notificationObject)})`
+          : bestText,
         count: Math.min(best, sweep.best),
         total: sweep.best,
         done: best >= sweep.best,

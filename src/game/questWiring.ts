@@ -17,7 +17,7 @@ import { EconomyClient } from "../net/economy";
 import { QuestBus } from "../quest/events";
 import { QuestSystem } from "../quest/QuestSystem";
 import { almanacZombieCount, uniquePlacedItems } from "../quest/questProgress";
-import { omniAlmanacClassifier } from "../quest/omniFarmer";
+import { almanacSpeciesTest } from "../quest/omniFarmer";
 import { PeriodicQuestSystem } from "../quest/periodic/PeriodicQuestSystem";
 import { QuestDef, questBonusRewardInfo, questItemRewardsInfo, questRewardInfo, questUnlockInfo } from "../quest/types";
 import type { LootDrop } from "../raid/RaidManager";
@@ -137,7 +137,7 @@ export function createQuestWiring(deps: QuestWiringDeps) {
 
   // The data-driven quest engine (all 96 quests from quests.json). Rewards route to
   // GameState / the roster; the HUD rail and the completion popup come from `hud`.
-  const omniAlmanacClass = omniAlmanacClassifier(deps.assets.zombies);
+  const isAlmanacSpecies = almanacSpeciesTest(deps.assets.zombies);
   const decorThemeByKey = new Map(deps.assets.placeables.map((p) => [p.key, p.theme]));
   // A local farm also gets the Holly milestones (Blitzen, Prancer, Jack Frost), which stand in
   // for the leaderboard it cannot join. Online they do not exist: the Worker owns quests there.
@@ -197,7 +197,7 @@ export function createQuestWiring(deps: QuestWiringDeps) {
           hollyHarvested: deps.state.stats.harvested[HOLLY_CROP_KEY] ?? 0,
           giftsSent: 5,
         }),
-        almanacZombies: almanacZombieCount(deps.state.zombieDiscovered, omniAlmanacClass),
+        almanacZombies: almanacZombieCount(deps.state.zombieDiscovered, isAlmanacSpecies),
       }),
     }
   );

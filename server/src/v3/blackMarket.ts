@@ -19,7 +19,7 @@ import { ENDLESS_CRYPT_SLOTS, ENDLESS_PERK_TIER } from "../../../src/raid/endles
 import { SLOTS, SLOT_MASK } from "../../../src/zombie/mutations";
 import { maskIntersect, maskWithout } from "../../../src/zombie/mutationMask";
 import {
-  BLACK_MARKET_MIN_LEVEL, REQUESTABLE_MUTATION_MASK,
+  ANY_ZOMBIE_MUTATION_SENTINEL, BLACK_MARKET_MIN_LEVEL, REQUESTABLE_MUTATION_MASK,
 } from "../../../src/blackMarketRules";
 import { levelForXp, XP_THRESHOLDS } from "../levels";
 import {
@@ -206,6 +206,9 @@ const validPrice = (value: unknown): value is number =>
 const validMutationRequirement = (value: unknown): value is number | undefined =>
   value === undefined || (Number.isSafeInteger(value) && Number(value) > 0 &&
     maskWithout(Number(value), REQUESTABLE_MUTATION_MASK) === 0);
+/** Is this stored pair a "Mutated or not" request (see ANY_ZOMBIE_MUTATION_SENTINEL)? */
+const acceptsAnyMutation = (mutated: number, mutationRequired: number | null): boolean =>
+  !mutated && mutationRequired !== null;
 /** `inherent` is the mutation the SPECIES is minted with (the 15 Market mutants: an
  *  Eyebiscus Zombie always wears Eyebiscus). A "No mutation" post on such a species can
  *  only mean "nothing beyond its own", or it could never be filled. */
@@ -215,6 +218,7 @@ export const matchesMutationRequirement = (
   mutationRequired: number | null,
   inherent = 0
 ): boolean => {
+  if (acceptsAnyMutation(mutated, mutationRequired)) return true;
   if (mutationRequired === null) {
     return mutated ? mutation !== 0 : maskWithout(mutation, inherent) === 0;
   }
@@ -233,6 +237,7 @@ const mutationRequirementSql = (
   sql: string;
   binds: number[];
 } => {
+  if (acceptsAnyMutation(mutated, mutationRequired)) return { sql: "1=1", binds: [] };
   if (mutationRequired === null) {
     return mutated
       ? { sql: "mutation!=0", binds: [] }
@@ -298,7 +303,9 @@ const toView = (row: OrderRow, accountId: string): BlackMarketOrderView => ({
   zombieKey: row.zombie_key,
   mutated: !!row.mutated_required,
   ...(row.kind === "BUY_ZOMBIE" && row.mutation_required !== null
-    ? { mutationRequired: row.mutation_required }
+    ? acceptsAnyMutation(row.mutated_required, row.mutation_required)
+      ? { mutationAny: true }
+      : { mutationRequired: row.mutation_required }
     : {}),
   ...(row.kind === "SELL_ZOMBIE" && row.escrow_mutation !== null
     ? { mutation: row.escrow_mutation, invasions: row.escrow_invasions ?? 0 }
@@ -837,6 +844,8 @@ export async function create(
         zombieKey: body.zombieKey,
         mutated: body.mutated,
         mutationRequired: body.mutationRequired ?? null,
+        // Only when asked for, so every other post keeps the fingerprint it always had.
+        ...(body.mutationAny === undefined ? {} : { mutationAny: body.mutationAny }),
         price,
         currency,
       };
@@ -878,9 +887,10 @@ export async function create(
     if (typeof body.zombieKey !== "string" || typeof body.mutated !== "boolean" ||
         !validMutationRequirement(body.mutationRequired) ||
         (body.mutationRequired !== undefined && body.mutated !== true) ||
+        (body.mutationAny !== undefined && (body.mutationAny !== true || body.mutated)) ||
         !isTradableZombie(body.zombieKey)) return { status: 400, error: "bad_zombie_request" };
     zombieKey = body.zombieKey; mutated = body.mutated ? 1 : 0;
-    mutationRequired = body.mutationRequired ?? null;
+    mutationRequired = body.mutationAny ? ANY_ZOMBIE_MUTATION_SENTINEL : body.mutationRequired ?? null;
     const requirementFailure = await purchaseRequirementFailure(db, accountId, zombieKey);
     if (requirementFailure) return requirementFailure;
     const wallet = BALANCE_COLUMN[currency];

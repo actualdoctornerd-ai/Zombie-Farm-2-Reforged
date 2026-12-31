@@ -150,6 +150,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
   const mutationMode = document.createElement("select");
   mutationMode.append(
     new Option(tr("No mutation"), "false"),
+    new Option(tr("Mutated or not"), "either"),
     new Option(tr("Any mutation"), "true"),
     new Option(tr("Specific mutations…"), "specific")
   );
@@ -365,7 +366,8 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
         : {
             kind: "BUY_ZOMBIE",
             zombieKey: asset.value,
-            mutated: mutationMode.value !== "false",
+            mutated: mutationMode.value === "true" || mutationMode.value === "specific",
+            ...(mutationMode.value === "either" ? { mutationAny: true } : {}),
             ...(mutationRequired ? { mutationRequired } : {}),
             price: amount,
             currency,
@@ -417,7 +419,7 @@ export function openBlackMarket(hud: Hud, initialKind: BlackMarketOrderKind = "B
 export function chooseBlackMarketZombie(hud: Hud, order: BlackMarketOrderView): Promise<RosterEntry | null> {
   const matches = (hud.getRoster?.() ?? []).filter((zombie) => zombie.key === order.zombieKey &&
     matchesBlackMarketMutation(zombie.mutation, order.mutated, order.mutationRequired,
-      blackMarketCardFor(hud, order.zombieKey)?.zombie?.mutation ?? 0));
+      blackMarketCardFor(hud, order.zombieKey)?.zombie?.mutation ?? 0, order.mutationAny));
   if (!matches.length) return Promise.resolve(null);
   return new Promise((resolve) => {
     let settled = false;

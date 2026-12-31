@@ -480,6 +480,35 @@ describe("Black Market", () => {
     ]));
   });
 
+  it("fills a mutated-or-not request with a plain or a mutated zombie", async () => {
+    const requester = await signIn(uniqueSub("market-either-buyer"));
+    await grantBalance(requester, { brains: 5 });
+    const seller = await signIn(uniqueSub("market-either-seller"));
+    const plain = `either-plain-${crypto.randomUUID()}`;
+    const mutant = `either-mutant-${crypto.randomUUID()}`;
+    await grantRoster(seller, [
+      { id: plain, key: "ZombieActorRegularTier1", mutation: 0 },
+      { id: mutant, key: "ZombieActorRegularTier1", mutation: 4 | 8 },
+    ]);
+    const post = async (label: string, extra: Record<string, unknown>) =>
+      call<any>("POST", "/black-market/orders", requester.token, {
+        operationId: operation(label), expectedAccountVersion: (await bootstrap(requester)).accountVersion,
+        kind: "BUY_ZOMBIE", zombieKey: "ZombieActorRegularTier1", priceBrains: 1, ...extra,
+      });
+    const bad = await post("either-bad", { mutated: true, mutationAny: true });
+    expect(bad).toMatchObject({ status: 400, body: { error: "bad_zombie_request" } });
+    for (const unitId of [plain, mutant]) {
+      const created = await post(`either-${unitId}`.slice(0, 40), { mutated: false, mutationAny: true });
+      expect(created.status, JSON.stringify(created.body)).toBe(200);
+      expect(created.body.order).toMatchObject({ mutated: false, mutationAny: true });
+      expect(created.body.order.mutationRequired).toBeUndefined();
+      const filled = await call<any>("POST", `/black-market/orders/${created.body.order.id}/fulfill`, seller.token, {
+        operationId: operation("either-fill"), expectedAccountVersion: (await bootstrap(seller)).accountVersion, unitId,
+      });
+      expect(filled.status, JSON.stringify(filled.body)).toBe(200);
+    }
+  });
+
   it("refuses to cancel a sale the seller has no room to take back", async () => {
     const cancelSale = async (prefix: string, activeCount: number) => {
       const seller = await signIn(uniqueSub(prefix));

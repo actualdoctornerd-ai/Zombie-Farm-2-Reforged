@@ -44,6 +44,7 @@ when changing a name, especially where two different things shared a label.
 | Block / Block friend | 格挡 / 屏蔽好友 | Use the second key in social controls. |
 | Market / Storage / Black Market | 商店 / 仓库 / 黑市 | Keep navigation instructions consistent with the destination. |
 | Mutations / Life Force / Abilities | 变异 / 生命力 / 技能 | Use the same terms on cards and in the Farmer's Guide. |
+| Mutated or not / Any mutation | 不限变异 / 任意变异 | The first accepts either, the second requires at least one mutation. |
 | Insta-Grow / Insta-Harvest / Insta-Plow | 瞬间成熟 / 瞬间收获 / 瞬间翻地 | Name the action each item performs. |
 | Golden Dice / Concentration | 金骰子 / 专注药剂 | Match the item names in the shop and invasion prompts. |
 

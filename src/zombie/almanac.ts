@@ -129,6 +129,19 @@ export function backfillDiscovered(roster: readonly { key: string }[]): Discover
   return discovered;
 }
 
+/** The map a save should open with: seeded whole when it has none, and otherwise with every
+ *  owned species present at ONE or more. Online the server owns the roster but only this
+ *  client writes the Almanac, so a reload between a harvest and the next presentation save
+ *  brought the zombie back without its entry — for good. A floor, never an increment. */
+export function repairDiscovered(
+  existing: DiscoveredMap, roster: readonly { key: string }[]
+): DiscoveredMap {
+  if (!Object.keys(existing).length) return backfillDiscovered(roster);
+  const out: DiscoveredMap = { ...existing };
+  for (const unit of roster) out[unit.key] = Math.max(out[unit.key] ?? 0, 1);
+  return out;
+}
+
 /** Sanitize a persisted discovery map: keep finite counts >= 1 only. */
 export function sanitizeDiscovered(raw: unknown): DiscoveredMap {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
