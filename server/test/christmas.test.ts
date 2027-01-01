@@ -10,6 +10,7 @@ import { CHRISTMAS_ENDS_AT } from "../../src/decorThemes";
 import { FESTIVE_FOUL_OWL } from "../../src/epicBoss/catalog";
 import type { GameplayCommand } from "../../src/net/protocol";
 import { applyCommandBatch, freshGameplayState, type MutableGameplayState } from "../src/v3/engine";
+import { parseReceivedZombie } from "../../src/zombie/receivedReward";
 import { hollyBoard, payHollyPrizes, snapshotHolly } from "../src/hollyBoard";
 
 const NOW = Date.UTC(2026, 11, 15, 12);
@@ -159,8 +160,9 @@ describe("the Holly leaderboard", () => {
       batch: async (list: ReturnType<typeof statement>[]) => {
         raw.exec("BEGIN");
         try {
-          for (const s of list) raw.prepare(s.sql).run(...(s.params as never[]));
+          const results = list.map((s) => ({ meta: { changes: Number(raw.prepare(s.sql).run(...(s.params as never[])).changes) } }));
           raw.exec("COMMIT");
+          return results;
         } catch (error) { raw.exec("ROLLBACK"); throw error; }
       },
     } as unknown as D1Database;
@@ -177,6 +179,9 @@ describe("the Holly leaderboard", () => {
         .run(...(Object.values(row) as never[]));
       raw.prepare("INSERT INTO gameplay_documents_v3(account_id,current_json,updated_at) VALUES (?,?,0)")
         .run(`a${i}`, JSON.stringify(holly ? { hollyHarvested: holly } : {}));
+      raw.prepare("INSERT INTO account_runtime_v3(account_id,updated_at) VALUES (?,0)").run(`a${i}`);
+      raw.prepare("INSERT INTO object_documents_v3(account_id,current_json,updated_at) VALUES (?,?,0)")
+        .run(`a${i}`, JSON.stringify([{ instanceId: "m", catalogKey: "mausoleum3", status: "placed" }]));
     });
   };
 
@@ -222,6 +227,70 @@ describe("the Holly leaderboard", () => {
     expect(won.some((u) => u.account_id === "a0" || u.account_id === "a1001")).toBe(false);
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 13 * 86_400_000)).toBeNull();
     expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 15 * 86_400_000)).toBeNull();
+  });
+
+  const crypt = (raw: DatabaseSync, id: string) => (raw.prepare(`SELECT zombie_key FROM roster_v3
+    WHERE account_id = ? AND stored = 1 AND created_at > 0 ORDER BY rowid`).all(id) as { zombie_key: string }[]).map((u) => u.zombie_key);
+  const core = (raw: DatabaseSync, id: string) => JSON.parse((raw.prepare(
+    "SELECT current_json FROM gameplay_documents_v3 WHERE account_id = ?").get(id) as { current_json: string }).current_json);
+  const waiting = (raw: DatabaseSync, id: string) =>
+    Object.keys(core(raw, id).storage?.received ?? {}).flatMap((name) => parseReceivedZombie(name)?.key ?? []);
+  const fill = (raw: DatabaseSync, id: string, n: number, lock: string | null = null) => {
+    for (let i = 0; i < n; i++) raw.prepare(`INSERT INTO roster_v3(account_id,unit_id,zombie_key,stored,locked_by_raid,created_at)
+      VALUES (?,?,'zombie',1,?,0)`).run(id, `${lock ?? "u"}${i}`, lock);
+  };
+
+  it("fills the Mausoleum's free slots and sends the overflow to Received", async () => {
+    const { db, raw } = openDb();
+    seed(raw, [90, 80, 70, 60, 50]); // the top 20 win four each
+    const all = hollyPrizes(1);
+    fill(raw, "a0", 13); // 13/15
+    fill(raw, "a1", 15); // full
+    raw.prepare("UPDATE gameplay_documents_v3 SET current_json = ? WHERE account_id = 'a1'").run(
+      JSON.stringify({ hollyHarvested: 80, storage: { received: { "Snow Zombie": 2 }, stored: { Bench: 1 } } }));
+    fill(raw, "a2", 18); // already over
+    raw.prepare("UPDATE object_documents_v3 SET current_json = '[]' WHERE account_id = 'a3'").run(); // no Mausoleum
+    fill(raw, "a4", 11);
+    fill(raw, "a4", 2, "pot:p"); // two in a Zombie Pot take no slot
+    expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 60_000)).toHaveLength(5);
+    expect([crypt(raw, "a0"), waiting(raw, "a0")]).toEqual([all.slice(0, 2), all.slice(2)]);
+    expect([crypt(raw, "a1"), waiting(raw, "a1")]).toEqual([[], all]);
+    expect(core(raw, "a1")).toMatchObject({ hollyHarvested: 80, storage: { received: { "Snow Zombie": 2 }, stored: { Bench: 1 } } });
+    expect([crypt(raw, "a2"), waiting(raw, "a2")]).toEqual([[], all]);
+    expect([crypt(raw, "a3"), waiting(raw, "a3")]).toEqual([[], all]);
+    expect([crypt(raw, "a4"), waiting(raw, "a4")]).toEqual([all, []]);
+    expect(await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 3_700_000)).toBeNull();
+    expect(waiting(raw, "a1")).toHaveLength(4);
+  });
+
+  it("counts the Endless Mausoleum slots", async () => {
+    const { db, raw } = openDb();
+    seed(raw, [90]);
+    fill(raw, "a0", 15);
+    raw.prepare("UPDATE gameplay_documents_v3 SET current_json = ? WHERE account_id = 'a0'")
+      .run(JSON.stringify({ hollyHarvested: 90, endlessBestTier: 5 }));
+    await payHollyPrizes(db, CHRISTMAS_ENDS_AT + 60_000);
+    expect([crypt(raw, "a0").length, waiting(raw, "a0").length]).toEqual([4, 0]);
+  });
+
+  it("leaves a player who is mid-save, or whose farm just changed, for the next run", async () => {
+    const { db, raw } = openDb();
+    seed(raw, [90, 80]);
+    const at = CHRISTMAS_ENDS_AT + 60_000;
+    raw.prepare("UPDATE account_runtime_v3 SET active_batch_id = 'op', active_batch_expires_at = ? WHERE account_id = 'a0'").run(at + 5_000);
+    // a1's farm moves on between the room count and the payout.
+    const batch = db.batch.bind(db);
+    let moved = false;
+    (db as { batch: unknown }).batch = (list: never[]) => {
+      if (!moved) raw.exec("UPDATE account_runtime_v3 SET account_version = account_version + 1 WHERE account_id = 'a1'");
+      moved = true;
+      return batch(list);
+    };
+    expect(await payHollyPrizes(db, at)).toBeNull();
+    expect(raw.prepare("SELECT (SELECT COUNT(*) FROM roster_v3) + (SELECT COUNT(*) FROM audit_events_v3) AS n").get()).toEqual({ n: 0 });
+    expect((await payHollyPrizes(db, at + HOUR))?.map((w) => w.accountId)).toEqual(["a0", "a1"]);
+    expect(crypt(raw, "a0")).toHaveLength(4);
+    expect(raw.prepare("SELECT account_version AS v FROM account_runtime_v3 WHERE account_id = 'a0'").get()).toEqual({ v: 1 });
   });
 
   it("snapshots each recently active grower's Holly and Insta-Grow once an hour, until the event ends", async () => {
