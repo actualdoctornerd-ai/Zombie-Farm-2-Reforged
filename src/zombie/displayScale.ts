@@ -1,12 +1,12 @@
 /** Whole-actor farm scale for the ordinary zombie families.
  *
- * Regular, Large/brute and Headless actors share the same body scale. Headless
+ * Match the family scales in tools/prep_zombie_models.py (scale_of). Headless
  * actors are naturally shorter because their rig omits the head; scaling their
  * remaining bounds up to a regular zombie's height makes their shoulders too big.
  */
 const FAMILY_SCALE: Readonly<Record<string, number>> = {
   Regular: 0.9,
-  Large: 0.9,
+  Large: 1.15,
   Headless: 0.9,
   Female: 0.8,
   Girl: 0.8,
@@ -14,9 +14,10 @@ const FAMILY_SCALE: Readonly<Record<string, number>> = {
   Small: 0.6,
 };
 
-/** Special actors normally use regular size. These authored transformations are
- * deliberately smaller and retain their family silhouette. */
+/** Special actors normally use regular size. These transformations keep
+ * their own scales, including Zomviking's full brute size. */
 const SPECIAL_SCALE: Readonly<Record<string, number>> = {
+  ZombieActorLargeTier5: FAMILY_SCALE.Large,
   ZombieActorGardenTier5: 0.7,
   ZombieActorSmallTier5: 0.6,
   ZombieActorGirlTier5: 0.8,
