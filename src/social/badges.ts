@@ -1,3 +1,5 @@
+import { msg as trMsg, t as tr } from "../i18n/translate";
+
 // What the red dots on the Social surfaces mean, and when one is lit.
 //
 // The rule the whole feature rests on: a dot marks something WAITING FOR THE PLAYER
@@ -65,9 +67,9 @@ export function invadedSinceSeen(lastInvadedAt: number | null, seenAt: number): 
 export function badgeSummary(b: SocialBadges, scope: "all" | "friends" | "invasions" = "all"): string {
   const parts: string[] = [];
   if (scope !== "invasions") {
-    if (b.gifts) parts.push(`${b.gifts} gift${b.gifts === 1 ? "" : "s"} waiting`);
-    if (b.requests) parts.push(`${b.requests} friend request${b.requests === 1 ? "" : "s"}`);
+    if (b.gifts) parts.push(trMsg`${b.gifts} gift${b.gifts === 1 ? "" : "s"} waiting`);
+    if (b.requests) parts.push(trMsg`${b.requests} friend request${b.requests === 1 ? "" : "s"}`);
   }
-  if (scope !== "friends" && b.invaded) parts.push("your farm was invaded");
-  return parts.join(", ");
+  if (scope !== "friends" && b.invaded) parts.push(tr("your farm was invaded"));
+  return parts.join(tr(", "));
 }

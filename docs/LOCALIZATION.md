@@ -18,8 +18,8 @@ a Traditional Chinese translation that the source does not actually contain.
 
 `zh-CN-extra.json` contains separately authored Chinese for missing original text
 and Reforged additions, plus explicit terminology corrections. It is loaded after
-the original table. Original wording is otherwise retained; additions use terms such as 脑子,
-僵尸花盆, 变种 and 老兵, with brief, friendly guidance in Tim's voice. Descriptions
+the original table. Prefer the terms players see on cards and buttons in
+quests, tooltips and Tim's guidance. Descriptions
 must describe current gameplay, including features that differ from the IPA.
 Third-party translation services are not used for this supplement.
 
@@ -28,7 +28,30 @@ including golden variants, mutations, quests and tutorial lines. They also chang
 the flower decoration `Daisy` from 黛西 to 雏菊, matching the original quest and
 description wording. The extracted IPA tables remain unchanged for comparison.
 
-### Naming review
+### Simplified Chinese display vocabulary
+
+The supplement incorporates a community translation refined over several
+rounds of play and review. Keep the English keys stable. Check related text
+when changing a name, especially where two different things shared a label.
+
+| English keys | In-game Chinese | Where the distinction matters |
+| --- | --- | --- |
+| Flower Zombie / Green Flower Zombie | 花花僵尸 / 绿色花花僵尸 | The green variant has green skin and the same flower petals. Its quest ticket is 绿色花花僵尸种植券. |
+| Zombie Pot / Flower Zombie Pot | 僵尸合成锅 / 僵尸花盆 | Combining two zombies and summoning a flower zombie are distinct actions. |
+| Zombot / Zombie Bot / Robo Zombie | 机器僵尸 / 僵尸机兵 / 机器人僵尸 | The eight-Zombot quest needs a specific species. |
+| Invasion Voucher / Brain Ticket | 入侵券 / 精英入侵券 | The second ticket starts an elite battle. |
+| Bash / Smash | 重击 / 粉碎 | The first deals more damage. The second also stuns. |
+| Block / Block friend | 格挡 / 屏蔽好友 | Use the second key in social controls. |
+| Market / Storage / Black Market | 商店 / 仓库 / 黑市 | Keep navigation instructions consistent with the destination. |
+| Mutations / Life Force / Abilities | 变异 / 生命力 / 技能 | Use the same terms on cards and in the Farmer's Guide. |
+| Mutated or not / Any mutation | 不限变异 / 任意变异 | The first accepts either, the second requires at least one mutation. |
+| Insta-Grow / Insta-Harvest / Insta-Plow | 瞬间成熟 / 瞬间收获 / 瞬间翻地 | Name the action each item performs. |
+| Golden Dice / Concentration | 金骰子 / 专注药剂 | Match the item names in the shop and invasion prompts. |
+
+### Earlier naming review
+
+The following table records the initial import review. Some choices have
+since been revised in the supplement.
 
 A review of crop, decoration, zombie, pet, farmer and upgrade names found both
 inherited mistranslations and mistakes in the authored supplement. Corrections
@@ -67,14 +90,11 @@ Catalog keys and the original tables are unchanged.
 | Skeleton Female | 骨架女 | 骷髅女; match Skeleton Male |
 | Tent / Blue Tent | 帐蓬 / 蓝色帐蓬 | 帐篷 / 蓝色帐篷 |
 
-The supplement also consistently uses the original item names 即时生长 and
-金色骰子, refers to Concentration as 集中 (集中加速器 in explanatory text), and
-uses 即时犁地 for Insta-Plow. Zombee and Zombarian quest objectives now name the
+Zombee and Zombarian quest objectives name the
 same species as their cards instead of omitting or changing the species name.
 
 Context matters: Heart Fountain really depicts an anatomical heart, so its
-心脏喷泉 translation is retained. Egg Plant visibly grows eggs; it remains
-彩蛋植物 rather than being changed to 茄子.
+心脏喷泉 translation is retained. Egg Plant visibly grows eggs, hence 生蛋草.
 
 To reproduce or verify the original tables using your own local IPA:
 

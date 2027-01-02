@@ -30,13 +30,24 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); useMessages("en", {}); });
 
 const english = /[A-Za-z]{3,}/;
+// Boss is the localized combat term. A bare English label or any other untranslated
+// word must still fail, even on an objective that also mentions a Boss.
+const hasEnglish = (text: string) =>
+  english.test(/\p{Script=Han}/u.test(text) ? text.replace(/\bBoss\b/g, "") : text);
 const defs = Object.values({ ...quests, ...reforged }) as unknown as QuestDef[];
 const hud = { expandedObjectives: { has: () => true } } as unknown as Hud;
 
 describe("Chinese quest text", () => {
+  it("allows Boss only within Chinese copy and still catches mixed objectives", () => {
+    expect(hasEnglish("击败电子游戏 Boss")).toBe(false);
+    expect(hasEnglish("Boss")).toBe(true);
+    expect(hasEnglish("击败 Epic Boss")).toBe(true);
+    expect(hasEnglish("击败 Bosses")).toBe(true);
+  });
+
   it("translates every objective row, title, tip and unlock", () => {
     const missed = new Set<string>();
-    const check = (text: string | null | undefined) => { if (text && english.test(text)) missed.add(text); };
+    const check = (text: string | null | undefined) => { if (text && hasEnglish(text)) missed.add(text); };
     for (const def of defs) {
       check(t(def.title));
       check(t(def.tip));
